@@ -823,7 +823,7 @@ class _AppState extends State<App> {
                FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
              ],
              decoration: const InputDecoration(
-               labelText: 'Valor em R$',
+               labelText: 'Valor em R\$',
                hintText: '0,00',
              ),
              validator: (value) {
