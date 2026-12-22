@@ -804,7 +804,167 @@ class _AppState extends State<App> {
      ]),
    ),
  );
-     Widget goalsPage()=>ListView(padding:const EdgeInsets.all(16),children:[Row(children:[const Expanded(child:Text('Minhas metas',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800))),FilledButton.icon(onPressed:()=>addGoal(),icon:const Icon(Icons.add),label:const Text('Nova meta'))]),const SizedBox(height:12),if(goals.isEmpty)const Center(child:Padding(padding:EdgeInsets.all(30),child:Text('Crie uma meta para acompanhar seu progresso.'))),...goals.map((g)=>Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[Expanded(child:Text(g.name,style:const TextStyle(fontWeight:FontWeight.w800,fontSize:16))),IconButton(onPressed:()=>addGoal(g),icon:const Icon(Icons.edit)),IconButton(onPressed:()async{final confirmed=await showDialog<bool>(context:context,builder:(dialogContext)=>AlertDialog(title:const Text('Excluir meta?'),content:Text('A meta "${g.name}" será removida permanentemente.'),actions:[TextButton(onPressed:()=>Navigator.pop(dialogContext,false),child:const Text('Cancelar')),FilledButton(style:FilledButton.styleFrom(backgroundColor:red),onPressed:()=>Navigator.pop(dialogContext,true),child:const Text('Excluir'))]));if(confirmed==true){await Store.deleteGoal(g.id!);await refresh();}},icon:const Icon(Icons.delete_outline))]),LinearProgressIndicator(value:g.target==0?0:(g.saved/g.target).clamp(0,1).toDouble()),const SizedBox(height:8),Text('${brl.format(g.saved)} de ${brl.format(g.target)} · ${(g.target==0?0:g.saved/g.target*100).toStringAsFixed(0)}%'),Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()async{final c=TextEditingController();final v=await showDialog<double>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Guardar na meta'),content:TextField(controller:c,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Valor em R\$')),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,parseMoney(c.text)),child:const Text('Adicionar'))]));if(v!=null&&v>0){g.saved+=v;await Store.saveGoal(g);refresh();}},icon:const Icon(Icons.savings_outlined),label:const Text('Guardar valor')))]))))]);
+     Future<void> _addToGoal(Goal goal) async {
+   final controller = TextEditingController();
+   final formKey = GlobalKey<FormState>();
+   double? amount;
+   try {
+     amount = await showDialog<double>(
+       context: context,
+       builder: (dialogContext) => AlertDialog(
+         title: const Text('Guardar na meta'),
+         content: Form(
+           key: formKey,
+           child: TextFormField(
+             controller: controller,
+             autofocus: true,
+             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+             inputFormatters: [
+               FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]')),
+             ],
+             decoration: const InputDecoration(
+               labelText: 'Valor em R$',
+               hintText: '0,00',
+             ),
+             validator: (value) {
+               final parsed = parseMoney(value ?? '');
+               return parsed == null || !parsed.isFinite || parsed <= 0
+                   ? 'Informe um valor maior que zero.'
+                   : null;
+             },
+           ),
+         ),
+         actions: [
+           TextButton(
+             onPressed: () => Navigator.pop(dialogContext),
+             child: const Text('Cancelar'),
+           ),
+           FilledButton(
+             onPressed: () {
+               if (formKey.currentState?.validate() != true) return;
+               Navigator.pop(dialogContext, parseMoney(controller.text));
+             },
+             child: const Text('Adicionar'),
+           ),
+         ],
+       ),
+     );
+   } finally {
+     controller.dispose();
+   }
+   if (amount == null || amount <= 0 || !mounted) return;
+   try {
+     goal.saved += amount;
+     await Store.saveGoal(goal);
+     await refresh();
+     if (mounted) msg(context, 'Valor adicionado à meta.');
+   } catch (error, stackTrace) {
+     goal.saved -= amount;
+     debugPrint('Falha ao adicionar valor à meta: $error');
+     debugPrintStack(stackTrace: stackTrace);
+     if (mounted) msg(context, 'Não foi possível atualizar a meta. Tente novamente.');
+   }
+ }
+
+ Widget goalsPage() => ListView(
+   padding: const EdgeInsets.all(16),
+   children: [
+     Row(
+       children: [
+         const Expanded(
+           child: Text('Minhas metas', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+         ),
+         FilledButton.icon(
+           onPressed: () => addGoal(),
+           icon: const Icon(Icons.add),
+           label: const Text('Nova meta'),
+         ),
+       ],
+     ),
+     const SizedBox(height: 12),
+     if (goals.isEmpty)
+       const Center(
+         child: Padding(
+           padding: EdgeInsets.all(30),
+           child: Text('Crie uma meta para acompanhar seu progresso.'),
+         ),
+       ),
+     ...goals.map((goal) => Card(
+       child: Padding(
+         padding: const EdgeInsets.all(16),
+         child: Column(
+           crossAxisAlignment: CrossAxisAlignment.start,
+           children: [
+             Row(
+               children: [
+                 Expanded(
+                   child: Text(
+                     goal.name,
+                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                   ),
+                 ),
+                 IconButton(
+                   tooltip: 'Editar meta',
+                   onPressed: () => addGoal(goal),
+                   icon: const Icon(Icons.edit),
+                 ),
+                 IconButton(
+                   tooltip: 'Excluir meta',
+                   onPressed: () async {
+                     final confirmed = await showDialog<bool>(
+                       context: context,
+                       builder: (dialogContext) => AlertDialog(
+                         title: const Text('Excluir meta?'),
+                         content: Text('A meta "${goal.name}" será removida permanentemente.'),
+                         actions: [
+                           TextButton(
+                             onPressed: () => Navigator.pop(dialogContext, false),
+                             child: const Text('Cancelar'),
+                           ),
+                           FilledButton(
+                             style: FilledButton.styleFrom(backgroundColor: red),
+                             onPressed: () => Navigator.pop(dialogContext, true),
+                             child: const Text('Excluir'),
+                           ),
+                         ],
+                       ),
+                     );
+                     if (confirmed == true) {
+                       try {
+                         await Store.deleteGoal(goal.id!);
+                         await refresh();
+                       } catch (error, stackTrace) {
+                         debugPrint('Falha ao excluir meta: $error');
+                         debugPrintStack(stackTrace: stackTrace);
+                         if (mounted) msg(context, 'Não foi possível excluir a meta.');
+                       }
+                     }
+                   },
+                   icon: const Icon(Icons.delete_outline),
+                 ),
+               ],
+             ),
+             LinearProgressIndicator(
+               value: goal.target <= 0 ? 0 : (goal.saved / goal.target).clamp(0, 1).toDouble(),
+             ),
+             const SizedBox(height: 8),
+             Text(
+               '${brl.format(goal.saved)} de ${brl.format(goal.target)} · ${(goal.target <= 0 ? 0 : goal.saved / goal.target * 100).toStringAsFixed(0)}%',
+             ),
+             Align(
+               alignment: Alignment.centerRight,
+               child: TextButton.icon(
+                 onPressed: () => _addToGoal(goal),
+                 icon: const Icon(Icons.savings_outlined),
+                 label: const Text('Guardar valor'),
+               ),
+             ),
+           ],
+         ),
+       ),
+     )),
+   ],
+ );
  Widget insights(){final list=monthTx;final inc=sum(list,'Entrada',status:'Recebido'),exp=sum(list,'Saída',status:'Pago'),pend=sum(list,'Saída',status:'Pendente');final now=nowBrazil();final isCurrentMonth=selected.year==now.year&&selected.month==now.month;final elapsedDays=isCurrentMonth?now.day:DateTime(selected.year,selected.month+1,0).day;final forecast=exp/max(1,elapsedDays)*DateTime(selected.year,selected.month+1,0).day;final groups=<String,double>{};for(final t in list.where((x)=>x.type=='Saída'&&x.status=='Pago')){groups[t.category]=(groups[t.category]??0)+t.amount;}final top=groups.entries.toList()..sort((a,b)=>b.value.compareTo(a.value));return ListView(padding:const EdgeInsets.all(16),children:[const Text('Inteligência financeira',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800)),const SizedBox(height:12),metricCard('Entradas recebidas',inc,green),metricCard('Despesas pagas',exp,red),metricCard('Despesas pendentes',pend,blue),metricCard('Projeção de gastos do mês',forecast,navy),const SizedBox(height:16),const Text('Gastos por categoria',style:TextStyle(fontWeight:FontWeight.w800,fontSize:17)),...top.map((e)=>Card(child:ListTile(title:Text(e.key),trailing:Text(brl.format(e.value),style:const TextStyle(fontWeight:FontWeight.bold))))) ]);}
  Widget metricCard(String label,double value,Color c)=>Card(child:ListTile(title:Text(label),trailing:Text(brl.format(value),style:TextStyle(color:c,fontWeight:FontWeight.w800))));
  Future<void> manageCategories() async {
