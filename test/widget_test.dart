@@ -47,4 +47,96 @@ void main() {
       expect(monthKey(DateTime(2026, 12, 22)), '2026-12');
     });
   });
+
+  group('validação de backups', () {
+    test('rejeita formato de backup desconhecido antes de acessar o banco', () async {
+      await expectLater(
+        Store.restore({'format': 'formato-invalido'}),
+        throwsA(isA<Exception>()),
+      );
+    });
+
+    test('rejeita backup sem todas as tabelas obrigatórias', () async {
+      await expectLater(
+        Store.restore({
+          'format': 'meu-financeiro-backup-v1',
+          'transactions': <dynamic>[],
+          'goals': <dynamic>[],
+        }),
+        throwsA(isA<Exception>()),
+      );
+    });
+
+    test('rejeita lançamento com valor zero', () async {
+      await expectLater(
+        Store.restore({
+          'format': 'meu-financeiro-backup-v1',
+          'transactions': [
+            {
+              'id': 1,
+              'type': 'Saída',
+              'date': '2026-12-22',
+              'category': 'Alimentação',
+              'description': 'Compra',
+              'status': 'Pago',
+              'amount': 0,
+            },
+          ],
+          'goals': <dynamic>[],
+          'categories': [
+            {'id': 1, 'name': 'Alimentação', 'type': 'Saída'},
+          ],
+        }),
+        throwsA(isA<Exception>()),
+      );
+    });
+
+    test('rejeita identificadores repetidos no backup', () async {
+      Map<String, Object?> transaction(int id) => {
+        'id': id,
+        'type': 'Saída',
+        'date': '2026-12-22',
+        'category': 'Alimentação',
+        'description': 'Compra',
+        'status': 'Pago',
+        'amount': 25.50,
+      };
+
+      await expectLater(
+        Store.restore({
+          'format': 'meu-financeiro-backup-v1',
+          'transactions': [transaction(1), transaction(1)],
+          'goals': <dynamic>[],
+          'categories': [
+            {'id': 1, 'name': 'Alimentação', 'type': 'Saída'},
+          ],
+        }),
+        throwsA(isA<Exception>()),
+      );
+    });
+
+    test('rejeita lançamento que referencia categoria inexistente', () async {
+      await expectLater(
+        Store.restore({
+          'format': 'meu-financeiro-backup-v1',
+          'transactions': [
+            {
+              'id': 1,
+              'type': 'Saída',
+              'date': '2026-12-22',
+              'category': 'Categoria apagada',
+              'description': 'Compra',
+              'status': 'Pago',
+              'amount': 25.50,
+            },
+          ],
+          'goals': <dynamic>[],
+          'categories': [
+            {'id': 1, 'name': 'Alimentação', 'type': 'Saída'},
+          ],
+        }),
+        throwsA(isA<Exception>()),
+      );
+    });
+  });
 }
