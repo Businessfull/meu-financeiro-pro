@@ -631,6 +631,8 @@ class _TxDialogState extends State<TxDialog> {
   Timer? autosaveTimer;
   int? draftId;
   bool autosaving = false;
+  int editVersion = 0;
+  int savedVersion = 0;
 
   @override
   void initState() {
@@ -669,15 +671,36 @@ class _TxDialogState extends State<TxDialog> {
   }
 
   void scheduleAutosave() {
+    editVersion++;
+    _queueAutosave();
+  }
+
+  void _queueAutosave() {
     autosaveTimer?.cancel();
     autosaveTimer = Timer(const Duration(milliseconds: 700), () async {
-      if (!mounted || autosaving || !form.currentState!.validate() || category.isEmpty) return;
+      if (!mounted) return;
+      if (autosaving) {
+        _queueAutosave();
+        return;
+      }
+      final currentForm = form.currentState;
+      if (currentForm == null || !currentForm.validate() || category.isEmpty) return;
       final value = parseMoney(amount.text);
       if (value == null || value <= 0) return;
+      final versionBeingSaved = editVersion;
       autosaving = true;
       final draft = Tx(id: draftId, type: type, date: date.trim(), category: category, description: description.text.trim(), amount: value, status: status, notes: notes.text.trim(), createdAt: widget.old?.createdAt);
-      try { await Store.saveTx(draft); draftId = draft.id; }
-      finally { autosaving = false; }
+      try {
+        await Store.saveTx(draft);
+        draftId = draft.id;
+        savedVersion = versionBeingSaved;
+      } catch (error, stackTrace) {
+        debugPrint('Falha ao salvar lançamento automaticamente: $error');
+        debugPrintStack(stackTrace: stackTrace);
+      } finally {
+        autosaving = false;
+        if (mounted && savedVersion < editVersion) _queueAutosave();
+      }
     });
   }
 
@@ -779,15 +802,36 @@ class _GoalDialogState extends State<GoalDialog> {
   }
 
   void scheduleAutosave() {
+    editVersion++;
+    _queueAutosave();
+  }
+
+  void _queueAutosave() {
     autosaveTimer?.cancel();
     autosaveTimer = Timer(const Duration(milliseconds: 700), () async {
-      if (!mounted || autosaving || !form.currentState!.validate()) return;
+      if (!mounted) return;
+      if (autosaving) {
+        _queueAutosave();
+        return;
+      }
+      final currentForm = form.currentState;
+      if (currentForm == null || !currentForm.validate()) return;
       final value = parseMoney(target.text);
       if (value == null || value <= 0) return;
+      final versionBeingSaved = editVersion;
       autosaving = true;
       final draft = Goal(id: draftId, name: name.text.trim(), deadline: deadline.text.trim(), target: value, saved: widget.old?.saved ?? 0);
-      try { await Store.saveGoal(draft); draftId = draft.id; }
-      finally { autosaving = false; }
+      try {
+        await Store.saveGoal(draft);
+        draftId = draft.id;
+        savedVersion = versionBeingSaved;
+      } catch (error, stackTrace) {
+        debugPrint('Falha ao salvar meta automaticamente: $error');
+        debugPrintStack(stackTrace: stackTrace);
+      } finally {
+        autosaving = false;
+        if (mounted && savedVersion < editVersion) _queueAutosave();
+      }
     });
   }
 
