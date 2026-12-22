@@ -8,6 +8,11 @@ void main() {
   });
 
   group('validações financeiras', () {
+    test('formata entrada monetária automaticamente', () {
+      expect(moneyInputText(1200), '1.200,00');
+      expect(parseMoney(moneyInputText(1200)), 1200);
+    });
+
     test('formata moeda brasileira', () {
       expect(brl.format(1234.5), contains('1.234,50'));
     });
