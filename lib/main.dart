@@ -318,8 +318,70 @@ class _AppState extends State<App> {
  double sum(Iterable<Tx> list,String type,{String? status})=>list.where((t)=>t.type==type&&(status==null||t.status==status)).fold<double>(0.0,(a,b)=>a+b.amount);
  Future<void> addTx([Tx? old]) async {final result=await showDialog<Tx>(context:context,builder:(_)=>TxDialog(old:old));if(result!=null) await Store.saveTx(result);await refresh();}
  Future<void> addGoal([Goal? old]) async {final result=await showDialog<Goal>(context:context,builder:(_)=>GoalDialog(old:old));if(result!=null) await Store.saveGoal(result);await refresh();}
- Future<void> backup() async {final data=await Store.backup();final dir=await getApplicationDocumentsDirectory();final f=FileX('${dir.path}/meu-financeiro-backup-${day(nowBrazil())}.json');await f.write(jsonEncode(data));await Share.shareXFiles([XFile(f.path)],text:'Backup do Meu Financeiro');}
- Future<void> restore() async { final pick=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['json'],withData:true); if(pick==null)return; try { final bytes=pick.files.single.bytes; if(bytes==null) throw Exception('Não foi possível ler o arquivo.'); final decoded=jsonDecode(utf8.decode(bytes)); if(decoded is! Map<String,dynamic>) throw Exception('Formato inválido.'); final confirm=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Restaurar backup?'),content:const Text('Os dados atuais serão substituídos pelos dados do arquivo. Faça um backup antes de continuar.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Restaurar'))])); if(confirm!=true)return; await Store.restore(decoded); await refresh(); if(mounted)msg(context,'Backup restaurado com sucesso.'); } catch(e) { if(mounted)msg(context,'Não foi possível restaurar: $e'); } }
+ Future<void> backup() async {
+   try {
+     final data = await Store.backup();
+     final dir = await getApplicationDocumentsDirectory();
+     final file = FileX('${dir.path}/meu-financeiro-backup-${day(nowBrazil())}.json');
+     await file.writeAsString(jsonEncode(data), flush: true);
+     if (!mounted) return;
+     await Share.shareXFiles(
+       [XFile(file.path)],
+       text: 'Backup do Meu Financeiro',
+     );
+   } catch (error, stackTrace) {
+     debugPrint('Falha ao criar backup: $error\\n$stackTrace');
+     if (mounted) msg(context, 'Não foi possível criar o backup. Tente novamente.');
+   }
+ }
+
+ Future<void> restore() async {
+   try {
+     final pick = await FilePicker.platform.pickFiles(
+       type: FileType.custom,
+       allowedExtensions: ['json'],
+       withData: true,
+     );
+     if (pick == null || !mounted) return;
+     final bytes = pick.files.single.bytes;
+     if (bytes == null) {
+       throw Exception('Não foi possível ler o arquivo selecionado.');
+     }
+     final decoded = jsonDecode(utf8.decode(bytes));
+     if (decoded is! Map<String, dynamic>) {
+       throw Exception('Formato inválido.');
+     }
+     final confirm = await showDialog<bool>(
+       context: context,
+       builder: (dialogContext) => AlertDialog(
+         title: const Text('Restaurar backup?'),
+         content: const Text(
+           'Os dados atuais serão substituídos pelos dados do arquivo. '
+           'Faça um backup antes de continuar.',
+         ),
+         actions: [
+           TextButton(
+             onPressed: () => Navigator.pop(dialogContext, false),
+             child: const Text('Cancelar'),
+           ),
+           FilledButton(
+             onPressed: () => Navigator.pop(dialogContext, true),
+             child: const Text('Restaurar'),
+           ),
+         ],
+       ),
+     );
+     if (confirm != true || !mounted) return;
+     await Store.restore(decoded);
+     await refresh();
+     if (mounted) msg(context, 'Backup restaurado com sucesso.');
+   } catch (error, stackTrace) {
+     debugPrint('Falha ao restaurar backup: $error\\n$stackTrace');
+     if (mounted) {
+       msg(context, 'Não foi possível restaurar o backup: $error');
+     }
+   }
+ }
  @override
   Widget build(BuildContext context) {
     if (locked) {
