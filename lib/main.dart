@@ -775,6 +775,8 @@ class _GoalDialogState extends State<GoalDialog> {
   Timer? autosaveTimer;
   int? draftId;
   bool autosaving = false;
+  int editVersion = 0;
+  int savedVersion = 0;
 
   @override
   void initState() {
