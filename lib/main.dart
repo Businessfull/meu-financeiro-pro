@@ -728,7 +728,7 @@ class _TxDialogState extends State<TxDialog> {
     content: SizedBox(width: 420, child: SingleChildScrollView(child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
       DropdownButtonFormField<String>(value: type, decoration: field('Tipo de movimentação', Icons.swap_vert_rounded),
         items: const [DropdownMenuItem(value: 'Entrada', child: Text('Entrada')), DropdownMenuItem(value: 'Saída', child: Text('Saída'))],
-        onChanged: (v) async { if (v == null) return; final next = await Store.categories(v); setState(() { type = v; status = type == 'Entrada' ? 'Recebido' : 'Pago'; cats = next; category = cats.isEmpty ? '' : cats.first; }); }),
+        onChanged: (v) async { if (v == null) return; final next = await Store.categories(v); setState(() { type = v; status = type == 'Entrada' ? 'Recebido' : 'Pago'; cats = next; category = cats.isEmpty ? '' : cats.first; }); scheduleAutosave(); }),
       const SizedBox(height: 12),
       TextFormField(controller: amount, keyboardType: TextInputType.number,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly, BrazilianMoneyFormatter()],
@@ -750,8 +750,8 @@ class _TxDialogState extends State<TxDialog> {
       TextFormField(controller: notes, maxLines: 2, onChanged: (_) => scheduleAutosave(), decoration: field('Observações (opcional)', Icons.notes_rounded)),
     ])))),
     actions: [
-      OutlinedButton(onPressed: () => Navigator.pop(context), style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)), child: const Text('Cancelar')),
-      FilledButton.icon(onPressed: () { if (form.currentState!.validate() && category.isNotEmpty) Navigator.pop(context, Tx(id: widget.old?.id, type: type, date: date.trim(), category: category, description: description.text.trim(), amount: parseMoney(amount.text)!, status: status, notes: notes.text.trim(), createdAt: widget.old?.createdAt)); },
+      OutlinedButton(onPressed: () => Navigator.pop(context), style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)), child: const Text('Fechar')),
+      FilledButton.icon(onPressed: () { if (form.currentState!.validate() && category.isNotEmpty) Navigator.pop(context, Tx(id: draftId ?? widget.old?.id, type: type, date: date.trim(), category: category, description: description.text.trim(), amount: parseMoney(amount.text)!, status: status, notes: notes.text.trim(), createdAt: widget.old?.createdAt)); },
         style: FilledButton.styleFrom(backgroundColor: blue, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)),
         icon: const Icon(Icons.check_rounded, size: 18), label: const Text('Salvar lançamento')),
     ],
@@ -847,13 +847,13 @@ class _GoalDialogState extends State<GoalDialog> {
     actions: [
       OutlinedButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancelar'),
+        child: const Text('Fechar'),
       ),
       FilledButton.icon(
         onPressed: () {
           if (!form.currentState!.validate()) return;
           Navigator.pop(context, Goal(
-            id: widget.old?.id,
+            id: draftId ?? widget.old?.id,
             name: name.text.trim(),
             deadline: deadline.text.trim(),
             target: parseMoney(target.text)!,
