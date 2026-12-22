@@ -592,7 +592,7 @@ class _AppState extends State<App> {
    Card(child:ListTile(leading:const Icon(Icons.lock_outline),title:const Text('Configurar ou alterar PIN'),subtitle:const Text('Proteja a abertura do aplicativo'),onTap:()async{
      final c=TextEditingController();
      final v=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(title:const Text('PIN de 6 dígitos'),content:TextField(controller:c,keyboardType:TextInputType.number,maxLength:6,obscureText:true,decoration:const InputDecoration(hintText:'Digite o novo PIN')),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,c.text),child:const Text('Salvar'))]));
-     if(v!=null&&RegExp(r'^\d{6}).hasMatch(v)){final prefs=await SharedPreferences.getInstance();await prefs.setString('pin_hash',sha256.convert(utf8.encode(v)).toString());if(mounted)msg(context,'PIN atualizado.');}).hasMatch(v)){final prefs=await SharedPreferences.getInstance();await prefs.setString('pin_hash',sha256.convert(utf8.encode(v)).toString());if(mounted)msg(context,'PIN atualizado.');}
+     if (v != null && v.length == 6 && int.tryParse(v) != null) { final prefs = await SharedPreferences.getInstance(); await prefs.setString('pin_hash', sha256.convert(utf8.encode(v)).toString()); if (mounted) msg(context, 'PIN atualizado.'); }
      c.dispose();
    })),
    const Padding(padding:EdgeInsets.all(12),child:Text('Os dados são armazenados localmente neste aparelho. Exporte backups regularmente. O PIN protege o acesso à interface, mas não criptografa o banco de dados.')),
