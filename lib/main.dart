@@ -167,6 +167,12 @@ class Store {
       if (row['type'] != 'Entrada' && row['type'] != 'Saída') {
         throw Exception('Tipo de lançamento inválido no backup.');
       }
+      final allowedStatuses = row['type'] == 'Entrada'
+          ? const {'Recebido', 'Pendente'}
+          : const {'Pago', 'Pendente'};
+      if (!allowedStatuses.contains(row['status'])) {
+        throw Exception('Situação incompatível com o tipo de lançamento.');
+      }
       if (row['date'] is! String || !isValidIsoDate(row['date'] as String)) {
         throw Exception('Data inválida em um lançamento do backup.');
       }
@@ -182,6 +188,10 @@ class Store {
           throw Exception('Campo inválido em lançamento: $key.');
         }
       }
+      final createdAt = row['created_at'];
+      if (createdAt != null && DateTime.tryParse(createdAt as String) == null) {
+        throw Exception('Data de criação inválida em um lançamento do backup.');
+      }
       transactions.add(row);
     }
 
@@ -195,6 +205,10 @@ class Store {
       if (row['name'] is! String || (row['name'] as String).trim().isEmpty ||
           row['deadline'] is! String) {
         throw Exception('Dados inválidos em uma meta do backup.');
+      }
+      final deadline = (row['deadline'] as String).trim();
+      if (deadline.isNotEmpty && !isValidIsoDate(deadline)) {
+        throw Exception('Prazo inválido em uma meta do backup.');
       }
       final target = row['target'];
       final saved = row['saved'];
@@ -223,6 +237,16 @@ class Store {
         throw Exception('O backup contém categorias repetidas.');
       }
       categories.add(row);
+    }
+
+    final availableCategories = categories
+        .map((row) => '${row['type']}::${(row['name'] as String).trim().toLowerCase()}')
+        .toSet();
+    for (final row in transactions) {
+      final key = '${row['type']}::${(row['category'] as String).trim().toLowerCase()}';
+      if (!availableCategories.contains(key)) {
+        throw Exception('Um lançamento usa uma categoria ausente no backup.');
+      }
     }
 
     final d = await db;
