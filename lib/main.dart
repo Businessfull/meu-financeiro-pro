@@ -323,7 +323,7 @@ class _AppState extends State<App> {
      final data = await Store.backup();
      final dir = await getApplicationDocumentsDirectory();
      final file = FileX('${dir.path}/meu-financeiro-backup-${day(nowBrazil())}.json');
-     await file.writeAsString(jsonEncode(data), flush: true);
+     await file.write(jsonEncode(data));
      if (!mounted) return;
      await Share.shareXFiles(
        [XFile(file.path)],
