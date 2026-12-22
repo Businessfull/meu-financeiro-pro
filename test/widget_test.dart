@@ -15,6 +15,11 @@ void main() {
     test('converte valores digitados no padrão brasileiro', () {
       expect(parseMoney('1.234,56'), 1234.56);
       expect(parseMoney('75,90'), 75.90);
+      expect(parseMoney('12.5'), 12.5);
+      expect(parseMoney('1234.56'), 1234.56);
+      expect(parseMoney('1.234'), 1234);
+      expect(parseMoney('1.234,56'), 1234.56);
+      expect(parseMoney('1e999'), isNull);
       expect(parseMoney('inválido'), isNull);
       expect(parseMoney('0,00'), 0);
     });
