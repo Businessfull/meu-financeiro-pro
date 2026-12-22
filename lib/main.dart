@@ -41,6 +41,7 @@ Future<void> main() async {
 const navy = Color(0xFF14243A), blue = Color(0xFF3569E8), green = Color(0xFF138A5B), red = Color(0xFFD84B55);
 final brl = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
 DateTime nowBrazil() => tz.TZDateTime.now(tz.getLocation('America/Sao_Paulo'));
+String formatBrazilTimestamp(String value) => DateFormat('dd/MM/yyyy HH:mm').format(tz.TZDateTime.from(DateTime.parse(value), tz.getLocation('America/Sao_Paulo')));
 String day(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 String monthKey(DateTime d) => DateFormat('yyyy-MM').format(d);
 bool isValidIsoDate(String value) { final parsed = DateTime.tryParse(value); return parsed != null && day(parsed) == value; }
@@ -460,7 +461,7 @@ class _AppState extends State<App> {
        title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: navy)),
        subtitle: Padding(
          padding: const EdgeInsets.only(top: 4),
-         child: Text('${t.category} · ${DateFormat('dd/MM/yyyy').format(DateTime.parse(t.date))} · ${t.status}${t.createdAt == null ? '' : ' · Registrado ${DateFormat('dd/MM/yyyy HH:mm').format(DateTime.parse(t.createdAt!).toLocal())}'}', maxLines: 1, overflow: TextOverflow.ellipsis),
+         child: Text('${t.category} · ${DateFormat('dd/MM/yyyy').format(DateTime.parse(t.date))} · ${t.status}${t.createdAt == null ? '' : ' · Registrado ${formatBrazilTimestamp(t.createdAt!)}'}', maxLines: 1, overflow: TextOverflow.ellipsis),
        ),
        trailing: Text('${isIncome ? '+' : '−'} ${brl.format(t.amount)}', style: TextStyle(fontWeight: FontWeight.w800, color: color, fontSize: 13)),
      ),
