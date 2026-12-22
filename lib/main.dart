@@ -112,7 +112,135 @@ class Store {
   static Future<void> addCategory(String n,String t) async { await (await db).insert('categories',{'name':n,'type':t},conflictAlgorithm:ConflictAlgorithm.ignore); }
   static Future<List<String>> categories(String t) async => (await (await db).query('categories',columns:['name'],where:'type=?',whereArgs:[t],orderBy:'name')).map((e)=>e['name'] as String).toList();
   static Future<Map<String,dynamic>> backup() async {final d=await db;return {'format':'meu-financeiro-backup-v1','createdAt':nowBrazil().toIso8601String(),'transactions':await d.query('transactions'),'goals':await d.query('goals'),'categories':await d.query('categories')};}
-  static Future<void> restore(Map<String,dynamic> data) async { if(data['format']!='meu-financeiro-backup-v1') throw Exception('Arquivo de backup não reconhecido.'); for(final table in ['transactions','goals','categories']) { if(data[table] is! List) throw Exception('Backup incompleto: $table.'); } final d=await db; await d.transaction((txn) async { for(final table in ['transactions','goals','categories']) { await txn.delete(table); for(final row in (data[table] as List).cast<Map>()) { await txn.insert(table,Map<String,Object?>.from(row)); } } }); }
+  static Future<void> restore(Map<String,dynamic> data) async {
+    if (data['format'] != 'meu-financeiro-backup-v1') {
+      throw Exception('Arquivo de backup não reconhecido.');
+    }
+
+    const tables = ['transactions', 'goals', 'categories'];
+    for (final table in tables) {
+      if (data[table] is! List) {
+        throw Exception('Backup incompleto: $table.');
+      }
+    }
+
+    Map<String, Object?> normalizeRow(
+      dynamic raw,
+      String table,
+      Set<String> allowed,
+      Set<String> required,
+      Set<int> ids,
+    ) {
+      if (raw is! Map) throw Exception('Registro inválido em $table.');
+      final row = Map<String, Object?>.from(raw);
+      if (row.keys.any((key) => !allowed.contains(key))) {
+        throw Exception('O backup contém campos desconhecidos em $table.');
+      }
+      for (final key in required) {
+        if (!row.containsKey(key) || row[key] == null) {
+          throw Exception('Campo obrigatório ausente em $table: $key.');
+        }
+      }
+      final id = row['id'];
+      if (id != null) {
+        if (id is! int || id <= 0 || !ids.add(id)) {
+          throw Exception('Identificador inválido ou repetido em $table.');
+        }
+      }
+      return row;
+    }
+
+    final transactionIds = <int>{};
+    final goalIds = <int>{};
+    final categoryIds = <int>{};
+    final transactions = <Map<String, Object?>>[];
+    final goals = <Map<String, Object?>>[];
+    final categories = <Map<String, Object?>>[];
+
+    for (final raw in data['transactions'] as List) {
+      final row = normalizeRow(
+        raw, 'transactions',
+        {'id', 'type', 'date', 'category', 'description', 'status', 'amount', 'method', 'notes', 'created_at'},
+        {'type', 'date', 'category', 'description', 'status', 'amount'},
+        transactionIds,
+      );
+      if (row['type'] != 'Entrada' && row['type'] != 'Saída') {
+        throw Exception('Tipo de lançamento inválido no backup.');
+      }
+      if (row['date'] is! String || !isValidIsoDate(row['date'] as String)) {
+        throw Exception('Data inválida em um lançamento do backup.');
+      }
+      for (final key in ['category', 'description', 'status']) {
+        if (row[key] is! String) throw Exception('Campo inválido em lançamento: $key.');
+      }
+      final amount = row['amount'];
+      if (amount is! num || !amount.isFinite || amount <= 0) {
+        throw Exception('Valor inválido em um lançamento do backup.');
+      }
+      for (final key in ['method', 'notes', 'created_at']) {
+        if (row[key] != null && row[key] is! String) {
+          throw Exception('Campo inválido em lançamento: $key.');
+        }
+      }
+      transactions.add(row);
+    }
+
+    for (final raw in data['goals'] as List) {
+      final row = normalizeRow(
+        raw, 'goals',
+        {'id', 'name', 'deadline', 'target', 'saved'},
+        {'name', 'deadline', 'target', 'saved'},
+        goalIds,
+      );
+      if (row['name'] is! String || (row['name'] as String).trim().isEmpty ||
+          row['deadline'] is! String) {
+        throw Exception('Dados inválidos em uma meta do backup.');
+      }
+      final target = row['target'];
+      final saved = row['saved'];
+      if (target is! num || !target.isFinite || target <= 0 ||
+          saved is! num || !saved.isFinite || saved < 0) {
+        throw Exception('Valores inválidos em uma meta do backup.');
+      }
+      goals.add(row);
+    }
+
+    final categoryKeys = <String>{};
+    for (final raw in data['categories'] as List) {
+      final row = normalizeRow(
+        raw, 'categories',
+        {'id', 'name', 'type'},
+        {'name', 'type'},
+        categoryIds,
+      );
+      final name = row['name'];
+      final type = row['type'];
+      if (name is! String || name.trim().isEmpty ||
+          (type != 'Entrada' && type != 'Saída')) {
+        throw Exception('Categoria inválida no backup.');
+      }
+      if (!categoryKeys.add('${type.toString()}::${name.trim().toLowerCase()}')) {
+        throw Exception('O backup contém categorias repetidas.');
+      }
+      categories.add(row);
+    }
+
+    final d = await db;
+    await d.transaction((txn) async {
+      for (final table in tables) {
+        await txn.delete(table);
+      }
+      for (final row in transactions) {
+        await txn.insert('transactions', row);
+      }
+      for (final row in goals) {
+        await txn.insert('goals', row);
+      }
+      for (final row in categories) {
+        await txn.insert('categories', row);
+      }
+    });
+  }
 }
 class App extends StatefulWidget {const App({super.key});@override State<App> createState()=>_AppState();}
 class _AppState extends State<App> {
