@@ -694,19 +694,6 @@ class _TxDialogState extends State<TxDialog> {
         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: blue, width: 1.5)));
 
-  void scheduleAutosave() {
-    autosaveTimer?.cancel();
-    autosaveTimer = Timer(const Duration(milliseconds: 700), () async {
-      if (!mounted || autosaving || !form.currentState!.validate()) return;
-      final value = parseMoney(target.text);
-      if (value == null || value <= 0) return;
-      autosaving = true;
-      final draft = Goal(id: draftId, name: name.text.trim(), deadline: deadline.text.trim(), target: value, saved: widget.old?.saved ?? 0);
-      try { await Store.saveGoal(draft); draftId = draft.id; }
-      finally { autosaving = false; }
-    });
-  }
-
   @override
   Widget build(BuildContext context) => AlertDialog(
     backgroundColor: Colors.white,
@@ -791,6 +778,19 @@ class _GoalDialogState extends State<GoalDialog> {
     super.dispose();
   }
 
+  void scheduleAutosave() {
+    autosaveTimer?.cancel();
+    autosaveTimer = Timer(const Duration(milliseconds: 700), () async {
+      if (!mounted || autosaving || !form.currentState!.validate()) return;
+      final value = parseMoney(target.text);
+      if (value == null || value <= 0) return;
+      autosaving = true;
+      final draft = Goal(id: draftId, name: name.text.trim(), deadline: deadline.text.trim(), target: value, saved: widget.old?.saved ?? 0);
+      try { await Store.saveGoal(draft); draftId = draft.id; }
+      finally { autosaving = false; }
+    });
+  }
+
   @override
   Widget build(BuildContext context) => AlertDialog(
     backgroundColor: Colors.white,
@@ -834,7 +834,8 @@ class _GoalDialogState extends State<GoalDialog> {
             const SizedBox(height: 12),
             TextFormField(
               controller: deadline,
-              onChanged: (_) => scheduleAutosave(), const InputDecoration(labelText: 'Prazo (opcional)', hintText: 'AAAA-MM-DD', prefixIcon: Icon(Icons.event_outlined)),
+              onChanged: (_) => scheduleAutosave(),
+              decoration: const InputDecoration(labelText: 'Prazo (opcional)', hintText: 'AAAA-MM-DD', prefixIcon: Icon(Icons.event_outlined)),
               validator: (v) {
                 final value = (v ?? '').trim();
                 return value.isNotEmpty && !isValidIsoDate(value) ? 'Use uma data válida: AAAA-MM-DD' : null;
