@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:path/path.dart' as p;
@@ -57,8 +59,22 @@ String formatBrazilTimestamp(String value) => DateFormat('dd/MM/yyyy HH:mm').for
 String day(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 String monthKey(DateTime d) => DateFormat('yyyy-MM').format(d);
 bool isValidIsoDate(String value) { final parsed = DateTime.tryParse(value); return parsed != null && day(parsed) == value; }
+String moneyInputText(num value) => NumberFormat('#,##0.00', 'pt_BR').format(value);
+
+class BrazilianMoneyFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) return const TextEditingValue(text: '');
+    final cents = int.tryParse(digits);
+    if (cents == null) return oldValue;
+    final formatted = moneyInputText(cents / 100);
+    return TextEditingValue(text: formatted, selection: TextSelection.collapsed(offset: formatted.length));
+  }
+}
+
 double? parseMoney(String value) {
-  final input = value.trim().replaceAll(' ', '');
+  final input = value.trim().replaceAll('R\$', '').replaceAll(' ', '');
   if (input.isEmpty) return null;
   var normalized = input;
   if (input.contains(',')) {
@@ -101,9 +117,9 @@ class Store {
   static const defaults=[('Benefício','Entrada'),('Salário','Entrada'),('Trabalho / serviço','Entrada'),('Publicidade / divulgação','Entrada'),('Parceria','Entrada'),('Venda','Entrada'),('Reembolso','Entrada'),('Outras entradas','Entrada'),('Moradia','Saída'),('Alimentação','Saída'),('Família','Saída'),('Transporte','Saída'),('Saúde','Saída'),('Academia','Saída'),('Assinaturas','Saída'),('Lazer','Saída'),('Compras pessoais','Saída'),('Educação','Saída'),('Outras despesas','Saída')];
   static Future<List<Tx>> txs() async => (await (await db).query('transactions',orderBy:'date DESC,id DESC')).map(Tx.fromMap).toList();
   static Future<List<Goal>> goals() async => (await (await db).query('goals',orderBy:'id DESC')).map(Goal.fromMap).toList();
-  static Future<void> saveTx(Tx t) async {final d=await db;if(t.id==null){t.createdAt=nowBrazil().toIso8601String();await d.insert('transactions',t.toMap());}else{await d.update('transactions',t.toMap(),where:'id=?',whereArgs:[t.id]);}}
+  static Future<void> saveTx(Tx t) async {final d=await db;if(t.id==null){t.createdAt=nowBrazil().toIso8601String();t.id=await d.insert('transactions',t.toMap());}else{await d.update('transactions',t.toMap(),where:'id=?',whereArgs:[t.id]);}}
   static Future<void> deleteTx(int id) async { await (await db).delete('transactions',where:'id=?',whereArgs:[id]); }
-  static Future<void> saveGoal(Goal g) async {final d=await db;if(g.id==null){await d.insert('goals',g.toMap());}else{await d.update('goals',g.toMap(),where:'id=?',whereArgs:[g.id]);}}
+  static Future<void> saveGoal(Goal g) async {final d=await db;if(g.id==null){g.id=await d.insert('goals',g.toMap());}else{await d.update('goals',g.toMap(),where:'id=?',whereArgs:[g.id]);}}
   static Future<void> deleteGoal(int id) async { await (await db).delete('goals',where:'id=?',whereArgs:[id]); }
   static Future<void> addCategory(String n,String t) async { await (await db).insert('categories',{'name':n,'type':t},conflictAlgorithm:ConflictAlgorithm.ignore); }
   static Future<List<String>> categories(String t) async => (await (await db).query('categories',columns:['name'],where:'type=?',whereArgs:[t],orderBy:'name')).map((e)=>e['name'] as String).toList();
@@ -119,8 +135,8 @@ class _AppState extends State<App> {
  Future<void> refresh() async {await _load();}
  List<Tx> get monthTx=>txs.where((t)=>t.date.startsWith(monthKey(selected))).toList();
  double sum(Iterable<Tx> list,String type,{String? status})=>list.where((t)=>t.type==type&&(status==null||t.status==status)).fold<double>(0.0,(a,b)=>a+b.amount);
- Future<void> addTx([Tx? old]) async {final result=await showDialog<Tx>(context:context,builder:(_)=>TxDialog(old:old));if(result!=null){await Store.saveTx(result);await refresh();}}
- Future<void> addGoal([Goal? old]) async {final result=await showDialog<Goal>(context:context,builder:(_)=>GoalDialog(old:old));if(result!=null){await Store.saveGoal(result);await refresh();}}
+ Future<void> addTx([Tx? old]) async {final result=await showDialog<Tx>(context:context,builder:(_)=>TxDialog(old:old));if(result!=null) await Store.saveTx(result);await refresh();}
+ Future<void> addGoal([Goal? old]) async {final result=await showDialog<Goal>(context:context,builder:(_)=>GoalDialog(old:old));if(result!=null) await Store.saveGoal(result);await refresh();}
  Future<void> backup() async {final data=await Store.backup();final dir=await getApplicationDocumentsDirectory();final f=FileX('${dir.path}/meu-financeiro-backup-${day(nowBrazil())}.json');await f.write(jsonEncode(data));await Share.shareXFiles([XFile(f.path)],text:'Backup do Meu Financeiro');}
  Future<void> restore() async { final pick=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['json'],withData:true); if(pick==null)return; try { final bytes=pick.files.single.bytes; if(bytes==null) throw Exception('Não foi possível ler o arquivo.'); final decoded=jsonDecode(utf8.decode(bytes)); if(decoded is! Map<String,dynamic>) throw Exception('Formato inválido.'); final confirm=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Restaurar backup?'),content:const Text('Os dados atuais serão substituídos pelos dados do arquivo. Faça um backup antes de continuar.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Restaurar'))])); if(confirm!=true)return; await Store.restore(decoded); await refresh(); if(mounted)msg(context,'Backup restaurado com sucesso.'); } catch(e) { if(mounted)msg(context,'Não foi possível restaurar: $e'); } }
  @override
@@ -162,6 +178,7 @@ class _AppState extends State<App> {
             )
           : null,
       bottomNavigationBar: NavigationBar(
+        labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
         selectedIndex: tab,
         onDestinationSelected: (value) => setState(() => tab = value),
         destinations: const [
@@ -623,6 +640,9 @@ class _TxDialogState extends State<TxDialog> {
   late String type, status, date, category;
   late TextEditingController amount, description, notes;
   List<String> cats = [];
+  Timer? autosaveTimer;
+  int? draftId;
+  bool autosaving = false;
 
   @override
   void initState() {
@@ -632,7 +652,8 @@ class _TxDialogState extends State<TxDialog> {
     status = o?.status ?? 'Pago';
     date = o?.date ?? day(nowBrazil());
     category = o?.category ?? '';
-    amount = TextEditingController(text: o == null ? '' : o.amount.toString());
+    amount = TextEditingController(text: o == null ? '' : moneyInputText(o.amount));
+    draftId = o?.id;
     description = TextEditingController(text: o?.description ?? '');
     notes = TextEditingController(text: o?.notes ?? '');
     loadCats();
@@ -646,10 +667,24 @@ class _TxDialogState extends State<TxDialog> {
 
   @override
   void dispose() {
+    autosaveTimer?.cancel();
     amount.dispose();
     description.dispose();
     notes.dispose();
     super.dispose();
+  }
+
+  void scheduleAutosave() {
+    autosaveTimer?.cancel();
+    autosaveTimer = Timer(const Duration(milliseconds: 700), () async {
+      if (!mounted || autosaving || !form.currentState!.validate() || category.isEmpty) return;
+      final value = parseMoney(amount.text);
+      if (value == null || value <= 0) return;
+      autosaving = true;
+      final draft = Tx(id: draftId, type: type, date: date.trim(), category: category, description: description.text.trim(), amount: value, status: status, notes: notes.text.trim(), createdAt: widget.old?.createdAt);
+      try { await Store.saveTx(draft); draftId = draft.id; }
+      finally { autosaving = false; }
+    });
   }
 
   InputDecoration field(String label, IconData icon, {String? hint}) =>
@@ -658,6 +693,19 @@ class _TxDialogState extends State<TxDialog> {
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: blue, width: 1.5)));
+
+  void scheduleAutosave() {
+    autosaveTimer?.cancel();
+    autosaveTimer = Timer(const Duration(milliseconds: 700), () async {
+      if (!mounted || autosaving || !form.currentState!.validate()) return;
+      final value = parseMoney(target.text);
+      if (value == null || value <= 0) return;
+      autosaving = true;
+      final draft = Goal(id: draftId, name: name.text.trim(), deadline: deadline.text.trim(), target: value, saved: widget.old?.saved ?? 0);
+      try { await Store.saveGoal(draft); draftId = draft.id; }
+      finally { autosaving = false; }
+    });
+  }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
@@ -682,22 +730,24 @@ class _TxDialogState extends State<TxDialog> {
         items: const [DropdownMenuItem(value: 'Entrada', child: Text('Entrada')), DropdownMenuItem(value: 'Saída', child: Text('Saída'))],
         onChanged: (v) async { if (v == null) return; final next = await Store.categories(v); setState(() { type = v; status = type == 'Entrada' ? 'Recebido' : 'Pago'; cats = next; category = cats.isEmpty ? '' : cats.first; }); }),
       const SizedBox(height: 12),
-      TextFormField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      TextFormField(controller: amount, keyboardType: TextInputType.number,
+        inputFormatters: [FilteringTextInputFormatter.digitsOnly, BrazilianMoneyFormatter()],
+        onChanged: (_) => scheduleAutosave(),
         decoration: field('Valor', Icons.payments_outlined, hint: '0,00'),
         validator: (v) => parseMoney(v ?? '') == null || parseMoney(v ?? '')! <= 0 ? 'Informe um valor maior que zero' : null),
       const SizedBox(height: 12),
-      TextFormField(controller: description, decoration: field('Descrição', Icons.edit_outlined, hint: 'Ex.: Compra no mercado')),
+      TextFormField(controller: description, onChanged: (_) => scheduleAutosave(), decoration: field('Descrição', Icons.edit_outlined, hint: 'Ex.: Compra no mercado')),
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(value: cats.contains(category) ? category : null, decoration: field('Categoria', Icons.category_outlined),
-        items: cats.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) => category = v ?? ''),
+        items: cats.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) { category = v ?? ''; scheduleAutosave(); }),
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(value: status, decoration: field('Situação', Icons.flag_outlined),
-        items: (type == 'Entrada' ? ['Recebido', 'Pendente'] : ['Pago', 'Pendente']).map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) => status = v!),
+        items: (type == 'Entrada' ? ['Recebido', 'Pendente'] : ['Pago', 'Pendente']).map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) { status = v!; scheduleAutosave(); }),
       const SizedBox(height: 12),
       TextFormField(initialValue: date, decoration: field('Data da movimentação', Icons.calendar_today_outlined, hint: 'AAAA-MM-DD'),
-        onChanged: (v) => date = v, validator: (v) => isValidIsoDate((v ?? '').trim()) ? null : 'Use uma data válida: AAAA-MM-DD'),
+        onChanged: (v) { date = v; scheduleAutosave(); }, validator: (v) => isValidIsoDate((v ?? '').trim()) ? null : 'Use uma data válida: AAAA-MM-DD'),
       const SizedBox(height: 12),
-      TextFormField(controller: notes, maxLines: 2, decoration: field('Observações (opcional)', Icons.notes_rounded)),
+      TextFormField(controller: notes, maxLines: 2, onChanged: (_) => scheduleAutosave(), decoration: field('Observações (opcional)', Icons.notes_rounded)),
     ])))),
     actions: [
       OutlinedButton(onPressed: () => Navigator.pop(context), style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)), child: const Text('Cancelar')),
@@ -718,18 +768,23 @@ class GoalDialog extends StatefulWidget {
 class _GoalDialogState extends State<GoalDialog> {
   final form = GlobalKey<FormState>();
   late TextEditingController name, target, deadline;
+  Timer? autosaveTimer;
+  int? draftId;
+  bool autosaving = false;
 
   @override
   void initState() {
     super.initState();
     final o = widget.old;
     name = TextEditingController(text: o?.name ?? '');
-    target = TextEditingController(text: o?.target.toString() ?? '');
+    target = TextEditingController(text: o == null ? '' : moneyInputText(o.target));
+    draftId = o?.id;
     deadline = TextEditingController(text: o?.deadline ?? '');
   }
 
   @override
   void dispose() {
+    autosaveTimer?.cancel();
     name.dispose();
     target.dispose();
     deadline.dispose();
@@ -759,6 +814,7 @@ class _GoalDialogState extends State<GoalDialog> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             TextFormField(
               controller: name,
+              onChanged: (_) => scheduleAutosave(),
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(labelText: 'Nome da meta', prefixIcon: Icon(Icons.track_changes_rounded)),
               validator: (v) => (v ?? '').trim().isEmpty ? 'Informe o nome da meta' : null,
@@ -766,7 +822,9 @@ class _GoalDialogState extends State<GoalDialog> {
             const SizedBox(height: 12),
             TextFormField(
               controller: target,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly, BrazilianMoneyFormatter()],
+              onChanged: (_) => scheduleAutosave(),
               decoration: const InputDecoration(labelText: 'Valor desejado', prefixIcon: Icon(Icons.payments_outlined), hintText: '0,00'),
               validator: (v) {
                 final value = parseMoney(v ?? '');
@@ -776,7 +834,7 @@ class _GoalDialogState extends State<GoalDialog> {
             const SizedBox(height: 12),
             TextFormField(
               controller: deadline,
-              decoration: const InputDecoration(labelText: 'Prazo (opcional)', hintText: 'AAAA-MM-DD', prefixIcon: Icon(Icons.event_outlined)),
+              onChanged: (_) => scheduleAutosave(), const InputDecoration(labelText: 'Prazo (opcional)', hintText: 'AAAA-MM-DD', prefixIcon: Icon(Icons.event_outlined)),
               validator: (v) {
                 final value = (v ?? '').trim();
                 return value.isNotEmpty && !isValidIsoDate(value) ? 'Use uma data válida: AAAA-MM-DD' : null;
