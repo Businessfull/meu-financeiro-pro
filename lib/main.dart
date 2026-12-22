@@ -860,7 +860,15 @@ class _AppState extends State<App> {
    Card(child:ListTile(leading:const Icon(Icons.lock_outline),title:const Text('Configurar ou alterar PIN'),subtitle:const Text('Proteja a abertura do aplicativo'),onTap:()async{
      final c=TextEditingController();
      final v=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(title:const Text('PIN de 6 dígitos'),content:TextField(controller:c,keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly,LengthLimitingTextInputFormatter(6)],maxLength:6,obscureText:true,decoration:const InputDecoration(hintText:'Digite o novo PIN')),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,c.text),child:const Text('Salvar'))]));
-     if (v != null && v.length == 6 && RegExp(r'^\\d{6}
+     if (v != null &&
+         v.length == 6 &&
+         v.codeUnits.every((unit) => unit >= 48 && unit <= 57)) {
+       final prefs = await SharedPreferences.getInstance();
+       await prefs.setString('pin_hash', sha256.convert(utf8.encode(v)).toString());
+       if (mounted) msg(context, 'PIN atualizado.');
+     } else if (v != null && mounted) {
+       msg(context, 'O PIN precisa ter exatamente 6 números.');
+     }
      c.dispose();
    })),
    const Padding(padding:EdgeInsets.all(12),child:Text('Os dados são armazenados localmente neste aparelho. Exporte backups regularmente. O PIN protege o acesso à interface, mas não criptografa o banco de dados.')),
