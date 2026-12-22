@@ -19,9 +19,17 @@ jobs:
         run: flutter analyze --no-fatal-infos
       - name: Executar testes
         run: flutter test
-      - name: Gerar APK ARM64
-        run: flutter build apk --target-platform android-arm64
+      - name: Gerar APK ARM64 para testes
+        run: flutter build apk --release --target-platform android-arm64
+      - name: Gerar Android App Bundle para futura publicação na Google Play
+        run: flutter build appbundle --release
       - uses: actions/upload-artifact@v4
         with:
           name: meu-financeiro-pro-arm64
           path: build/app/outputs/flutter-apk/app-release.apk
+      - name: Publicar pacote AAB para Google Play
+        uses: actions/upload-artifact@v4
+        with:
+          name: meu-financeiro-pro-google-play
+          path: build/app/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
