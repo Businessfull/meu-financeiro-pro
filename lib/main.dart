@@ -64,7 +64,7 @@ String moneyInputText(num value) => NumberFormat('#,##0.00', 'pt_BR').format(val
 class BrazilianMoneyFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
-    final digits = newValue.text.replaceAll(RegExp(r'\\D'), '');
+    final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.isEmpty) return const TextEditingValue(text: '');
     final cents = int.tryParse(digits);
     if (cents == null) return oldValue;
@@ -681,9 +681,7 @@ class _TxDialogState extends State<TxDialog> {
       final value = parseMoney(amount.text);
       if (value == null || value <= 0) return;
       autosaving = true;
-      final draft = Tx(id: draftId, type: type, date: date.trim(), category: category,
-        description: description.text.trim(), amount: value, status: status,
-        notes: notes.text.trim(), createdAt: widget.old?.createdAt);
+      final draft = Tx(id: draftId, type: type, date: date.trim(), category: category, description: description.text.trim(), amount: value, status: status, notes: notes.text.trim(), createdAt: widget.old?.createdAt);
       try { await Store.saveTx(draft); draftId = draft.id; }
       finally { autosaving = false; }
     });
