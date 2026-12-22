@@ -58,7 +58,7 @@ String day(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 String monthKey(DateTime d) => DateFormat('yyyy-MM').format(d);
 bool isValidIsoDate(String value) { final parsed = DateTime.tryParse(value); return parsed != null && day(parsed) == value; }
 double? parseMoney(String value) {
-  final input = value.trim().replaceAll(RegExp(r'\\s+'), '');
+  final input = value.trim().replaceAll(' ', '');
   if (input.isEmpty) return null;
   var normalized = input;
   if (input.contains(',')) {
