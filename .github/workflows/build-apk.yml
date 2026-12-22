@@ -18,6 +18,10 @@ jobs:
           channel: 'stable'
       - name: Criar estrutura Android
         run: flutter create --org br.com.meufinanceiro --project-name meufinanceiro --platforms=android .
+      - name: Configurar cache do Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
       - run: flutter pub get
       - name: Analisar código
         run: flutter analyze --no-fatal-infos
