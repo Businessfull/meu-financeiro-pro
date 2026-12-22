@@ -268,10 +268,31 @@ class Store {
 }
 class App extends StatefulWidget {const App({super.key});@override State<App> createState()=>_AppState();}
 class _AppState extends State<App> {
- int tab=0; DateTime selected=nowBrazil(); List<Tx> txs=[];List<Goal> goals=[];bool loading=true,locked=false;String query='';
+ int tab=0; DateTime selected=nowBrazil(); List<Tx> txs=[];List<Goal> goals=[];bool loading=true,locked=false;String query='';String? loadError;
  @override void initState(){super.initState();_load();_checkPin();}
  Future<void> _checkPin() async {final prefs=await SharedPreferences.getInstance();if(prefs.getString('pin_hash')!=null&&mounted)setState(()=>locked=true);}
- Future<void> _load() async {txs=await Store.txs();goals=await Store.goals();if(mounted)setState(()=>loading=false);}
+ Future<void> _load() async {
+   if (mounted) setState(() { loading = true; loadError = null; });
+   try {
+     final loadedTxs = await Store.txs();
+     final loadedGoals = await Store.goals();
+     if (!mounted) return;
+     setState(() {
+       txs = loadedTxs;
+       goals = loadedGoals;
+       loading = false;
+       loadError = null;
+     });
+   } catch (error, stackTrace) {
+     debugPrint('Falha ao carregar dados financeiros: $error');
+     debugPrintStack(stackTrace: stackTrace);
+     if (!mounted) return;
+     setState(() {
+       loading = false;
+       loadError = 'Não foi possível carregar seus dados. Tente novamente.';
+     });
+   }
+ }
  Future<void> refresh() async {await _load();}
  List<Tx> get monthTx=>txs.where((t)=>t.date.startsWith(monthKey(selected))).toList();
  double sum(Iterable<Tx> list,String type,{String? status})=>list.where((t)=>t.type==type&&(status==null||t.status==status)).fold<double>(0.0,(a,b)=>a+b.amount);
@@ -300,7 +321,27 @@ class _AppState extends State<App> {
       ),
       body: loading
           ? const Center(child: CircularProgressIndicator())
-          : IndexedStack(
+          : loadError != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.cloud_off_outlined, size: 42, color: red),
+                        const SizedBox(height: 12),
+                        Text(loadError!, textAlign: TextAlign.center),
+                        const SizedBox(height: 16),
+                        FilledButton.icon(
+                          onPressed: refresh,
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Tentar novamente'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : IndexedStack(
               index: tab,
               children: [
                 dashboard(),
@@ -822,10 +863,26 @@ class _TxDialogState extends State<TxDialog> {
     loadCats();
   }
 
+  int categoryRequest = 0;
+
   Future<void> loadCats() async {
-    cats = await Store.categories(type);
-    if (category.isEmpty && cats.isNotEmpty) category = cats.first;
-    if (mounted) setState(() {});
+    final request = ++categoryRequest;
+    try {
+      final next = await Store.categories(type);
+      if (!mounted || request != categoryRequest) return;
+      setState(() {
+        cats = next;
+        if (category.isEmpty || !cats.contains(category)) {
+          category = cats.isEmpty ? '' : cats.first;
+        }
+      });
+    } catch (error, stackTrace) {
+      debugPrint('Falha ao carregar categorias: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (mounted && request == categoryRequest) {
+        msg(context, 'Não foi possível carregar as categorias.');
+      }
+    }
   }
 
   @override
@@ -953,7 +1010,31 @@ class _TxDialogState extends State<TxDialog> {
     content: SizedBox(width: 420, child: SingleChildScrollView(child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
       DropdownButtonFormField<String>(value: type, decoration: field('Tipo de movimentação', Icons.swap_vert_rounded),
         items: const [DropdownMenuItem(value: 'Entrada', child: Text('Entrada')), DropdownMenuItem(value: 'Saída', child: Text('Saída'))],
-        onChanged: (v) async { if (v == null) return; final next = await Store.categories(v); setState(() { type = v; status = type == 'Entrada' ? 'Recebido' : 'Pago'; cats = next; category = cats.isEmpty ? '' : cats.first; }); scheduleAutosave(); }),
+        onChanged: (v) async {
+          if (v == null || v == type) return;
+          final request = ++categoryRequest;
+          setState(() {
+            type = v;
+            status = type == 'Entrada' ? 'Recebido' : 'Pago';
+            cats = [];
+            category = '';
+          });
+          try {
+            final next = await Store.categories(v);
+            if (!mounted || request != categoryRequest || type != v) return;
+            setState(() {
+              cats = next;
+              category = cats.isEmpty ? '' : cats.first;
+            });
+            scheduleAutosave();
+          } catch (error, stackTrace) {
+            debugPrint('Falha ao trocar categorias: $error');
+            debugPrintStack(stackTrace: stackTrace);
+            if (mounted && request == categoryRequest) {
+              msg(context, 'Não foi possível carregar as categorias.');
+            }
+          }
+        }),
       const SizedBox(height: 12),
       TextFormField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true),
         onChanged: (_) => scheduleAutosave(),
@@ -1186,7 +1267,17 @@ class _GoalDialogState extends State<GoalDialog> {
 }
 
 class PinGate extends StatefulWidget{final VoidCallback onUnlock;const PinGate({super.key,required this.onUnlock});@override State<PinGate> createState()=>_PinGateState();}
-class _PinGateState extends State<PinGate>{final c=TextEditingController();String? error;@override
+class _PinGateState extends State<PinGate>{
+  final c = TextEditingController();
+  String? error;
+
+  @override
+  void dispose() {
+    c.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: navy,
         body: Center(
@@ -1212,6 +1303,7 @@ class _PinGateState extends State<PinGate>{final c=TextEditingController();Strin
                 TextField(
                   controller: c,
                   keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
                   maxLength: 6,
                   obscureText: true,
                   style: const TextStyle(color: Colors.white),
