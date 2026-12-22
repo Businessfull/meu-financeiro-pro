@@ -12,7 +12,28 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
-Future<void> main() async { WidgetsFlutterBinding.ensureInitialized(); await initializeDateFormatting('pt_BR'); runApp(const App()); }
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting('pt_BR');
+  runApp(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: blue,
+          brightness: Brightness.light,
+        ),
+        scaffoldBackgroundColor: const Color(0xFFF4F6FA),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFFF4F6FA),
+          foregroundColor: navy,
+        ),
+      ),
+      home: const App(),
+    ),
+  );
+}
 
 const navy = Color(0xFF14243A), blue = Color(0xFF3569E8), green = Color(0xFF138A5B), red = Color(0xFFD84B55);
 final brl = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
@@ -72,7 +93,72 @@ class _AppState extends State<App> {
  Future<void> addGoal([Goal? old]) async {final result=await showDialog<Goal>(context:context,builder:(_)=>GoalDialog(old:old));if(result!=null){await Store.saveGoal(result);await refresh();}}
  Future<void> backup() async {final data=await Store.backup();final dir=await getApplicationDocumentsDirectory();final f=FileX('${dir.path}/meu-financeiro-backup-${day(DateTime.now())}.json');await f.write(jsonEncode(data));await Share.shareXFiles([XFile(f.path)],text:'Backup do Meu Financeiro');}
  Future<void> restore() async { final pick=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['json'],withData:true); if(pick==null)return; try { final bytes=pick.files.single.bytes; if(bytes==null) throw Exception('Não foi possível ler o arquivo.'); final decoded=jsonDecode(utf8.decode(bytes)); if(decoded is! Map<String,dynamic>) throw Exception('Formato inválido.'); final confirm=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Restaurar backup?'),content:const Text('Os dados atuais serão substituídos pelos dados do arquivo. Faça um backup antes de continuar.'),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Restaurar'))])); if(confirm!=true)return; await Store.restore(decoded); await refresh(); if(mounted)msg(context,'Backup restaurado com sucesso.'); } catch(e) { if(mounted)msg(context,'Não foi possível restaurar: $e'); } }
- @override Widget build(BuildContext context){if(locked)return PinGate(onUnlock:()=>setState(()=>locked=false));return MaterialApp(theme:ThemeData(useMaterial3:true,colorScheme:ColorScheme.fromSeed(seedColor:blue,brightness:Brightness.light),scaffoldBackgroundColor:const Color(0xFFF4F6FA),appBarTheme:const AppBarTheme(backgroundColor:Color(0xFFF4F6FA),foregroundColor:navy)),home:Scaffold(appBar:AppBar(title:const Text('Meu Financeiro',style:TextStyle(fontWeight:FontWeight.w800)),actions:[IconButton(onPressed:backup,icon:const Icon(Icons.backup_outlined),tooltip:'Backup')]),body:loading?const Center(child:CircularProgressIndicator()):IndexedStack(index:tab,children:[dashboard(),transactions(),goalsPage(),insights(),settings()]),floatingActionButton:tab==1?FloatingActionButton.extended(onPressed:()=>addTx(),icon:const Icon(Icons.add),label:const Text('Lançamento')):null,bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const [NavigationDestination(icon:Icon(Icons.dashboard_outlined),label:'Início'),NavigationDestination(icon:Icon(Icons.receipt_long),label:'Lançamentos'),NavigationDestination(icon:Icon(Icons.flag_outlined),label:'Metas'),NavigationDestination(icon:Icon(Icons.auto_graph),label:'Análises'),NavigationDestination(icon:Icon(Icons.settings_outlined),label:'Ajustes')])));}
+ @override
+  Widget build(BuildContext context) {
+    if (locked) {
+      return PinGate(onUnlock: () => setState(() => locked = false));
+    }
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          'Meu Financeiro',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+        actions: [
+          IconButton(
+            onPressed: backup,
+            icon: const Icon(Icons.backup_outlined),
+            tooltip: 'Backup',
+          ),
+        ],
+      ),
+      body: loading
+          ? const Center(child: CircularProgressIndicator())
+          : IndexedStack(
+              index: tab,
+              children: [
+                dashboard(),
+                transactions(),
+                goalsPage(),
+                insights(),
+                settings(),
+              ],
+            ),
+      floatingActionButton: tab == 1
+          ? FloatingActionButton.extended(
+              onPressed: () => addTx(),
+              icon: const Icon(Icons.add),
+              label: const Text('Lançamento'),
+            )
+          : null,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: tab,
+        onDestinationSelected: (value) => setState(() => tab = value),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.dashboard_outlined),
+            label: 'Início',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.receipt_long),
+            label: 'Lançamentos',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.flag_outlined),
+            label: 'Metas',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.auto_graph),
+            label: 'Análises',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.settings_outlined),
+            label: 'Ajustes',
+          ),
+        ],
+      ),
+    );
+  }
   Widget dashboard() {
     final list = monthTx;
     final income = sum(list, 'Entrada', status: 'Recebido');
@@ -500,6 +586,56 @@ class _TxDialogState extends State<TxDialog>{final form=GlobalKey<FormState>();l
 class GoalDialog extends StatefulWidget{final Goal? old;const GoalDialog({super.key,this.old});@override State<GoalDialog> createState()=>_GoalDialogState();}
 class _GoalDialogState extends State<GoalDialog>{late TextEditingController name,target,deadline;@override void initState(){super.initState();final o=widget.old;name=TextEditingController(text:o?.name??'');target=TextEditingController(text:o?.target.toString()??'');deadline=TextEditingController(text:o?.deadline??'');} @override Widget build(BuildContext context)=>AlertDialog(title:Text(widget.old==null?'Nova meta':'Editar meta'),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:name,decoration:const InputDecoration(labelText:'Nome da meta')),TextField(controller:target,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Valor desejado')),TextField(controller:deadline,decoration:const InputDecoration(labelText:'Prazo (AAAA-MM-DD, opcional)'))]),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Cancelar')),FilledButton(onPressed:(){final v=parseMoney(target.text);if(name.text.trim().isNotEmpty&&v!=null&&v>0)Navigator.pop(context,Goal(id:widget.old?.id,name:name.text.trim(),deadline:deadline.text,target:v,saved:widget.old?.saved??0));},child:const Text('Salvar'))]);}
 class PinGate extends StatefulWidget{final VoidCallback onUnlock;const PinGate({super.key,required this.onUnlock});@override State<PinGate> createState()=>_PinGateState();}
-class _PinGateState extends State<PinGate>{final c=TextEditingController();String? error;@override Widget build(BuildContext context)=>MaterialApp(home:Scaffold(backgroundColor:navy,body:Center(child:Padding(padding:const EdgeInsets.all(28),child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.lock_outline,color:Colors.white,size:48),const SizedBox(height:20),const Text('Meu Financeiro',style:TextStyle(color:Colors.white,fontSize:25,fontWeight:FontWeight.bold)),const Text('Digite seu PIN para continuar',style:TextStyle(color:Colors.white70)),TextField(controller:c,keyboardType:TextInputType.number,maxLength:6,obscureText:true,style:const TextStyle(color:Colors.white),decoration:InputDecoration(errorText:error,counterStyle:const TextStyle(color:Colors.white70))),FilledButton(onPressed:()async{final p=await SharedPreferences.getInstance();final h=sha256.convert(utf8.encode(c.text)).toString();if(h==p.getString('pin_hash'))widget.onUnlock();else setState(()=>error='PIN incorreto');},child:const Text('Desbloquear'))])))));}
+class _PinGateState extends State<PinGate>{final c=TextEditingController();String? error;@override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: navy,
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.lock_outline, color: Colors.white, size: 48),
+                const SizedBox(height: 20),
+                const Text(
+                  'Meu Financeiro',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 25,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const Text(
+                  'Digite seu PIN para continuar',
+                  style: TextStyle(color: Colors.white70),
+                ),
+                TextField(
+                  controller: c,
+                  keyboardType: TextInputType.number,
+                  maxLength: 6,
+                  obscureText: true,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: InputDecoration(
+                    errorText: error,
+                    counterStyle: const TextStyle(color: Colors.white70),
+                  ),
+                ),
+                FilledButton(
+                  onPressed: () async {
+                    final prefs = await SharedPreferences.getInstance();
+                    final hash = sha256.convert(utf8.encode(c.text)).toString();
+                    if (hash == prefs.getString('pin_hash')) {
+                      widget.onUnlock();
+                    } else {
+                      setState(() => error = 'PIN incorreto');
+                    }
+                  },
+                  child: const Text('Desbloquear'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );}
 void msg(BuildContext c,String s)=>ScaffoldMessenger.of(c).showSnackBar(SnackBar(content:Text(s)));
 class FileX{final String path;FileX(this.path);Future<void> write(String text)async{final f=File(path);await f.create(recursive:true);await f.writeAsString(text);}}
