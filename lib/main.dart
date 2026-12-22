@@ -798,6 +798,46 @@ class _TxDialogState extends State<TxDialog> {
     scheduleAutosave();
   }
 
+  Future<bool> _flushAutosave() async {
+    autosaveTimer?.cancel();
+    while (autosaving) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      if (!mounted) return false;
+    }
+    final currentForm = form.currentState;
+    if (currentForm == null || !currentForm.validate() || category.isEmpty) {
+      return true;
+    }
+    final value = parseMoney(amount.text);
+    if (value == null || value <= 0) return true;
+    if (savedVersion >= editVersion && draftId != null) return true;
+    final draft = Tx(
+      id: draftId,
+      type: type,
+      date: date.trim(),
+      category: category,
+      description: description.text.trim(),
+      amount: value,
+      status: status,
+      notes: notes.text.trim(),
+      createdAt: widget.old?.createdAt,
+    );
+    try {
+      autosaving = true;
+      await Store.saveTx(draft);
+      draftId = draft.id;
+      savedVersion = editVersion;
+      return true;
+    } catch (error, stackTrace) {
+      debugPrint('Falha ao concluir salvamento do lançamento: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (mounted) msg(context, 'Não foi possível salvar. Tente novamente.');
+      return false;
+    } finally {
+      autosaving = false;
+    }
+  }
+
   void scheduleAutosave() {
     editVersion++;
     _queueAutosave();
@@ -882,7 +922,7 @@ class _TxDialogState extends State<TxDialog> {
       TextFormField(controller: notes, maxLines: 2, onChanged: (_) => scheduleAutosave(), decoration: field('Observações (opcional)', Icons.notes_rounded)),
     ])))),
     actions: [
-      OutlinedButton(onPressed: () => Navigator.pop(context), style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)), child: const Text('Fechar')),
+      OutlinedButton(onPressed: () async { if (await _flushAutosave() && mounted) Navigator.pop(context); }, style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)), child: const Text('Concluir')),
       FilledButton.icon(onPressed: () { if (form.currentState!.validate() && category.isNotEmpty) Navigator.pop(context, Tx(id: draftId ?? widget.old?.id, type: type, date: date.trim(), category: category, description: description.text.trim(), amount: parseMoney(amount.text)!, status: status, notes: notes.text.trim(), createdAt: widget.old?.createdAt)); },
         style: FilledButton.styleFrom(backgroundColor: blue, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)),
         icon: const Icon(Icons.check_rounded, size: 18), label: const Text('Salvar lançamento')),
@@ -929,6 +969,40 @@ class _GoalDialogState extends State<GoalDialog> {
     final value = parseMoney(target.text);
     if (value != null && value >= 0) target.value = TextEditingValue(text: moneyInputText(value), selection: TextSelection.collapsed(offset: moneyInputText(value).length));
     scheduleAutosave();
+  }
+
+  Future<bool> _flushAutosave() async {
+    autosaveTimer?.cancel();
+    while (autosaving) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      if (!mounted) return false;
+    }
+    final currentForm = form.currentState;
+    if (currentForm == null || !currentForm.validate()) return true;
+    final value = parseMoney(target.text);
+    if (value == null || value <= 0) return true;
+    if (savedVersion >= editVersion && draftId != null) return true;
+    final draft = Goal(
+      id: draftId,
+      name: name.text.trim(),
+      deadline: deadline.text.trim(),
+      target: value,
+      saved: widget.old?.saved ?? 0,
+    );
+    try {
+      autosaving = true;
+      await Store.saveGoal(draft);
+      draftId = draft.id;
+      savedVersion = editVersion;
+      return true;
+    } catch (error, stackTrace) {
+      debugPrint('Falha ao concluir salvamento da meta: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      if (mounted) msg(context, 'Não foi possível salvar. Tente novamente.');
+      return false;
+    } finally {
+      autosaving = false;
+    }
   }
 
   void scheduleAutosave() {
@@ -1021,8 +1095,10 @@ class _GoalDialogState extends State<GoalDialog> {
     ),
     actions: [
       OutlinedButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Fechar'),
+        onPressed: () async {
+          if (await _flushAutosave() && mounted) Navigator.pop(context);
+        },
+        child: const Text('Concluir'),
       ),
       FilledButton.icon(
         onPressed: () {
