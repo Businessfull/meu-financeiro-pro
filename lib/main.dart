@@ -1609,4 +1609,3 @@ class _PinGateState extends State<PinGate>{
       );}
 void msg(BuildContext c,String s)=>ScaffoldMessenger.of(c).showSnackBar(SnackBar(content:Text(s)));
 class FileX{final String path;FileX(this.path);Future<void> write(String text)async{final f=File(path);await f.create(recursive:true);await f.writeAsString(text);}}
-, '').replaceAll(RegExp(r'\\s+'), '');
