@@ -828,38 +828,46 @@ class _TxDialogState extends State<TxDialog> {
       await Future<void>.delayed(const Duration(milliseconds: 20));
       if (!mounted) return false;
     }
-    final currentForm = form.currentState;
-    if (currentForm == null || !currentForm.validate() || category.isEmpty) {
-      return true;
+
+    while (mounted) {
+      autosaveTimer?.cancel();
+      final currentForm = form.currentState;
+      if (currentForm == null || !currentForm.validate() || category.isEmpty) {
+        return true;
+      }
+      final value = parseMoney(amount.text);
+      if (value == null || value <= 0) return true;
+      if (savedVersion >= editVersion && draftId != null) return true;
+
+      final versionBeingSaved = editVersion;
+      final draft = Tx(
+        id: draftId,
+        type: type,
+        date: date.trim(),
+        category: category,
+        description: description.text.trim(),
+        amount: value,
+        status: status,
+        notes: notes.text.trim(),
+        createdAt: widget.old?.createdAt,
+      );
+      try {
+        autosaving = true;
+        await Store.saveTx(draft);
+        draftId = draft.id;
+        savedVersion = versionBeingSaved;
+      } catch (error, stackTrace) {
+        debugPrint('Falha ao concluir salvamento do lançamento: $error');
+        debugPrintStack(stackTrace: stackTrace);
+        if (mounted) msg(context, 'Não foi possível salvar. Tente novamente.');
+        return false;
+      } finally {
+        autosaving = false;
+      }
+
+      if (savedVersion >= editVersion) return true;
     }
-    final value = parseMoney(amount.text);
-    if (value == null || value <= 0) return true;
-    if (savedVersion >= editVersion && draftId != null) return true;
-    final draft = Tx(
-      id: draftId,
-      type: type,
-      date: date.trim(),
-      category: category,
-      description: description.text.trim(),
-      amount: value,
-      status: status,
-      notes: notes.text.trim(),
-      createdAt: widget.old?.createdAt,
-    );
-    try {
-      autosaving = true;
-      await Store.saveTx(draft);
-      draftId = draft.id;
-      savedVersion = editVersion;
-      return true;
-    } catch (error, stackTrace) {
-      debugPrint('Falha ao concluir salvamento do lançamento: $error');
-      debugPrintStack(stackTrace: stackTrace);
-      if (mounted) msg(context, 'Não foi possível salvar. Tente novamente.');
-      return false;
-    } finally {
-      autosaving = false;
-    }
+    return false;
   }
 
   void scheduleAutosave() {
@@ -1005,32 +1013,40 @@ class _GoalDialogState extends State<GoalDialog> {
       await Future<void>.delayed(const Duration(milliseconds: 20));
       if (!mounted) return false;
     }
-    final currentForm = form.currentState;
-    if (currentForm == null || !currentForm.validate()) return true;
-    final value = parseMoney(target.text);
-    if (value == null || value <= 0) return true;
-    if (savedVersion >= editVersion && draftId != null) return true;
-    final draft = Goal(
-      id: draftId,
-      name: name.text.trim(),
-      deadline: deadline.text.trim(),
-      target: value,
-      saved: widget.old?.saved ?? 0,
-    );
-    try {
-      autosaving = true;
-      await Store.saveGoal(draft);
-      draftId = draft.id;
-      savedVersion = editVersion;
-      return true;
-    } catch (error, stackTrace) {
-      debugPrint('Falha ao concluir salvamento da meta: $error');
-      debugPrintStack(stackTrace: stackTrace);
-      if (mounted) msg(context, 'Não foi possível salvar. Tente novamente.');
-      return false;
-    } finally {
-      autosaving = false;
+
+    while (mounted) {
+      autosaveTimer?.cancel();
+      final currentForm = form.currentState;
+      if (currentForm == null || !currentForm.validate()) return true;
+      final value = parseMoney(target.text);
+      if (value == null || value <= 0) return true;
+      if (savedVersion >= editVersion && draftId != null) return true;
+
+      final versionBeingSaved = editVersion;
+      final draft = Goal(
+        id: draftId,
+        name: name.text.trim(),
+        deadline: deadline.text.trim(),
+        target: value,
+        saved: widget.old?.saved ?? 0,
+      );
+      try {
+        autosaving = true;
+        await Store.saveGoal(draft);
+        draftId = draft.id;
+        savedVersion = versionBeingSaved;
+      } catch (error, stackTrace) {
+        debugPrint('Falha ao concluir salvamento da meta: $error');
+        debugPrintStack(stackTrace: stackTrace);
+        if (mounted) msg(context, 'Não foi possível salvar. Tente novamente.');
+        return false;
+      } finally {
+        autosaving = false;
+      }
+
+      if (savedVersion >= editVersion) return true;
     }
+    return false;
   }
 
   void scheduleAutosave() {
