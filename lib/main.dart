@@ -586,10 +586,136 @@ class _AppState extends State<App> {
    const Padding(padding:EdgeInsets.all(12),child:Text('Os dados são armazenados localmente neste aparelho. Exporte backups regularmente. O PIN protege o acesso à interface, mas não criptografa o banco de dados.')),
  ]);
  }
-  class TxDialog extends StatefulWidget{final Tx? old;const TxDialog({super.key,this.old});@override State<TxDialog> createState()=>_TxDialogState();}
-class _TxDialogState extends State<TxDialog>{final form=GlobalKey<FormState>();late String type,status,date,category;late TextEditingController amount,description,notes;List<String> cats=[];@override void initState(){super.initState();final o=widget.old;type=o?.type??'Saída';status=o?.status??'Pago';date=o?.date??day(nowBrazil());category=o?.category??'';amount=TextEditingController(text:o==null?'':o.amount.toString());description=TextEditingController(text:o?.description??'');notes=TextEditingController(text:o?.notes??'');loadCats();}Future<void> loadCats()async{cats=await Store.categories(type);if(category.isEmpty&&cats.isNotEmpty)category=cats.first;if(mounted)setState((){});} @override Widget build(BuildContext context)=>AlertDialog(title:Text(widget.old==null?'Novo lançamento':'Editar lançamento'),content:SingleChildScrollView(child:Form(key:form,child:Column(mainAxisSize:MainAxisSize.min,children:[DropdownButtonFormField(value:type,decoration:const InputDecoration(labelText:'Tipo'),items:['Entrada','Saída'].map((e)=>DropdownMenuItem(value:e,child:Text(e))).toList(),onChanged:(v)async{type=v!;status=type=='Entrada'?'Recebido':'Pago';cats=await Store.categories(type);category=cats.first;setState((){});}),TextFormField(controller:amount,keyboardType:const TextInputType.numberWithOptions(decimal:true),decoration:const InputDecoration(labelText:'Valor (R\$)'),validator:(v)=>parseMoney(v??'')==null||parseMoney(v??'')!<=0?'Informe um valor maior que zero':null),TextFormField(controller:description,decoration:const InputDecoration(labelText:'Descrição')),DropdownButtonFormField(value:cats.contains(category)?category:null,decoration:const InputDecoration(labelText:'Categoria'),items:cats.map((e)=>DropdownMenuItem(value:e,child:Text(e))).toList(),onChanged:(v)=>category=v??''),DropdownButtonFormField(value:status,decoration:const InputDecoration(labelText:'Situação'),items:(type=='Entrada'?['Recebido','Pendente']:['Pago','Pendente']).map((e)=>DropdownMenuItem(value:e,child:Text(e))).toList(),onChanged:(v)=>status=v!),TextFormField(initialValue:date,decoration:const InputDecoration(labelText:'Data (AAAA-MM-DD)'),onChanged:(v)=>date=v,validator:(v)=>isValidIsoDate((v??'').trim())?null:'Use uma data válida no formato AAAA-MM-DD'),TextFormField(controller:notes,decoration:const InputDecoration(labelText:'Observações'))]))),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Cancelar')),FilledButton(onPressed:(){if(form.currentState!.validate()){Navigator.pop(context,Tx(id:widget.old?.id,type:type,date:date,category:category,description:description.text,amount:parseMoney(amount.text)!,status:status,notes:notes.text,createdAt:widget.old?.createdAt));}},child:const Text('Salvar'))]);}
-class GoalDialog extends StatefulWidget{final Goal? old;const GoalDialog({super.key,this.old});@override State<GoalDialog> createState()=>_GoalDialogState();}
-class _GoalDialogState extends State<GoalDialog>{late TextEditingController name,target,deadline;@override void initState(){super.initState();final o=widget.old;name=TextEditingController(text:o?.name??'');target=TextEditingController(text:o?.target.toString()??'');deadline=TextEditingController(text:o?.deadline??'');} @override Widget build(BuildContext context)=>AlertDialog(title:Text(widget.old==null?'Nova meta':'Editar meta'),content:Column(mainAxisSize:MainAxisSize.min,children:[TextField(controller:name,decoration:const InputDecoration(labelText:'Nome da meta')),TextField(controller:target,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Valor desejado')),TextField(controller:deadline,decoration:const InputDecoration(labelText:'Prazo (AAAA-MM-DD, opcional)'))]),actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Cancelar')),FilledButton(onPressed:(){final v=parseMoney(target.text);if(name.text.trim().isNotEmpty&&v!=null&&v>0)Navigator.pop(context,Goal(id:widget.old?.id,name:name.text.trim(),deadline:deadline.text,target:v,saved:widget.old?.saved??0));},child:const Text('Salvar'))]);}
+  class TxDialog extends StatefulWidget {
+  final Tx? old;
+  const TxDialog({super.key, this.old});
+  @override
+  State<TxDialog> createState() => _TxDialogState();
+}
+
+class _TxDialogState extends State<TxDialog> {
+  final form = GlobalKey<FormState>();
+  late String type, status, date, category;
+  late TextEditingController amount, description, notes;
+  List<String> cats = [];
+
+  @override
+  void initState() {
+    super.initState();
+    final o = widget.old;
+    type = o?.type ?? 'Saída';
+    status = o?.status ?? 'Pago';
+    date = o?.date ?? day(nowBrazil());
+    category = o?.category ?? '';
+    amount = TextEditingController(text: o == null ? '' : o.amount.toString());
+    description = TextEditingController(text: o?.description ?? '');
+    notes = TextEditingController(text: o?.notes ?? '');
+    loadCats();
+  }
+
+  Future<void> loadCats() async {
+    cats = await Store.categories(type);
+    if (category.isEmpty && cats.isNotEmpty) category = cats.first;
+    if (mounted) setState(() {});
+  }
+
+  InputDecoration field(String label, IconData icon, {String? hint}) =>
+      InputDecoration(labelText: label, hintText: hint, prefixIcon: Icon(icon),
+        filled: true, fillColor: const Color(0xFFF5F7FB),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: blue, width: 1.5)));
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    backgroundColor: Colors.white,
+    surfaceTintColor: Colors.white,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+    titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 8),
+    contentPadding: const EdgeInsets.fromLTRB(22, 8, 22, 8),
+    actionsPadding: const EdgeInsets.fromLTRB(22, 8, 22, 20),
+    title: Row(children: [
+      Container(width: 44, height: 44, decoration: BoxDecoration(color: blue.withOpacity(.10), borderRadius: BorderRadius.circular(14)),
+        child: Icon(widget.old == null ? Icons.add_card_rounded : Icons.edit_note_rounded, color: blue)),
+      const SizedBox(width: 12),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(widget.old == null ? 'Novo lançamento' : 'Editar lançamento', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: navy)),
+        const SizedBox(height: 2),
+        const Text('Preencha os detalhes da movimentação', style: TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.w400)),
+      ])),
+    ]),
+    content: SizedBox(width: 420, child: SingleChildScrollView(child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
+      DropdownButtonFormField<String>(value: type, decoration: field('Tipo de movimentação', Icons.swap_vert_rounded),
+        items: const [DropdownMenuItem(value: 'Entrada', child: Text('Entrada')), DropdownMenuItem(value: 'Saída', child: Text('Saída'))],
+        onChanged: (v) async { if (v == null) return; final next = await Store.categories(v); setState(() { type = v; status = type == 'Entrada' ? 'Recebido' : 'Pago'; cats = next; category = cats.isEmpty ? '' : cats.first; }); }),
+      const SizedBox(height: 12),
+      TextFormField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: field('Valor', Icons.payments_outlined, hint: '0,00'),
+        validator: (v) => parseMoney(v ?? '') == null || parseMoney(v ?? '')! <= 0 ? 'Informe um valor maior que zero' : null),
+      const SizedBox(height: 12),
+      TextFormField(controller: description, decoration: field('Descrição', Icons.edit_outlined, hint: 'Ex.: Compra no mercado')),
+      const SizedBox(height: 12),
+      DropdownButtonFormField<String>(value: cats.contains(category) ? category : null, decoration: field('Categoria', Icons.category_outlined),
+        items: cats.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) => category = v ?? ''),
+      const SizedBox(height: 12),
+      DropdownButtonFormField<String>(value: status, decoration: field('Situação', Icons.flag_outlined),
+        items: (type == 'Entrada' ? ['Recebido', 'Pendente'] : ['Pago', 'Pendente']).map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) => status = v!),
+      const SizedBox(height: 12),
+      TextFormField(initialValue: date, decoration: field('Data da movimentação', Icons.calendar_today_outlined, hint: 'AAAA-MM-DD'),
+        onChanged: (v) => date = v, validator: (v) => isValidIsoDate((v ?? '').trim()) ? null : 'Use uma data válida: AAAA-MM-DD'),
+      const SizedBox(height: 12),
+      TextFormField(controller: notes, maxLines: 2, decoration: field('Observações (opcional)', Icons.notes_rounded)),
+    ])))),
+    actions: [
+      OutlinedButton(onPressed: () => Navigator.pop(context), style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)), child: const Text('Cancelar')),
+      FilledButton.icon(onPressed: () { if (form.currentState!.validate() && category.isNotEmpty) Navigator.pop(context, Tx(id: widget.old?.id, type: type, date: date.trim(), category: category, description: description.text.trim(), amount: parseMoney(amount.text)!, status: status, notes: notes.text.trim(), createdAt: widget.old?.createdAt)); },
+        style: FilledButton.styleFrom(backgroundColor: blue, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)),
+        icon: const Icon(Icons.check_rounded, size: 18), label: const Text('Salvar lançamento')),
+    ],
+  );
+}
+
+class GoalDialog extends StatefulWidget {
+  final Goal? old;
+  const GoalDialog({super.key, this.old});
+  @override
+  State<GoalDialog> createState() => _GoalDialogState();
+}
+
+class _GoalDialogState extends State<GoalDialog> {
+  late TextEditingController name, target, deadline;
+  @override
+  void initState() {
+    super.initState();
+    final o = widget.old;
+    name = TextEditingController(text: o?.name ?? '');
+    target = TextEditingController(text: o?.target.toString() ?? '');
+    deadline = TextEditingController(text: o?.deadline ?? '');
+  }
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    backgroundColor: Colors.white, surfaceTintColor: Colors.white,
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+    title: Row(children: [
+      Container(width: 44, height: 44, decoration: BoxDecoration(color: green.withOpacity(.10), borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.flag_rounded, color: green)),
+      const SizedBox(width: 12),
+      Expanded(child: Text(widget.old == null ? 'Nova meta' : 'Editar meta', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: navy))),
+    ]),
+    content: SizedBox(width: 420, child: Column(mainAxisSize: MainAxisSize.min, children: [
+      TextField(controller: name, decoration: const InputDecoration(labelText: 'Nome da meta', prefixIcon: Icon(Icons.track_changes_rounded), filled: true, fillColor: Color(0xFFF5F7FB), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(14)), borderSide: BorderSide.none))),
+      const SizedBox(height: 12),
+      TextField(controller: target, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Valor desejado', prefixIcon: Icon(Icons.payments_outlined), filled: true, fillColor: Color(0xFFF5F7FB), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(14)), borderSide: BorderSide.none))),
+      const SizedBox(height: 12),
+      TextField(controller: deadline, decoration: const InputDecoration(labelText: 'Prazo (opcional)', hintText: 'AAAA-MM-DD', prefixIcon: Icon(Icons.event_outlined), filled: true, fillColor: Color(0xFFF5F7FB), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(14)), borderSide: BorderSide.none))),
+    ])),
+    actions: [
+      OutlinedButton(onPressed: () => Navigator.pop(context), style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)), child: const Text('Cancelar')),
+      FilledButton.icon(onPressed: () { final v = parseMoney(target.text); if (name.text.trim().isNotEmpty && v != null && v > 0) Navigator.pop(context, Goal(id: widget.old?.id, name: name.text.trim(), deadline: deadline.text.trim(), target: v, saved: widget.old?.saved ?? 0)); },
+        style: FilledButton.styleFrom(backgroundColor: green, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)),
+        icon: const Icon(Icons.check_rounded, size: 18), label: const Text('Salvar meta')),
+    ],
+  );
+}
 class PinGate extends StatefulWidget{final VoidCallback onUnlock;const PinGate({super.key,required this.onUnlock});@override State<PinGate> createState()=>_PinGateState();}
 class _PinGateState extends State<PinGate>{final c=TextEditingController();String? error;@override
   Widget build(BuildContext context) => Scaffold(
