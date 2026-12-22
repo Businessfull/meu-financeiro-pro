@@ -26,6 +26,13 @@ void main() {
       expect(parseMoney('1.234,56'), 1234.56);
       expect(parseMoney('1e999'), isNull);
       expect(parseMoney('inválido'), isNull);
+      expect(parseMoney('R\$ 1.234,56'), 1234.56);
+      expect(parseMoney('1.234.567,89'), 1234567.89);
+      expect(parseMoney('1,2'), 1.2);
+      expect(parseMoney('1,234'), isNull);
+      expect(parseMoney('1.23.4'), isNull);
+      expect(parseMoney('1,2,3'), isNull);
+      expect(parseMoney('12..50'), isNull);
       expect(parseMoney('0,00'), 0);
     });
 
