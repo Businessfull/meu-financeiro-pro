@@ -62,8 +62,32 @@ bool isValidIsoDate(String value) { final parsed = DateTime.tryParse(value); ret
 String moneyInputText(num value) => NumberFormat('#,##0.00', 'pt_BR').format(value);
 
 double? parseMoney(String value) {
-  final input = value.trim().replaceAll('R\
+  final input = value.trim().replaceAll('R\$', '').replaceAll(RegExp(r'\s+'), '');
+  if (input.isEmpty) return null;
 
+  late final String normalized;
+  if (input.contains(',')) {
+    final validBrazilian = RegExp(r'^(?:\d+|\d{1,3}(?:\.\d{3})+),\d{1,2}$');
+    if (!validBrazilian.hasMatch(input)) return null;
+    normalized = input.replaceAll('.', '').replaceAll(',', '.');
+  } else if (input.contains('.')) {
+    final thousands = RegExp(r'^\d{1,3}(?:\.\d{3})+$');
+    final decimal = RegExp(r'^\d+\.\d{1,2}$');
+    if (thousands.hasMatch(input)) {
+      normalized = input.replaceAll('.', '');
+    } else if (decimal.hasMatch(input)) {
+      normalized = input;
+    } else {
+      return null;
+    }
+  } else {
+    if (!RegExp(r'^\d+$').hasMatch(input)) return null;
+    normalized = input;
+  }
+
+  final parsed = double.tryParse(normalized);
+  return parsed != null && parsed.isFinite ? parsed : null;
+}
 class Tx {
   int? id; String type, date, category, description, status, method, notes; String? createdAt;
   double amount;
