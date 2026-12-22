@@ -716,7 +716,9 @@ class GoalDialog extends StatefulWidget {
 }
 
 class _GoalDialogState extends State<GoalDialog> {
+  final form = GlobalKey<FormState>();
   late TextEditingController name, target, deadline;
+
   @override
   void initState() {
     super.initState();
@@ -725,6 +727,7 @@ class _GoalDialogState extends State<GoalDialog> {
     target = TextEditingController(text: o?.target.toString() ?? '');
     deadline = TextEditingController(text: o?.deadline ?? '');
   }
+
   @override
   void dispose() {
     name.dispose();
@@ -732,30 +735,81 @@ class _GoalDialogState extends State<GoalDialog> {
     deadline.dispose();
     super.dispose();
   }
+
   @override
   Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: Colors.white, surfaceTintColor: Colors.white,
+    backgroundColor: Colors.white,
+    surfaceTintColor: Colors.white,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
     title: Row(children: [
-      Container(width: 44, height: 44, decoration: BoxDecoration(color: green.withOpacity(.10), borderRadius: BorderRadius.circular(14)), child: const Icon(Icons.flag_rounded, color: green)),
+      Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(color: green.withOpacity(.10), borderRadius: BorderRadius.circular(14)),
+        child: const Icon(Icons.flag_rounded, color: green),
+      ),
       const SizedBox(width: 12),
       Expanded(child: Text(widget.old == null ? 'Nova meta' : 'Editar meta', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: navy))),
     ]),
-    content: SizedBox(width: 420, child: Column(mainAxisSize: MainAxisSize.min, children: [
-      TextField(controller: name, decoration: const InputDecoration(labelText: 'Nome da meta', prefixIcon: Icon(Icons.track_changes_rounded), filled: true, fillColor: Color(0xFFF5F7FB), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(14)), borderSide: BorderSide.none))),
-      const SizedBox(height: 12),
-      TextField(controller: target, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Valor desejado', prefixIcon: Icon(Icons.payments_outlined), filled: true, fillColor: Color(0xFFF5F7FB), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(14)), borderSide: BorderSide.none))),
-      const SizedBox(height: 12),
-      TextField(controller: deadline, decoration: const InputDecoration(labelText: 'Prazo (opcional)', hintText: 'AAAA-MM-DD', prefixIcon: Icon(Icons.event_outlined), filled: true, fillColor: Color(0xFFF5F7FB), border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(14)), borderSide: BorderSide.none))),
-    ])),
+    content: SizedBox(
+      width: 420,
+      child: SingleChildScrollView(
+        child: Form(
+          key: form,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextFormField(
+              controller: name,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(labelText: 'Nome da meta', prefixIcon: Icon(Icons.track_changes_rounded)),
+              validator: (v) => (v ?? '').trim().isEmpty ? 'Informe o nome da meta' : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: target,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'Valor desejado', prefixIcon: Icon(Icons.payments_outlined), hintText: '0,00'),
+              validator: (v) {
+                final value = parseMoney(v ?? '');
+                return value == null || value <= 0 ? 'Informe um valor maior que zero' : null;
+              },
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: deadline,
+              decoration: const InputDecoration(labelText: 'Prazo (opcional)', hintText: 'AAAA-MM-DD', prefixIcon: Icon(Icons.event_outlined)),
+              validator: (v) {
+                final value = (v ?? '').trim();
+                return value.isNotEmpty && !isValidIsoDate(value) ? 'Use uma data válida: AAAA-MM-DD' : null;
+              },
+            ),
+          ]),
+        ),
+      ),
+    ),
     actions: [
-      OutlinedButton(onPressed: () => Navigator.pop(context), style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)), child: const Text('Cancelar')),
-      FilledButton.icon(onPressed: () { final v = parseMoney(target.text); if (name.text.trim().isNotEmpty && v != null && v > 0) Navigator.pop(context, Goal(id: widget.old?.id, name: name.text.trim(), deadline: deadline.text.trim(), target: v, saved: widget.old?.saved ?? 0)); },
-        style: FilledButton.styleFrom(backgroundColor: green, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)),
-        icon: const Icon(Icons.check_rounded, size: 18), label: const Text('Salvar meta')),
+      OutlinedButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancelar'),
+      ),
+      FilledButton.icon(
+        onPressed: () {
+          if (!form.currentState!.validate()) return;
+          Navigator.pop(context, Goal(
+            id: widget.old?.id,
+            name: name.text.trim(),
+            deadline: deadline.text.trim(),
+            target: parseMoney(target.text)!,
+            saved: widget.old?.saved ?? 0,
+          ));
+        },
+        style: FilledButton.styleFrom(backgroundColor: green, foregroundColor: Colors.white),
+        icon: const Icon(Icons.check_rounded, size: 18),
+        label: const Text('Salvar meta'),
+      ),
     ],
   );
 }
+
 class PinGate extends StatefulWidget{final VoidCallback onUnlock;const PinGate({super.key,required this.onUnlock});@override State<PinGate> createState()=>_PinGateState();}
 class _PinGateState extends State<PinGate>{final c=TextEditingController();String? error;@override
   Widget build(BuildContext context) => Scaffold(
