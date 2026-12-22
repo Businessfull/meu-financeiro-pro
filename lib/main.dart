@@ -61,28 +61,6 @@ String monthKey(DateTime d) => DateFormat('yyyy-MM').format(d);
 bool isValidIsoDate(String value) { final parsed = DateTime.tryParse(value); return parsed != null && day(parsed) == value; }
 String moneyInputText(num value) => NumberFormat('#,##0.00', 'pt_BR').format(value);
 
-class BrazilianMoneyFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
-    final raw = newValue.text.trim().replaceAll('R\$', '').replaceAll(' ', '');
-    if (raw.isEmpty) return const TextEditingValue(text: '');
-    final hasComma = raw.contains(',');
-    final hasDot = raw.contains('.');
-    final isThousands = hasDot && !hasComma && RegExp(r'^\d{1,3}(\.\d{3})+$').hasMatch(raw);
-    final parts = hasComma ? raw.split(',') : (hasDot && !isThousands ? raw.split('.') : [raw]);
-    if (parts.length > 2) return oldValue;
-    final wholeDigits = parts.first.replaceAll(RegExp(r'[^0-9]'), '');
-    if (wholeDigits.isEmpty) return oldValue;
-    final decimalDigits = parts.length == 2 ? parts[1].replaceAll(RegExp(r'[^0-9]'), '') : '';
-    final centsText = decimalDigits.isEmpty ? '00' : decimalDigits.padRight(2, '0').substring(0, 2);
-    final whole = int.tryParse(wholeDigits);
-    final cents = int.tryParse(centsText);
-    if (whole == null || cents == null) return oldValue;
-    final formatted = NumberFormat('#,##0.00', 'pt_BR').format(whole + cents / 100);
-    return TextEditingValue(text: formatted, selection: TextSelection.collapsed(offset: formatted.length));
-  }
-}
-
 double? parseMoney(String value) {
   final input = value.trim().replaceAll('R\$', '').replaceAll(' ', '');
   if (input.isEmpty) return null;
@@ -684,6 +662,12 @@ class _TxDialogState extends State<TxDialog> {
     super.dispose();
   }
 
+  void normalizeAmount() {
+    final value = parseMoney(amount.text);
+    if (value != null && value >= 0) amount.value = TextEditingValue(text: moneyInputText(value), selection: TextSelection.collapsed(offset: moneyInputText(value).length));
+    scheduleAutosave();
+  }
+
   void scheduleAutosave() {
     autosaveTimer?.cancel();
     autosaveTimer = Timer(const Duration(milliseconds: 700), () async {
@@ -728,8 +712,8 @@ class _TxDialogState extends State<TxDialog> {
         onChanged: (v) async { if (v == null) return; final next = await Store.categories(v); setState(() { type = v; status = type == 'Entrada' ? 'Recebido' : 'Pago'; cats = next; category = cats.isEmpty ? '' : cats.first; }); scheduleAutosave(); }),
       const SizedBox(height: 12),
       TextFormField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        inputFormatters: [BrazilianMoneyFormatter()],
         onChanged: (_) => scheduleAutosave(),
+        onEditingComplete: normalizeAmount,
         decoration: field('Valor', Icons.payments_outlined, hint: '0,00'),
         validator: (v) => parseMoney(v ?? '') == null || parseMoney(v ?? '')! <= 0 ? 'Informe um valor maior que zero' : null),
       const SizedBox(height: 12),
@@ -788,6 +772,12 @@ class _GoalDialogState extends State<GoalDialog> {
     super.dispose();
   }
 
+  void normalizeTarget() {
+    final value = parseMoney(target.text);
+    if (value != null && value >= 0) target.value = TextEditingValue(text: moneyInputText(value), selection: TextSelection.collapsed(offset: moneyInputText(value).length));
+    scheduleAutosave();
+  }
+
   void scheduleAutosave() {
     autosaveTimer?.cancel();
     autosaveTimer = Timer(const Duration(milliseconds: 700), () async {
@@ -833,8 +823,8 @@ class _GoalDialogState extends State<GoalDialog> {
             TextFormField(
               controller: target,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              inputFormatters: [BrazilianMoneyFormatter()],
               onChanged: (_) => scheduleAutosave(),
+              onEditingComplete: normalizeTarget,
               decoration: const InputDecoration(labelText: 'Valor desejado', prefixIcon: Icon(Icons.payments_outlined), hintText: '0,00'),
               validator: (v) {
                 final value = parseMoney(v ?? '');
