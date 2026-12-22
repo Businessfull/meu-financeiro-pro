@@ -71,7 +71,282 @@ class _AppState extends State<App> {
  Future<void> backup() async {final data=await Store.backup();final dir=await getApplicationDocumentsDirectory();final f=FileX('${dir.path}/meu-financeiro-backup-${day(DateTime.now())}.json');await f.write(jsonEncode(data));await Share.shareXFiles([XFile(f.path)],text:'Backup do Meu Financeiro');}
  Future<void> restore() async {final pick=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['json'],withData:true);if(pick==null)return;try{await Store.restore(jsonDecode(utf8.decode(pick.files.single.bytes!)));await refresh();if(mounted)msg(context,'Backup restaurado.');}catch(e){if(mounted)msg(context,'Não foi possível restaurar: $e');}}
  @override Widget build(BuildContext context){if(locked)return PinGate(onUnlock:()=>setState(()=>locked=false));return MaterialApp(theme:ThemeData(useMaterial3:true,colorScheme:ColorScheme.fromSeed(seedColor:blue,brightness:Brightness.light),scaffoldBackgroundColor:const Color(0xFFF4F6FA),appBarTheme:const AppBarTheme(backgroundColor:Color(0xFFF4F6FA),foregroundColor:navy)),home:Scaffold(appBar:AppBar(title:const Text('Meu Financeiro',style:TextStyle(fontWeight:FontWeight.w800)),actions:[IconButton(onPressed:backup,icon:const Icon(Icons.backup_outlined),tooltip:'Backup')]),body:loading?const Center(child:CircularProgressIndicator()):IndexedStack(index:tab,children:[dashboard(),transactions(),goalsPage(),insights(),settings()]),floatingActionButton:tab==1?FloatingActionButton.extended(onPressed:()=>addTx(),icon:const Icon(Icons.add),label:const Text('Lançamento')):null,bottomNavigationBar:NavigationBar(selectedIndex:tab,onDestinationSelected:(v)=>setState(()=>tab=v),destinations:const [NavigationDestination(icon:Icon(Icons.dashboard_outlined),label:'Início'),NavigationDestination(icon:Icon(Icons.receipt_long),label:'Lançamentos'),NavigationDestination(icon:Icon(Icons.flag_outlined),label:'Metas'),NavigationDestination(icon:Icon(Icons.auto_graph),label:'Análises'),NavigationDestination(icon:Icon(Icons.settings_outlined),label:'Ajustes')])));}
- Widget dashboard(){final list=monthTx;final inc=sum(list,'Entrada',status:'Recebido'),exp=sum(list,'Saída',status:'Pago'),pending=sum(list,'Saída',status:'Pendente');return RefreshIndicator(onRefresh:refresh,child:ListView(padding:const EdgeInsets.all(16),children:[Text(DateFormat('MMMM yyyy','pt_BR').format(selected),style:const TextStyle(color:navy,fontSize:22,fontWeight:FontWeight.w800)),const SizedBox(height:10),Card(color:navy,child:Padding(padding:const EdgeInsets.all(20),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('SALDO DO MÊS',style:TextStyle(color:Colors.white70,fontSize:12)),const SizedBox(height:8),Text(brl.format(inc-exp),style:const TextStyle(color:Colors.white,fontSize:30,fontWeight:FontWeight.w800)),const SizedBox(height:12),Row(children:[Expanded(child:metric('Entradas',inc,green)),Expanded(child:metric('Saídas',exp,red))])]))),const SizedBox(height:8),Row(children:[IconButton(onPressed:()=>setState(()=>selected=DateTime(selected.year,selected.month-1)),icon:const Icon(Icons.chevron_left)),const Spacer(),Text(DateFormat('MM/yyyy').format(selected)),const Spacer(),IconButton(onPressed:()=>setState(()=>selected=DateTime(selected.year,selected.month+1)),icon:const Icon(Icons.chevron_right))]),Card(child:ListTile(leading:const Icon(Icons.pending_actions,color:blue),title:const Text('Despesas pendentes'),subtitle:Text('${list.where((t)=>t.type=="Saída"&&t.status=="Pendente").length} lançamento(s)'),trailing:Text(brl.format(pending),style:const TextStyle(fontWeight:FontWeight.bold)))),const SizedBox(height:10),const Text('Movimentações recentes',style:TextStyle(fontWeight:FontWeight.w800,fontSize:17)),...list.take(5).map(txTile)]));}
+  Widget dashboard() {
+    final list = monthTx;
+    final income = sum(list, 'Entrada', status: 'Recebido');
+    final expenses = sum(list, 'Saída', status: 'Pago');
+    final pending = sum(list, 'Saída', status: 'Pendente');
+    final balance = income - expenses;
+
+    return RefreshIndicator(
+      onRefresh: refresh,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Visão geral',
+                      style: TextStyle(
+                        color: navy,
+                        fontSize: 25,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    SizedBox(height: 3),
+                    Text(
+                      'Acompanhe sua vida financeira',
+                      style: TextStyle(color: Colors.black54),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: IconButton(
+                  tooltip: 'Exportar backup',
+                  onPressed: backup,
+                  icon: const Icon(Icons.cloud_upload_outlined, color: navy),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 22),
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF172B49), Color(0xFF315FAE)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: [
+                BoxShadow(
+                  color: navy.withOpacity(.16),
+                  blurRadius: 20,
+                  offset: const Offset(0, 9),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'SALDO DO MÊS',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.1,
+                        ),
+                      ),
+                    ),
+                    const Icon(Icons.account_balance_wallet_outlined,
+                        color: Colors.white70),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  brl.format(balance),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 32,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(child: metric('Entradas', income, Colors.white)),
+                    const SizedBox(width: 12),
+                    Expanded(child: metric('Saídas', expenses, Colors.white70)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: 'Mês anterior',
+                  onPressed: () => setState(
+                    () => selected = DateTime(selected.year, selected.month - 1),
+                  ),
+                  icon: const Icon(Icons.chevron_left),
+                ),
+                Expanded(
+                  child: Text(
+                    DateFormat('MMMM yyyy', 'pt_BR').format(selected),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: navy,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Próximo mês',
+                  onPressed: () => setState(
+                    () => selected = DateTime(selected.year, selected.month + 1),
+                  ),
+                  icon: const Icon(Icons.chevron_right),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: _dashboardMetric(
+                  'Entradas',
+                  income,
+                  green,
+                  Icons.south_west_rounded,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _dashboardMetric(
+                  'Despesas',
+                  expenses,
+                  red,
+                  Icons.north_east_rounded,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Card(
+            elevation: 0,
+            color: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: ListTile(
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+              leading: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: blue.withOpacity(.10),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.pending_actions, color: blue),
+              ),
+              title: const Text(
+                'Despesas pendentes',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(
+                '${list.where((t) => t.type == "Saída" && t.status == "Pendente").length} lançamento(s)',
+              ),
+              trailing: Text(
+                brl.format(pending),
+                style: const TextStyle(
+                  color: blue,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 22),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Movimentações recentes',
+                  style: TextStyle(
+                    color: navy,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 18,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () => setState(() => tab = 1),
+                child: const Text('Ver todas'),
+              ),
+            ],
+          ),
+          if (list.isEmpty)
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: const Column(
+                children: [
+                  Icon(Icons.receipt_long_outlined, size: 34, color: Colors.black38),
+                  SizedBox(height: 8),
+                  Text(
+                    'Nenhuma movimentação neste mês.',
+                    style: TextStyle(color: Colors.black54),
+                  ),
+                ],
+              ),
+            )
+          else
+            ...list.take(6).map(txTile),
+        ],
+      ),
+    );
+  }
+
+  Widget _dashboardMetric(
+    String label,
+    double value,
+    Color color,
+    IconData icon,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color, size: 20),
+          const SizedBox(height: 10),
+          Text(label, style: const TextStyle(color: Colors.black54)),
+          const SizedBox(height: 4),
+          FittedBox(
+            alignment: Alignment.centerLeft,
+            fit: BoxFit.scaleDown,
+            child: Text(
+              brl.format(value),
+              style: TextStyle(
+                color: color,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
  Widget metric(String title,double value,Color color)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(color:Colors.white70)),Text(brl.format(value),style:TextStyle(color:color,fontWeight:FontWeight.w800,fontSize:16))]);
  Widget txTile(Tx t)=>Card(child:ListTile(onTap:()=>addTx(t),leading:CircleAvatar(backgroundColor:(t.type=='Entrada'?green:red).withOpacity(.12),child:Icon(t.type=='Entrada'?Icons.south_west:Icons.north_east,color:t.type=='Entrada'?green:red)),title:Text(t.description.isEmpty?t.category:t.description,maxLines:1,overflow:TextOverflow.ellipsis),subtitle:Text('${t.category} · ${DateFormat('dd/MM/yyyy').format(DateTime.parse(t.date))} · ${t.status}'),trailing:Text('${t.type=="Entrada"?"+":"−"} ${brl.format(t.amount)}',style:TextStyle(fontWeight:FontWeight.w800,color:t.type=='Entrada'?green:red))));
  Widget transactions(){final filtered=txs.where((t)=>('${t.description} ${t.category} ${t.status}').toLowerCase().contains(query.toLowerCase())).toList();return Column(children:[Padding(padding:const EdgeInsets.all(14),child:TextField(decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Buscar lançamentos',border:OutlineInputBorder()),onChanged:(v)=>setState(()=>query=v))),Expanded(child:filtered.isEmpty?const Center(child:Text('Nenhum lançamento encontrado.')):ListView.builder(padding:const EdgeInsets.symmetric(horizontal:12),itemCount:filtered.length,itemBuilder:(_,i)=>Dismissible(key:ValueKey(filtered[i].id),background:Container(color:red,alignment:Alignment.centerRight,padding:const EdgeInsets.only(right:20),child:const Icon(Icons.delete,color:Colors.white)),direction:DismissDirection.endToStart,onDismissed:(_){Store.deleteTx(filtered[i].id!);refresh();},child:txTile(filtered[i]))))]);}
