@@ -348,8 +348,105 @@ class _AppState extends State<App> {
     );
   }
  Widget metric(String title,double value,Color color)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(color:Colors.white70)),Text(brl.format(value),style:TextStyle(color:color,fontWeight:FontWeight.w800,fontSize:16))]);
- Widget txTile(Tx t)=>Card(child:ListTile(onTap:()=>addTx(t),leading:CircleAvatar(backgroundColor:(t.type=='Entrada'?green:red).withOpacity(.12),child:Icon(t.type=='Entrada'?Icons.south_west:Icons.north_east,color:t.type=='Entrada'?green:red)),title:Text(t.description.isEmpty?t.category:t.description,maxLines:1,overflow:TextOverflow.ellipsis),subtitle:Text('${t.category} · ${DateFormat('dd/MM/yyyy').format(DateTime.parse(t.date))} · ${t.status}'),trailing:Text('${t.type=="Entrada"?"+":"−"} ${brl.format(t.amount)}',style:TextStyle(fontWeight:FontWeight.w800,color:t.type=='Entrada'?green:red))));
- Widget transactions(){final filtered=txs.where((t)=>('${t.description} ${t.category} ${t.status}').toLowerCase().contains(query.toLowerCase())).toList();return Column(children:[Padding(padding:const EdgeInsets.all(14),child:TextField(decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Buscar lançamentos',border:OutlineInputBorder()),onChanged:(v)=>setState(()=>query=v))),Expanded(child:filtered.isEmpty?const Center(child:Text('Nenhum lançamento encontrado.')):ListView.builder(padding:const EdgeInsets.symmetric(horizontal:12),itemCount:filtered.length,itemBuilder:(_,i)=>Dismissible(key:ValueKey(filtered[i].id),background:Container(color:red,alignment:Alignment.centerRight,padding:const EdgeInsets.only(right:20),child:const Icon(Icons.delete,color:Colors.white)),direction:DismissDirection.endToStart,onDismissed:(_){Store.deleteTx(filtered[i].id!);refresh();},child:txTile(filtered[i]))))]);}
+ Widget txTile(Tx t) {
+   final isIncome = t.type == 'Entrada';
+   final color = isIncome ? green : red;
+   final title = t.description.trim().isEmpty ? t.category : t.description;
+   return Card(
+     elevation: 0,
+     color: Colors.white,
+     margin: const EdgeInsets.only(bottom: 9),
+     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+     child: ListTile(
+       onTap: () => addTx(t),
+       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+       leading: Container(
+         width: 44, height: 44,
+         decoration: BoxDecoration(color: color.withOpacity(.10), borderRadius: BorderRadius.circular(14)),
+         child: Icon(isIncome ? Icons.south_west_rounded : Icons.north_east_rounded, color: color),
+       ),
+       title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: navy)),
+       subtitle: Padding(
+         padding: const EdgeInsets.only(top: 4),
+         child: Text('${t.category} · ${DateFormat('dd/MM/yyyy').format(DateTime.parse(t.date))} · ${t.status}', maxLines: 1, overflow: TextOverflow.ellipsis),
+       ),
+       trailing: Text('${isIncome ? '+' : '−'} ${brl.format(t.amount)}', style: TextStyle(fontWeight: FontWeight.w800, color: color, fontSize: 13)),
+     ),
+   );
+ }
+ Widget transactions() {
+   final filtered = txs.where((t) => ('${t.description} ${t.category} ${t.status}').toLowerCase().contains(query.toLowerCase())).toList();
+   final income = filtered.where((t) => t.type == 'Entrada').length;
+   final expenses = filtered.length - income;
+   return Column(
+     crossAxisAlignment: CrossAxisAlignment.start,
+     children: [
+       Padding(
+         padding: const EdgeInsets.fromLTRB(18, 20, 18, 12),
+         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+           const Text('Lançamentos', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: navy)),
+           const SizedBox(height: 4),
+           Text('${filtered.length} movimentação(ões) encontradas', style: const TextStyle(color: Colors.black54)),
+           const SizedBox(height: 16),
+           Container(
+             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15)),
+             child: TextField(
+               decoration: InputDecoration(
+                 prefixIcon: const Icon(Icons.search, color: blue),
+                 hintText: 'Buscar por descrição, categoria ou situação',
+                 hintStyle: const TextStyle(fontSize: 13),
+                 border: InputBorder.none,
+                 contentPadding: const EdgeInsets.symmetric(vertical: 16),
+                 suffixIcon: query.isEmpty ? null : IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() => query = '')),
+               ),
+               onChanged: (v) => setState(() => query = v),
+             ),
+           ),
+           const SizedBox(height: 12),
+           Row(children: [
+             _transactionCount('$income', 'Entradas', green),
+             const SizedBox(width: 9),
+             _transactionCount('$expenses', 'Saídas', red),
+           ]),
+         ]),
+       ),
+       Expanded(
+         child: filtered.isEmpty
+           ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+               const Icon(Icons.search_off_rounded, size: 42, color: Colors.black26),
+               const SizedBox(height: 10),
+               const Text('Nenhum lançamento encontrado', style: TextStyle(fontWeight: FontWeight.w700, color: navy)),
+               const SizedBox(height: 4),
+               const Text('Tente outra busca ou adicione um lançamento.', style: TextStyle(color: Colors.black54)),
+             ]))
+           : ListView.builder(
+               padding: const EdgeInsets.fromLTRB(14, 2, 14, 100),
+               itemCount: filtered.length,
+               itemBuilder: (_, i) => Dismissible(
+                 key: ValueKey(filtered[i].id),
+                 background: Container(color: red, alignment: Alignment.centerRight, padding: const EdgeInsets.only(right: 20), child: const Icon(Icons.delete_outline, color: Colors.white)),
+                 direction: DismissDirection.endToStart,
+                 onDismissed: (_) async { await Store.deleteTx(filtered[i].id!); await refresh(); },
+                 child: txTile(filtered[i]),
+               ),
+             ),
+       ),
+     ],
+   );
+ }
+ Widget _transactionCount(String count, String label, Color color) => Expanded(
+   child: Container(
+     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13)),
+     child: Row(children: [
+       Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+       const SizedBox(width: 7),
+       Text(count, style: TextStyle(color: color, fontWeight: FontWeight.w800)),
+       const SizedBox(width: 5),
+       Expanded(child: Text(label, style: const TextStyle(color: Colors.black54, fontSize: 12), overflow: TextOverflow.ellipsis)),
+     ]),
+   ),
+ );
      Widget goalsPage()=>ListView(padding:const EdgeInsets.all(16),children:[Row(children:[const Expanded(child:Text('Minhas metas',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800))),FilledButton.icon(onPressed:()=>addGoal(),icon:const Icon(Icons.add),label:const Text('Nova meta'))]),const SizedBox(height:12),if(goals.isEmpty)const Center(child:Padding(padding:EdgeInsets.all(30),child:Text('Crie uma meta para acompanhar seu progresso.'))),...goals.map((g)=>Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Row(children:[Expanded(child:Text(g.name,style:const TextStyle(fontWeight:FontWeight.w800,fontSize:16))),IconButton(onPressed:()=>addGoal(g),icon:const Icon(Icons.edit)),IconButton(onPressed:()async{await Store.deleteGoal(g.id!);refresh();},icon:const Icon(Icons.delete_outline))]),LinearProgressIndicator(value:g.target==0?0:(g.saved/g.target).clamp(0,1).toDouble()),const SizedBox(height:8),Text('${brl.format(g.saved)} de ${brl.format(g.target)} · ${(g.target==0?0:g.saved/g.target*100).toStringAsFixed(0)}%'),Align(alignment:Alignment.centerRight,child:TextButton.icon(onPressed:()async{final c=TextEditingController();final v=await showDialog<double>(context:context,builder:(ctx)=>AlertDialog(title:const Text('Guardar na meta'),content:TextField(controller:c,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Valor em R\$')),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,double.tryParse(c.text.replaceAll(',','.'))),child:const Text('Adicionar'))]));if(v!=null&&v>0){g.saved+=v;await Store.saveGoal(g);refresh();}},icon:const Icon(Icons.savings_outlined),label:const Text('Guardar valor')))]))))]);
  Widget insights(){final list=monthTx;final inc=sum(list,'Entrada',status:'Recebido'),exp=sum(list,'Saída',status:'Pago'),pend=sum(list,'Saída',status:'Pendente');final days=max(1,DateTime.now().day);final forecast=exp/days*DateTime(selected.year,selected.month+1,0).day;final groups=<String,double>{};for(final t in list.where((x)=>x.type=='Saída'&&x.status=='Pago')){groups[t.category]=(groups[t.category]??0)+t.amount;}final top=groups.entries.toList()..sort((a,b)=>b.value.compareTo(a.value));return ListView(padding:const EdgeInsets.all(16),children:[const Text('Inteligência financeira',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800)),const SizedBox(height:12),metricCard('Entradas recebidas',inc,green),metricCard('Despesas pagas',exp,red),metricCard('Despesas pendentes',pend,blue),metricCard('Projeção de gastos do mês',forecast,navy),const SizedBox(height:16),const Text('Gastos por categoria',style:TextStyle(fontWeight:FontWeight.w800,fontSize:17)),...top.map((e)=>Card(child:ListTile(title:Text(e.key),trailing:Text(brl.format(e.value),style:const TextStyle(fontWeight:FontWeight.bold))))) ]);}
  Widget metricCard(String label,double value,Color c)=>Card(child:ListTile(title:Text(label),trailing:Text(brl.format(value),style:TextStyle(color:c,fontWeight:FontWeight.w800))));
