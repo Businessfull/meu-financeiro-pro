@@ -138,5 +138,84 @@ void main() {
         throwsA(isA<Exception>()),
       );
     });
+ 
+    test('rejeita categorias duplicadas sem diferenciar maiúsculas', () async {
+      await expectLater(
+        Store.restore({
+          'format': 'meu-financeiro-backup-v1',
+          'transactions': <dynamic>[],
+          'goals': <dynamic>[],
+          'categories': [
+            {'id': 1, 'name': 'Alimentação', 'type': 'Saída'},
+            {'id': 2, 'name': 'alimentação', 'type': 'Saída'},
+          ],
+        }),
+        throwsA(isA<Exception>()),
+      );
+    });
+
+    test('rejeita meta com valor guardado negativo', () async {
+      await expectLater(
+        Store.restore({
+          'format': 'meu-financeiro-backup-v1',
+          'transactions': <dynamic>[],
+          'goals': [
+            {
+              'id': 1,
+              'name': 'Reserva',
+              'deadline': '',
+              'target': 1000,
+              'saved': -1,
+            },
+          ],
+          'categories': <dynamic>[],
+        }),
+        throwsA(isA<Exception>()),
+      );
+    });
+
+    test('rejeita prazo inexistente em meta', () async {
+      await expectLater(
+        Store.restore({
+          'format': 'meu-financeiro-backup-v1',
+          'transactions': <dynamic>[],
+          'goals': [
+            {
+              'id': 1,
+              'name': 'Reserva',
+              'deadline': '2026-02-30',
+              'target': 1000,
+              'saved': 0,
+            },
+          ],
+          'categories': <dynamic>[],
+        }),
+        throwsA(isA<Exception>()),
+      );
+    });
+
+    test('rejeita situação incompatível com tipo de lançamento', () async {
+      await expectLater(
+        Store.restore({
+          'format': 'meu-financeiro-backup-v1',
+          'transactions': [
+            {
+              'id': 1,
+              'type': 'Entrada',
+              'date': '2026-12-22',
+              'category': 'Salário',
+              'description': 'Pagamento',
+              'status': 'Pago',
+              'amount': 100,
+            },
+          ],
+          'goals': <dynamic>[],
+          'categories': [
+            {'id': 1, 'name': 'Salário', 'type': 'Entrada'},
+          ],
+        }),
+        throwsA(isA<Exception>()),
+      );
+    });
   });
 }
