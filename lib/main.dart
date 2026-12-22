@@ -947,7 +947,11 @@ class _TxDialogState extends State<TxDialog> {
     ])))),
     actions: [
       OutlinedButton(onPressed: () async { if (await _flushAutosave() && mounted) Navigator.pop(context); }, style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)), child: const Text('Concluir')),
-      FilledButton.icon(onPressed: () { if (form.currentState!.validate() && category.isNotEmpty) Navigator.pop(context, Tx(id: draftId ?? widget.old?.id, type: type, date: date.trim(), category: category, description: description.text.trim(), amount: parseMoney(amount.text)!, status: status, notes: notes.text.trim(), createdAt: widget.old?.createdAt)); },
+      FilledButton.icon(onPressed: () async {
+        if (!form.currentState!.validate() || category.isEmpty) return;
+        if (!await _flushAutosave() || !mounted) return;
+        Navigator.pop(context, Tx(id: draftId ?? widget.old?.id, type: type, date: date.trim(), category: category, description: description.text.trim(), amount: parseMoney(amount.text)!, status: status, notes: notes.text.trim(), createdAt: widget.old?.createdAt));
+      },
         style: FilledButton.styleFrom(backgroundColor: blue, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)),
         icon: const Icon(Icons.check_rounded, size: 18), label: const Text('Salvar lançamento')),
     ],
@@ -1125,8 +1129,9 @@ class _GoalDialogState extends State<GoalDialog> {
         child: const Text('Concluir'),
       ),
       FilledButton.icon(
-        onPressed: () {
+        onPressed: () async {
           if (!form.currentState!.validate()) return;
+          if (!await _flushAutosave() || !mounted) return;
           Navigator.pop(context, Goal(
             id: draftId ?? widget.old?.id,
             name: name.text.trim(),
