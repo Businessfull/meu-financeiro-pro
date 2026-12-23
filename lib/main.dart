@@ -462,7 +462,7 @@ class _AppState extends State<App> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const Icon(Icons.cloud_off_outlined, size: 42, color: red),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 12),
                         Text(loadError!, textAlign: TextAlign.center),
                         const SizedBox(height: 16),
                         FilledButton.icon(
@@ -1295,7 +1295,7 @@ class _TxDialogState extends State<TxDialog> {
       if (value == null || value <= 0) return;
       final versionBeingSaved = editVersion;
       autosaving = true;
-      final draft = Tx(id: draftId, type: type, date: parseDateInputToIso(date.trim()) ?? '', category: category, description: description.text.trim(), amount: value, status: status, notes: notes.text.trim(), createdAt: widget.old?.createdAt);
+      final draft = Tx(id: draftId, type: type, date: date.trim(), category: category, description: description.text.trim(), amount: value, status: status, notes: notes.text.trim(), createdAt: widget.old?.createdAt);
       try {
         await Store.saveTx(draft);
         draftId = draft.id;
