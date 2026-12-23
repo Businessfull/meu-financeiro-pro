@@ -51,8 +51,20 @@ class EncryptedDatabase {
       await _createEncrypted(path, key);
     }
 
-    final database = await cipher.openDatabase(path, password: key);
-    await database.rawQuery('PRAGMA cipher_version');
+    late cipher.Database database;
+    try {
+      database = await cipher.openDatabase(path, password: key);
+      await database.rawQuery('PRAGMA cipher_version');
+    } catch (_) {
+      // If a previous swap was interrupted or the encrypted file is damaged,
+      // restore the retained plaintext source and retry the verified migration.
+      if (!await backupFile.exists()) rethrow;
+      if (await mainFile.exists()) await mainFile.delete();
+      await backupFile.rename(path);
+      await _migratePlaintext(path: path, stagingPath: stagingPath, key: key);
+      database = await cipher.openDatabase(path, password: key);
+      await database.rawQuery('PRAGMA cipher_version');
+    }
     await _ensureDefaultCategories(database);
     if (await backupFile.exists()) {
       await backupFile.delete();
