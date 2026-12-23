@@ -32,10 +32,22 @@ Future<void> main() async {
           seedColor: blue,
           brightness: Brightness.light,
         ),
-        scaffoldBackgroundColor: const Color(0xFFF4F6FA),
+        scaffoldBackgroundColor: const Color(0xFFF3F6FB),
+        visualDensity: VisualDensity.standard,
+        splashFactory: InkSparkle.splashFactory,
+        textTheme: ThemeData.light().textTheme.apply(
+          bodyColor: navy,
+          displayColor: navy,
+        ).copyWith(
+          titleLarge: const TextStyle(color: navy, fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -.35),
+          titleMedium: const TextStyle(color: navy, fontSize: 16, fontWeight: FontWeight.w700),
+          bodyMedium: const TextStyle(color: Color(0xFF526176), fontSize: 14, height: 1.35),
+          labelLarge: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        ),
+        dividerTheme: const DividerThemeData(color: Color(0xFFE8EDF5), thickness: 1, space: 1),
         appBarTheme: const AppBarTheme(backgroundColor: Color(0xFFF4F6FA), foregroundColor: navy, centerTitle: false, elevation: 0, scrolledUnderElevation: 0, titleTextStyle: TextStyle(color: navy, fontSize: 20, fontWeight: FontWeight.w800)),
         cardTheme: CardThemeData(color: Colors.white, elevation: 0, margin: const EdgeInsets.only(bottom: 10), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFFE8EDF5)))),
-        dialogTheme: DialogThemeData(backgroundColor: Colors.white, surfaceTintColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)), insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24)),
+        dialogTheme: DialogThemeData(backgroundColor: Colors.white, surfaceTintColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)), insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12)),
         navigationBarTheme: NavigationBarThemeData(height: 76, backgroundColor: Colors.white, indicatorColor: const Color(0xFFDCE6FF), labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(color: states.contains(WidgetState.selected) ? blue : const Color(0xFF68758A), fontSize: 11, fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600)), iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(color: states.contains(WidgetState.selected) ? blue : const Color(0xFF68758A), size: 23))),
         inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFFF7F9FC), labelStyle: const TextStyle(color: navy, fontWeight: FontWeight.w600), hintStyle: const TextStyle(color: Color(0xFF8995A7), fontSize: 13), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE1E7F0))), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE1E7F0))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: blue, width: 1.7)), errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red)), focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red, width: 1.5))),
         textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: navy, textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
@@ -49,6 +61,8 @@ Future<void> main() async {
 }
 
 const navy = Color(0xFF14243A), blue = Color(0xFF3569E8), green = Color(0xFF138A5B), red = Color(0xFFD84B55);
+double pageHorizontalPadding(double width) => width < 360 ? 14 : width < 600 ? 18 : 24;
+double dialogContentWidth(double width) => min(width - 48, 520);
 final brl = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
 DateTime nowBrazil() => tz.TZDateTime.now(tz.getLocation('America/Sao_Paulo'));
 String formatBrazilTimestamp(String value) => DateFormat('dd/MM/yyyy HH:mm').format(tz.TZDateTime.from(DateTime.parse(value), tz.getLocation('America/Sao_Paulo')));
@@ -615,7 +629,7 @@ class _AppState extends State<App> {
     return RefreshIndicator(
       onRefresh: refresh,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
+        padding: EdgeInsets.fromLTRB(pageHorizontalPadding(MediaQuery.sizeOf(context).width), 18, pageHorizontalPadding(MediaQuery.sizeOf(context).width), 28),
         children: [
           Row(
             children: [
@@ -1098,7 +1112,7 @@ class _AppState extends State<App> {
  }
 
  Widget goalsPage() => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
+    padding: EdgeInsets.fromLTRB(pageHorizontalPadding(MediaQuery.sizeOf(context).width), 18, pageHorizontalPadding(MediaQuery.sizeOf(context).width), 28),
     children: [
       Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, runSpacing: 10, children: [
         const Text('Minhas metas', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: navy)),
@@ -1253,7 +1267,7 @@ class _AppState extends State<App> {
    typeController.dispose();
    nameController.dispose();
  }
- Widget settings()=>ListView(padding:const EdgeInsets.all(16),children:[
+ Widget settings()=>ListView(padding:EdgeInsets.fromLTRB(pageHorizontalPadding(MediaQuery.sizeOf(context).width), 18, pageHorizontalPadding(MediaQuery.sizeOf(context).width), 28),children:[
    const Text('Ajustes',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800)),
    const SizedBox(height:8),
    Card(child:ListTile(leading:const Icon(Icons.account_balance_wallet_outlined,color:green),title:const Text('Saldo inicial da conta'),subtitle:Text('Atual: ${brl.format(openingBalance)} · usado para calcular o saldo atual'),trailing:const Icon(Icons.chevron_right),onTap:editOpeningBalance)),
@@ -1378,7 +1392,7 @@ class _TxDialogState extends State<TxDialog> {
         const Text('Preencha os detalhes da movimentação', style: TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.w400)),
       ])),
     ]),
-    content: SizedBox(width: min(MediaQuery.of(context).size.width - 80, 520), child: SingleChildScrollView(child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
+    content: SizedBox(width: dialogContentWidth(MediaQuery.sizeOf(context).width), child: SingleChildScrollView(child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
       DropdownButtonFormField<String>(value: type, decoration: field('Tipo de movimentação', Icons.swap_vert_rounded),
         items: const [DropdownMenuItem(value: 'Entrada', child: Text('Entrada')), DropdownMenuItem(value: 'Saída', child: Text('Saída'))],
         onChanged: (v) async {
