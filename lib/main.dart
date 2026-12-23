@@ -1304,7 +1304,9 @@ class _AppState extends State<App> {
     ])),
   ]);
  }
-  class TxDialog extends StatefulWidget {
+}
+
+class TxDialog extends StatefulWidget {
   final Tx? old;
   const TxDialog({super.key, this.old});
   @override
