@@ -85,7 +85,8 @@ class EncryptedDatabase {
     required String stagingPath,
     required String key,
   }) async {
-    final old = await legacy.openDatabase(path, readOnly: true);
+    final old = await legacy.openDatabase(path);
+    await old.rawQuery('PRAGMA wal_checkpoint(FULL)');
     final staging = await cipher.openDatabase(
       stagingPath,
       password: key,
@@ -152,6 +153,9 @@ class EncryptedDatabase {
     );
     await database.execute(
       'CREATE TABLE categories(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,type TEXT NOT NULL,UNIQUE(name,type))',
+    );
+    await database.execute(
+      'CREATE TABLE app_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL)',
     );
   }
 
