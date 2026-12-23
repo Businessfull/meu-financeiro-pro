@@ -30,22 +30,15 @@ Future<void> main() async {
           brightness: Brightness.light,
         ),
         scaffoldBackgroundColor: const Color(0xFFF4F6FA),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFFF4F6FA),
-          foregroundColor: navy,
-        ),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: Colors.white,
-          labelStyle: const TextStyle(color: navy, fontWeight: FontWeight.w600),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE4E9F1))),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE4E9F1))),
-          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: blue, width: 1.5)),
-        ),
-        textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: navy, textStyle: const TextStyle(fontWeight: FontWeight.w700))),
-        outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(foregroundColor: navy, side: const BorderSide(color: Color(0xFFD9E0EA)), textStyle: const TextStyle(fontWeight: FontWeight.w700))),
-        filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(backgroundColor: blue, foregroundColor: Colors.white, textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13))),
+        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFFF4F6FA), foregroundColor: navy, centerTitle: false, elevation: 0, scrolledUnderElevation: 0, titleTextStyle: TextStyle(color: navy, fontSize: 20, fontWeight: FontWeight.w800)),
+        cardTheme: CardThemeData(color: Colors.white, elevation: 0, margin: const EdgeInsets.only(bottom: 10), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFFE8EDF5)))),
+        dialogTheme: DialogThemeData(backgroundColor: Colors.white, surfaceTintColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)), insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24)),
+        navigationBarTheme: NavigationBarThemeData(height: 76, backgroundColor: Colors.white, indicatorColor: const Color(0xFFDCE6FF), labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(color: states.contains(WidgetState.selected) ? blue : const Color(0xFF68758A), fontSize: 11, fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600)), iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(color: states.contains(WidgetState.selected) ? blue : const Color(0xFF68758A), size: 23))),
+        inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFFF7F9FC), labelStyle: const TextStyle(color: navy, fontWeight: FontWeight.w600), hintStyle: const TextStyle(color: Color(0xFF8995A7), fontSize: 13), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE1E7F0))), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE1E7F0))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: blue, width: 1.7)), errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red)), focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red, width: 1.5))),
+        textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: navy, textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
+        outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: navy, side: const BorderSide(color: Color(0xFFD9E0EA)), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13))),
+        filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(48, 48), backgroundColor: blue, foregroundColor: Colors.white, textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13))),
+        iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(minimumSize: const Size(48, 48), tapTargetSize: MaterialTapTargetSize.padded, foregroundColor: navy)),
       ),
       home: const App(),
     ),
@@ -1085,107 +1078,118 @@ class _AppState extends State<App> {
  }
 
  Widget goalsPage() => ListView(
-   padding: const EdgeInsets.all(16),
-   children: [
-     Row(
-       children: [
-         const Expanded(
-           child: Text('Minhas metas', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-         ),
-         FilledButton.icon(
-           onPressed: () => addGoal(),
-           icon: const Icon(Icons.add),
-           label: const Text('Nova meta'),
-         ),
-       ],
-     ),
-     const SizedBox(height: 12),
-     if (goals.isEmpty)
-       const Center(
-         child: Padding(
-           padding: EdgeInsets.all(30),
-           child: Text('Crie uma meta para acompanhar seu progresso.'),
-         ),
-       ),
-     ...goals.map((goal) => Card(
-       child: Padding(
-         padding: const EdgeInsets.all(16),
-         child: Column(
-           crossAxisAlignment: CrossAxisAlignment.start,
-           children: [
-             Row(
-               children: [
-                 Expanded(
-                   child: Text(
-                     goal.name,
-                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-                   ),
-                 ),
-                 IconButton(
-                   tooltip: 'Editar meta',
-                   onPressed: () => addGoal(goal),
-                   icon: const Icon(Icons.edit),
-                 ),
-                 IconButton(
-                   tooltip: 'Excluir meta',
-                   onPressed: () async {
-                     final confirmed = await showDialog<bool>(
-                       context: context,
-                       builder: (dialogContext) => AlertDialog(
-                         title: const Text('Excluir meta?'),
-                         content: Text('A meta "${goal.name}" será removida permanentemente.'),
-                         actions: [
-                           TextButton(
-                             onPressed: () => Navigator.pop(dialogContext, false),
-                             child: const Text('Cancelar'),
-                           ),
-                           FilledButton(
-                             style: FilledButton.styleFrom(backgroundColor: red),
-                             onPressed: () => Navigator.pop(dialogContext, true),
-                             child: const Text('Excluir'),
-                           ),
-                         ],
-                       ),
-                     );
-                     if (confirmed == true) {
-                       try {
-                         await Store.deleteGoal(goal.id!);
-                         await refresh();
-                       } catch (error, stackTrace) {
-                         debugPrint('Falha ao excluir meta: $error');
-                         debugPrintStack(stackTrace: stackTrace);
-                         if (mounted) msg(context, 'Não foi possível excluir a meta.');
-                       }
-                     }
-                   },
-                   icon: const Icon(Icons.delete_outline),
-                 ),
-               ],
-             ),
-             LinearProgressIndicator(
-               value: goal.target <= 0 ? 0 : (goal.saved / goal.target).clamp(0, 1).toDouble(),
-             ),
-             const SizedBox(height: 8),
-             Text(
-               '${brl.format(goal.saved)} de ${brl.format(goal.target)} · ${(goal.target <= 0 ? 0 : goal.saved / goal.target * 100).toStringAsFixed(0)}%',
-             ),
-             Align(
-               alignment: Alignment.centerRight,
-               child: TextButton.icon(
-                 onPressed: () => _addToGoal(goal),
-                 icon: const Icon(Icons.savings_outlined),
-                 label: const Text('Guardar valor'),
-               ),
-             ),
-           ],
-         ),
-       ),
-     )),
-   ],
- );
- Widget insights(){final list=monthTx;final inc=sum(list,'Entrada',status:'Recebido'),exp=sum(list,'Saída',status:'Pago'),pend=sum(list,'Saída',status:'Pendente');final now=nowBrazil();final isCurrentMonth=selected.year==now.year&&selected.month==now.month;final elapsedDays=isCurrentMonth?now.day:DateTime(selected.year,selected.month+1,0).day;final forecast=exp/max(1,elapsedDays)*DateTime(selected.year,selected.month+1,0).day;final groups=<String,double>{};for(final t in list.where((x)=>x.type=='Saída'&&x.status=='Pago')){groups[t.category]=(groups[t.category]??0)+t.amount;}final top=groups.entries.toList()..sort((a,b)=>b.value.compareTo(a.value));return ListView(padding:const EdgeInsets.all(16),children:[const Text('Inteligência financeira',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800)),const SizedBox(height:12),metricCard('Entradas recebidas',inc,green),metricCard('Despesas pagas',exp,red),metricCard('Despesas pendentes',pend,blue),metricCard('Projeção de gastos do mês',forecast,navy),const SizedBox(height:16),const Text('Gastos por categoria',style:TextStyle(fontWeight:FontWeight.w800,fontSize:17)),...top.map((e)=>Card(child:ListTile(title:Text(e.key),trailing:Text(brl.format(e.value),style:const TextStyle(fontWeight:FontWeight.bold))))) ]);}
- Widget metricCard(String label,double value,Color c)=>Card(child:ListTile(title:Text(label),trailing:Text(brl.format(value),style:TextStyle(color:c,fontWeight:FontWeight.w800))));
- Future<void> manageCategories() async {
+    padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
+    children: [
+      Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, runSpacing: 10, children: [
+        const Text('Minhas metas', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: navy)),
+        FilledButton.icon(onPressed: () => addGoal(), icon: const Icon(Icons.add_rounded), label: const Text('Nova meta')),
+      ]),
+      const SizedBox(height: 16),
+      if (goals.isEmpty)
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFE8EDF5))),
+          child: const Column(children: [
+            Icon(Icons.flag_outlined, size: 42, color: blue),
+            SizedBox(height: 12),
+            Text('Sua próxima conquista começa aqui', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: navy)),
+            SizedBox(height: 6),
+            Text('Crie uma meta e acompanhe quanto falta para chegar lá.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
+          ]),
+        ),
+      ...goals.map((goal) => Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text(goal.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: navy))),
+              IconButton(tooltip: 'Editar meta', onPressed: () => addGoal(goal), icon: const Icon(Icons.edit_outlined)),
+              IconButton(tooltip: 'Excluir meta', onPressed: () async {
+                final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+                  title: const Text('Excluir meta?'),
+                  content: Text('A meta "${goal.name}" será removida permanentemente.'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
+                    FilledButton(style: FilledButton.styleFrom(backgroundColor: red), onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Excluir')),
+                  ],
+                ));
+                if (confirmed == true) {
+                  try { await Store.deleteGoal(goal.id!); await refresh(); }
+                  catch (error, stackTrace) { debugPrint('Falha ao excluir meta: $error'); debugPrintStack(stackTrace: stackTrace); if (mounted) msg(context, 'Não foi possível excluir a meta.'); }
+                }
+              }, icon: const Icon(Icons.delete_outline)),
+            ]),
+            const SizedBox(height: 8),
+            ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(minHeight: 9, backgroundColor: const Color(0xFFEAF0F8), value: goal.target <= 0 ? 0 : (goal.saved / goal.target).clamp(0, 1).toDouble())),
+            const SizedBox(height: 9),
+            Text('${brl.format(goal.saved)} de ${brl.format(goal.target)} · ${(goal.target <= 0 ? 0 : goal.saved / goal.target * 100).toStringAsFixed(0)}%', style: const TextStyle(color: navy, fontWeight: FontWeight.w600)),
+            Align(alignment: Alignment.centerRight, child: FilledButton.tonalIcon(onPressed: () => _addToGoal(goal), icon: const Icon(Icons.savings_outlined), label: const Text('Guardar valor'))),
+          ]),
+        ),
+      )),
+    ],
+  );
+  
+  Widget insights() {
+    final list = monthTx;
+    final income = sum(list, 'Entrada', status: 'Recebido');
+    final expenses = sum(list, 'Saída', status: 'Pago');
+    final pending = sum(list, 'Saída', status: 'Pendente');
+    final now = nowBrazil();
+    final isCurrentMonth = selected.year == now.year && selected.month == now.month;
+    final elapsedDays = isCurrentMonth ? now.day : DateTime(selected.year, selected.month + 1, 0).day;
+    final daysInMonth = DateTime(selected.year, selected.month + 1, 0).day;
+    final forecast = expenses / max(1, elapsedDays) * daysInMonth;
+    final groups = <String, double>{};
+    for (final transaction in list.where((item) => item.type == 'Saída' && item.status == 'Pago')) {
+      groups[transaction.category] = (groups[transaction.category] ?? 0) + transaction.amount;
+    }
+    final categories = groups.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final totalCategorized = categories.fold<double>(0, (total, item) => total + item.value);
+    return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 28), children: [
+      const Text('Inteligência financeira', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: navy)),
+      const SizedBox(height: 4),
+      const Text('Resumo e comportamento do seu dinheiro', style: TextStyle(color: Colors.black54)),
+      const SizedBox(height: 18),
+      _insightMetric('Entradas recebidas', income, green, Icons.south_west_rounded),
+      _insightMetric('Despesas pagas', expenses, red, Icons.north_east_rounded),
+      _insightMetric('Despesas pendentes', pending, blue, Icons.pending_actions_rounded),
+      _insightMetric('Projeção de gastos do mês', forecast, navy, Icons.trending_up_rounded),
+      const SizedBox(height: 14),
+      const Text('Gastos por categoria', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: navy)),
+      const SizedBox(height: 10),
+      if (categories.isEmpty)
+        Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE8EDF5))), child: const Column(children: [
+          Icon(Icons.pie_chart_outline_rounded, size: 38, color: blue),
+          SizedBox(height: 10),
+          Text('Ainda não há despesas pagas para analisar.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
+        ]))
+      else
+        ...categories.map((item) {
+          final fraction = totalCategorized <= 0 ? 0.0 : (item.value / totalCategorized).clamp(0.0, 1.0);
+          return Card(child: Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text(item.key, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: navy))),
+              const SizedBox(width: 8),
+              Text(brl.format(item.value), style: const TextStyle(fontWeight: FontWeight.w800, color: navy)),
+            ]),
+            const SizedBox(height: 10),
+            ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: fraction, minHeight: 8, backgroundColor: const Color(0xFFEAF0F8), color: blue)),
+            const SizedBox(height: 5),
+            Text('${(fraction * 100).toStringAsFixed(0)}% das despesas pagas', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+          ])));
+        }),
+    ]);
+  }
+
+  Widget _insightMetric(String label, double value, Color color, IconData icon) => Card(child: ListTile(
+    minVerticalPadding: 12,
+    leading: Container(width: 42, height: 42, decoration: BoxDecoration(color: color.withOpacity(.10), borderRadius: BorderRadius.circular(13)), child: Icon(icon, color: color)),
+    title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600, color: navy)),
+    trailing: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 145), child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(brl.format(value), style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 16)))),
+  ));
+
+  Future<void> manageCategories() async {
    final typeController = ValueNotifier<String>('Saída');
    final nameController = TextEditingController();
    await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
