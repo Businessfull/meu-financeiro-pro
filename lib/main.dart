@@ -741,12 +741,12 @@ class _AppState extends State<App> {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(brl.format(balance), style: const TextStyle(color: const Color(0xFF1B2835), fontSize: 34, fontWeight: FontWeight.w800, fontFeatures: tabularMoneyFeatures)),
+                child: Text(brl.format(balance), style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w800, fontFeatures: tabularMoneyFeatures)),
               ),
               const SizedBox(height: 18),
               Row(children: [
                 Expanded(child: _heroAmount('Entradas', income, Icons.south_west_rounded)),
-                Container(width: 1, height: 36, color: const Color(0xFF1B2835)24),
+                Container(width: 1, height: 36, color: Colors.white24),
                 const SizedBox(width: 16),
                 Expanded(child: _heroAmount('Despesas', expenses, Icons.north_east_rounded)),
               ]),
@@ -840,7 +840,7 @@ class _AppState extends State<App> {
     children: [
       Row(children: [Icon(icon, size: 15, color: const Color(0xFFC3E5DC)), const SizedBox(width: 6), Text(label, style: const TextStyle(color: Color(0xFFC3E5DC), fontSize: 12, fontWeight: FontWeight.w600))]),
       const SizedBox(height: 5),
-      FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(brl.format(value), style: const TextStyle(color: const Color(0xFF1B2835), fontSize: 17, fontWeight: FontWeight.w800, fontFeatures: tabularMoneyFeatures))),
+      FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(brl.format(value), style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800, fontFeatures: tabularMoneyFeatures))),
     ],
   );
 
@@ -1607,7 +1607,7 @@ class _PinGateState extends State<PinGate>{
                 ),
                 const Text(
                   'Digite seu PIN para continuar',
-                  style: TextStyle(color: const Color(0xFF1B2835)70),
+                  style: TextStyle(color: Colors.white70),
                 ),
                 TextField(
                   controller: c,
@@ -1621,7 +1621,7 @@ class _PinGateState extends State<PinGate>{
                   style: const TextStyle(color: const Color(0xFF1B2835)),
                   decoration: InputDecoration(
                     errorText: error,
-                    counterStyle: const TextStyle(color: const Color(0xFF1B2835)70),
+                    counterStyle: const TextStyle(color: Colors.white70),
                   ),
                 ),
                 FilledButton(
