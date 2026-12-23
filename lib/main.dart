@@ -1628,6 +1628,9 @@ class _PinGateState extends State<PinGate>{
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
                   maxLength: 6,
+                  onChanged: (_) {
+                    if (error != null) setState(() => error = null);
+                  },
                   obscureText: true,
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
