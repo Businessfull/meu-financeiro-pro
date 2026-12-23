@@ -63,22 +63,7 @@ String? parseDateInputToIso(String value) {
   final input = value.trim();
   if (input.isEmpty) return '';
   if (isValidIsoDate(input)) return input;
-  final match = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(input);
-  if (match == null) return null;
-  final normalized = '\${match.group(3)}-\${match.group(2)}-\${match.group(1)}';
-  return isValidIsoDate(normalized) ? normalized : null;
-}
-String dateInputText(String value) {
-  if (value.isEmpty) return '';
-  final parsed = parseDateInputToIso(value);
-  if (parsed == null || parsed.isEmpty) return value;
-  return DateFormat('dd/MM/yyyy').format(DateTime.parse(parsed));
-}
-String formatDateForDisplay(String value) {
-  final parsed = parseDateInputToIso(value);
-  if (parsed == null || parsed.isEmpty) return value;
-  return DateFormat('dd/MM/yyyy').format(DateTime.parse(parsed));
-}
+  final match = RegExp(r'^(\d{2})/(\d{2})/(\d{4})
 bool isValidPin(String value) => RegExp(r'^\d{6}$').hasMatch(value);
 String moneyInputText(num value) => NumberFormat('#,##0.00', 'pt_BR').format(value);
 
@@ -516,7 +501,6 @@ class _AppState extends State<App> {
         onDestinationSelected: (value) => setState(() => tab = value),
         destinations: const [
           NavigationDestination(
-            selectedIcon: Icon(Icons.dashboard_rounded),
             icon: Icon(Icons.dashboard_outlined),
             label: 'Início',
           ),
@@ -1335,8 +1319,7 @@ class _TxDialogState extends State<TxDialog> {
   }
 
   InputDecoration field(String label, IconData icon, {String? hint}) =>
-      InputDecoration(labelText: label, hintText: hint, prefixIcon: Icon(icon), isDense: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      InputDecoration(labelText: label, hintText: hint, prefixIcon: Icon(icon),
         filled: true, fillColor: const Color(0xFFF5F7FB),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
@@ -1346,24 +1329,21 @@ class _TxDialogState extends State<TxDialog> {
   Widget build(BuildContext context) => AlertDialog(
     backgroundColor: Colors.white,
     surfaceTintColor: Colors.white,
-    insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-    titlePadding: const EdgeInsets.fromLTRB(18, 16, 18, 4),
-    contentPadding: const EdgeInsets.fromLTRB(18, 4, 18, 4),
-    actionsPadding: const EdgeInsets.fromLTRB(18, 4, 18, 14),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+    titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 8),
+    contentPadding: const EdgeInsets.fromLTRB(22, 8, 22, 8),
+    actionsPadding: const EdgeInsets.fromLTRB(22, 8, 22, 20),
     title: Row(children: [
       Container(width: 44, height: 44, decoration: BoxDecoration(color: blue.withOpacity(.10), borderRadius: BorderRadius.circular(14)),
         child: Icon(widget.old == null ? Icons.add_card_rounded : Icons.edit_note_rounded, color: blue)),
       const SizedBox(width: 12),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(widget.old == null ? 'Novo lançamento' : 'Editar lançamento', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: navy)),
-        const SizedBox(height: 1),
-        const Text('Detalhes da movimentação', style: TextStyle(fontSize: 11, color: Colors.black54)),
+        const SizedBox(height: 2),
+        const Text('Preencha os detalhes da movimentação', style: TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.w400)),
       ])),
     ]),
-    content: ConstrainedBox(
-      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.52),
-      child: SizedBox(width: 420, child: SingleChildScrollView(child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
+    content: SizedBox(width: 420, child: SingleChildScrollView(child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
       DropdownButtonFormField<String>(value: type, decoration: field('Tipo de movimentação', Icons.swap_vert_rounded),
         items: const [DropdownMenuItem(value: 'Entrada', child: Text('Entrada')), DropdownMenuItem(value: 'Saída', child: Text('Saída'))],
         onChanged: (v) async {
@@ -1411,7 +1391,6 @@ class _TxDialogState extends State<TxDialog> {
       const SizedBox(height: 12),
       TextFormField(controller: notes, maxLines: 2, onChanged: (_) => scheduleAutosave(), decoration: field('Observações (opcional)', Icons.notes_rounded)),
     ])))),
-    ),
     actions: [
       OutlinedButton(onPressed: () async {
         if (!form.currentState!.validate() || category.isEmpty) {
@@ -1454,7 +1433,7 @@ class _GoalDialogState extends State<GoalDialog> {
     name = TextEditingController(text: o?.name ?? '');
     target = TextEditingController(text: o == null ? '' : moneyInputText(o.target));
     draftId = o?.id;
-    deadline = TextEditingController(text: dateInputText(o?.deadline ?? ''));
+    deadline = TextEditingController(text: o?.deadline ?? '');
   }
 
   @override
@@ -1491,7 +1470,7 @@ class _GoalDialogState extends State<GoalDialog> {
       final draft = Goal(
         id: draftId,
         name: name.text.trim(),
-        deadline: parseDateInputToIso(deadline.text.trim()) ?? '',
+        deadline: deadline.text.trim(),
         target: value,
         saved: widget.old?.saved ?? 0,
       );
@@ -1533,7 +1512,7 @@ class _GoalDialogState extends State<GoalDialog> {
       if (value == null || value <= 0) return;
       final versionBeingSaved = editVersion;
       autosaving = true;
-      final draft = Goal(id: draftId, name: name.text.trim(), deadline: parseDateInputToIso(deadline.text.trim()) ?? '', target: value, saved: widget.old?.saved ?? 0);
+      final draft = Goal(id: draftId, name: name.text.trim(), deadline: deadline.text.trim(), target: value, saved: widget.old?.saved ?? 0);
       try {
         await Store.saveGoal(draft);
         draftId = draft.id;
@@ -1592,10 +1571,10 @@ class _GoalDialogState extends State<GoalDialog> {
             TextFormField(
               controller: deadline,
               onChanged: (_) => scheduleAutosave(),
-              decoration: const InputDecoration(labelText: 'Prazo (opcional)', hintText: 'DD/MM/AAAA', prefixIcon: Icon(Icons.event_outlined)),
+              decoration: const InputDecoration(labelText: 'Prazo (opcional)', hintText: 'AAAA-MM-DD', prefixIcon: Icon(Icons.event_outlined)),
               validator: (v) {
                 final value = (v ?? '').trim();
-                return parseDateInputToIso(value) == null ? 'Use uma data válida: DD/MM/AAAA' : null;
+                return value.isNotEmpty && !isValidIsoDate(value) ? 'Use uma data válida: AAAA-MM-DD' : null;
               },
             ),
           ]),
@@ -1617,7 +1596,7 @@ class _GoalDialogState extends State<GoalDialog> {
           Navigator.pop(context, Goal(
             id: draftId ?? widget.old?.id,
             name: name.text.trim(),
-            deadline: parseDateInputToIso(deadline.text.trim()) ?? '',
+            deadline: deadline.text.trim(),
             target: parseMoney(target.text)!,
             saved: widget.old?.saved ?? 0,
           ));
@@ -1704,7 +1683,7 @@ void msg(BuildContext c,String s)=>ScaffoldMessenger.of(c).showSnackBar(SnackBar
 class FileX{final String path;FileX(this.path);Future<void> write(String text)async{final f=File(path);await f.create(recursive:true);await f.writeAsString(text);}}
 ).firstMatch(input);
   if (match == null) return null;
-  final normalized = '${match.group(3)}-${match.group(2)}-${match.group(1)}';
+  final normalized = '\${match.group(3)}-\${match.group(2)}-\${match.group(1)}';
   return isValidIsoDate(normalized) ? normalized : null;
 }
 String dateInputText(String value) {
