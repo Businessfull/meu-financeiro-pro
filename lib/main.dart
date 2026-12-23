@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show FontFeature;
 import 'dart:convert';
 import 'dart:math';
 import 'dart:io';
@@ -48,7 +49,7 @@ Future<void> main() async {
         ),
         dividerTheme: const DividerThemeData(color: Color(0xFFE8EDF5), thickness: 1, space: 1),
         appBarTheme: const AppBarTheme(backgroundColor: Color(0xFFF4F6FA), foregroundColor: navy, centerTitle: false, elevation: 0, scrolledUnderElevation: 0, titleTextStyle: TextStyle(color: navy, fontSize: 20, fontWeight: FontWeight.w800)),
-        cardTheme: CardThemeData(color: Colors.white, elevation: 0, margin: const EdgeInsets.only(bottom: 10), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFFE8EDF5)))),
+        cardTheme: CardThemeData(color: Colors.white, elevation: 1, shadowColor: const Color(0x1014243A), margin: const EdgeInsets.only(bottom: 10), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFFE8EDF5)))),
         dialogTheme: DialogThemeData(backgroundColor: Colors.white, surfaceTintColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)), insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12)),
         navigationBarTheme: NavigationBarThemeData(height: 76, backgroundColor: Colors.white, indicatorColor: const Color(0xFFDCE6FF), labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(color: states.contains(WidgetState.selected) ? blue : const Color(0xFF68758A), fontSize: 11, fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600)), iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(color: states.contains(WidgetState.selected) ? blue : const Color(0xFF68758A), size: 23))),
         inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFFF7F9FC), labelStyle: const TextStyle(color: navy, fontWeight: FontWeight.w600), hintStyle: const TextStyle(color: Color(0xFF8995A7), fontSize: 13), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE1E7F0))), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE1E7F0))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: blue, width: 1.7)), errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red)), focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red, width: 1.5))),
@@ -64,6 +65,7 @@ Future<void> main() async {
 
 const navy = Color(0xFF14243A), blue = Color(0xFF087E83), green = Color(0xFF13A66A), red = Color(0xFFD84B55);
 const secureStorage = FlutterSecureStorage();
+const tabularMoneyFeatures = [FontFeature.tabularFigures()];
 const pinHashKey = 'pin_hash_v2';
 double pageHorizontalPadding(double width) => width < 360 ? 14 : width < 600 ? 18 : 24;
 double dialogContentWidth(double width) => min(width - 48, 520);
@@ -652,8 +654,8 @@ class _AppState extends State<App> {
       bottomNavigationBar: NavigationBar(
         height: 78,
         elevation: 8,
-        backgroundColor: const Color(0xFFF0F1F6),
-        indicatorColor: const Color(0xFFDCE4FF),
+        backgroundColor: Colors.white,
+        indicatorColor: const Color(0xFFDCE6FF),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         selectedIndex: tab,
         onDestinationSelected: (value) => setState(() => tab = value),
@@ -744,7 +746,7 @@ class _AppState extends State<App> {
               title: const Text('Saldo atual', style: TextStyle(fontWeight: FontWeight.w700)),
               subtitle: const Text('Saldo inicial + entradas recebidas − despesas pagas'),
               trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text(brl.format(currentBalance), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: navy)),
+                Text(brl.format(currentBalance), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: navy, fontFeatures: tabularMoneyFeatures)),
                 const Text('Editar saldo inicial', style: TextStyle(fontSize: 10, color: blue, fontWeight: FontWeight.w700)),
               ]),
               onTap: editOpeningBalance,
@@ -795,6 +797,7 @@ class _AppState extends State<App> {
                     color: Colors.white,
                     fontSize: 32,
                     fontWeight: FontWeight.w800,
+                    fontFeatures: tabularMoneyFeatures,
                   ),
                 ),
                 const SizedBox(height: 18),
@@ -972,6 +975,7 @@ class _AppState extends State<App> {
                 color: color,
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
+                fontFeatures: tabularMoneyFeatures,
               ),
             ),
           ),
@@ -979,7 +983,7 @@ class _AppState extends State<App> {
       ),
     );
   }
- Widget metric(String title,double value,Color color)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(color:Colors.white70)),Text(brl.format(value),style:TextStyle(color:color,fontWeight:FontWeight.w800,fontSize:16))]);
+ Widget metric(String title,double value,Color color)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(color:Colors.white70)),Text(brl.format(value),style:TextStyle(color:color,fontWeight:FontWeight.w800,fontSize:16,fontFeatures:tabularMoneyFeatures))]);
  Widget txTile(Tx t) {
    final isIncome = t.type == 'Entrada';
    final color = isIncome ? green : red;
@@ -1002,7 +1006,7 @@ class _AppState extends State<App> {
          padding: const EdgeInsets.only(top: 4),
          child: Text('${t.category} · ${DateFormat('dd/MM/yyyy').format(DateTime.parse(t.date))} · ${t.status}${t.createdAt == null ? '' : ' · Registrado ${formatBrazilTimestamp(t.createdAt!)}'}', maxLines: 1, overflow: TextOverflow.ellipsis),
        ),
-       trailing: Text('${isIncome ? '+' : '−'} ${brl.format(t.amount)}', style: TextStyle(fontWeight: FontWeight.w800, color: color, fontSize: 13)),
+       trailing: Text('${isIncome ? '+' : '−'} ${brl.format(t.amount)}', style: TextStyle(fontWeight: FontWeight.w800, color: color, fontSize: 13, fontFeatures: tabularMoneyFeatures)),
      ),
    );
  }
@@ -1047,9 +1051,11 @@ class _AppState extends State<App> {
            ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
                const Icon(Icons.search_off_rounded, size: 42, color: Colors.black26),
                const SizedBox(height: 10),
-               const Text('Nenhum lançamento encontrado', style: TextStyle(fontWeight: FontWeight.w700, color: navy)),
+               Text(txs.isEmpty ? 'Seu controle começa com o primeiro lançamento' : 'Nenhum lançamento encontrado', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, color: navy)),
                const SizedBox(height: 4),
-               const Text('Tente outra busca ou adicione um lançamento.', style: TextStyle(color: Colors.black54)),
+               Text(txs.isEmpty ? 'Registre uma entrada ou despesa para acompanhar seu dinheiro.' : 'Tente outra busca ou adicione um lançamento.', textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
+               const SizedBox(height: 14),
+               FilledButton.icon(onPressed: () => addTx(), icon: const Icon(Icons.add_rounded), label: const Text('Novo lançamento')),
              ]))
            : ListView.builder(
                padding: const EdgeInsets.fromLTRB(14, 2, 14, 100),
@@ -1196,6 +1202,8 @@ class _AppState extends State<App> {
             Text('Sua próxima conquista começa aqui', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: navy)),
             SizedBox(height: 6),
             Text('Crie uma meta e acompanhe quanto falta para chegar lá.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
+            SizedBox(height: 16),
+            FilledButton.icon(onPressed: () => addGoal(), icon: Icon(Icons.add_rounded), label: Text('Criar minha primeira meta')),
           ]),
         ),
       ...goals.map((goal) => Card(
@@ -1223,7 +1231,7 @@ class _AppState extends State<App> {
             const SizedBox(height: 8),
             ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(minHeight: 9, backgroundColor: const Color(0xFFEAF0F8), value: goal.target <= 0 ? 0 : (goal.saved / goal.target).clamp(0, 1).toDouble())),
             const SizedBox(height: 9),
-            Text('${brl.format(goal.saved)} de ${brl.format(goal.target)} · ${(goal.target <= 0 ? 0 : (goal.saved / goal.target * 100).clamp(0, 100)).toStringAsFixed(0)}%', style: const TextStyle(color: navy, fontWeight: FontWeight.w600)),
+            Text('${brl.format(goal.saved)} de ${brl.format(goal.target)} · ${(goal.target <= 0 ? 0 : (goal.saved / goal.target * 100).clamp(0, 100)).toStringAsFixed(0)}%', style: const TextStyle(color: navy, fontWeight: FontWeight.w600, fontFeatures: tabularMoneyFeatures)),
             Align(alignment: Alignment.centerRight, child: FilledButton.tonalIcon(onPressed: () => _addToGoal(goal), icon: const Icon(Icons.savings_outlined), label: const Text('Guardar valor'))),
           ]),
         ),
@@ -1264,6 +1272,8 @@ class _AppState extends State<App> {
           Icon(Icons.pie_chart_outline_rounded, size: 38, color: blue),
           SizedBox(height: 10),
           Text('Ainda não há despesas pagas para analisar.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
+          SizedBox(height: 14),
+          FilledButton.icon(onPressed: () => addTx(), icon: Icon(Icons.add_rounded), label: Text('Registrar lançamento')),
         ]))
       else
         ...categories.map((item) {
@@ -1272,7 +1282,7 @@ class _AppState extends State<App> {
             Row(children: [
               Expanded(child: Text(item.key, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: navy))),
               const SizedBox(width: 8),
-              Text(brl.format(item.value), style: const TextStyle(fontWeight: FontWeight.w800, color: navy)),
+              Text(brl.format(item.value), style: const TextStyle(fontWeight: FontWeight.w800, color: navy, fontFeatures: tabularMoneyFeatures)),
             ]),
             const SizedBox(height: 10),
             ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: fraction, minHeight: 8, backgroundColor: const Color(0xFFEAF0F8), color: blue)),
@@ -1287,7 +1297,7 @@ class _AppState extends State<App> {
     minVerticalPadding: 12,
     leading: Container(width: 42, height: 42, decoration: BoxDecoration(color: color.withOpacity(.10), borderRadius: BorderRadius.circular(13)), child: Icon(icon, color: color)),
     title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600, color: navy)),
-    trailing: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 145), child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(brl.format(value), style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 16)))),
+    trailing: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 145), child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(brl.format(value), style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 16, fontFeatures: tabularMoneyFeatures)))),
   ));
 
   Future<void> manageCategories() async {
@@ -1337,7 +1347,7 @@ class _AppState extends State<App> {
  Widget settings()=>ListView(padding:EdgeInsets.fromLTRB(pageHorizontalPadding(MediaQuery.sizeOf(context).width), 18, pageHorizontalPadding(MediaQuery.sizeOf(context).width), 28),children:[
    const Text('Ajustes',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800)),
    const SizedBox(height:8),
-   Card(child:ListTile(leading:const Icon(Icons.account_balance_wallet_outlined,color:green),title:const Text('Saldo inicial da conta'),subtitle:Text('Atual: ${brl.format(openingBalance)} · usado para calcular o saldo atual'),trailing:const Icon(Icons.chevron_right),onTap:editOpeningBalance)),
+   Card(child:ListTile(leading:const Icon(Icons.account_balance_wallet_outlined,color:green),title:const Text('Saldo inicial da conta'),subtitle:Text('Atual: ${brl.format(openingBalance)} · usado para calcular o saldo atual', style: const TextStyle(fontFeatures: tabularMoneyFeatures)),trailing:const Icon(Icons.chevron_right),onTap:editOpeningBalance)),
    Card(child:ListTile(leading:const Icon(Icons.category_outlined),title:const Text('Categorias'),subtitle:const Text('Crie categorias para entradas e despesas'),trailing:const Icon(Icons.chevron_right),onTap:manageCategories)),
    Card(child:ListTile(leading:const Icon(Icons.backup),title:const Text('Exportar backup'),subtitle:const Text('Salve uma cópia dos seus dados'),onTap:backup)),
    Card(child:ListTile(leading:const Icon(Icons.restore),title:const Text('Restaurar backup'),subtitle:const Text('Importar dados de um arquivo'),onTap:restore)),
@@ -1357,7 +1367,21 @@ class _AppState extends State<App> {
      }
      c.dispose();
    })),
-   const Padding(padding:EdgeInsets.all(12),child:Text('Os dados financeiros são armazenados localmente em banco criptografado (SQLCipher). Os backups exportados são protegidos por senha e criptografia. O PIN protege o acesso à interface; mantenha sua senha de backup em local seguro.')),
+   Card(
+     margin: const EdgeInsets.only(top: 8),
+     child: Padding(
+       padding: const EdgeInsets.all(16),
+       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+         Container(padding: const EdgeInsets.all(9), decoration: BoxDecoration(color: blue.withOpacity(.09), borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.shield_outlined, color: blue, size: 21)),
+         const SizedBox(width: 12),
+         const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+           Text('Seus dados protegidos', style: TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 14)),
+           SizedBox(height: 5),
+           Text('Os dados financeiros ficam em banco local criptografado com SQLCipher. Os backups .bzen são protegidos por senha e criptografia. O PIN protege o acesso à interface.', style: TextStyle(color: Color(0xFF68758A), fontSize: 12, height: 1.4)),
+         ])),
+       ]),
+     ),
+   ),
  ]);
  }
   class TxDialog extends StatefulWidget {
@@ -1438,10 +1462,11 @@ class _TxDialogState extends State<TxDialog> {
 
   InputDecoration field(String label, IconData icon, {String? hint}) =>
       InputDecoration(labelText: label, hintText: hint, prefixIcon: Icon(icon),
-        filled: true, fillColor: const Color(0xFFF5F7FB),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: blue, width: 1.5)));
+        filled: true, fillColor: const Color(0xFFF2F7F8),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 16),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFFDCE7EA))),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFFDCE7EA))),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: blue, width: 1.8)));
 
   @override
   Widget build(BuildContext context) => AlertDialog(
@@ -1458,7 +1483,7 @@ class _TxDialogState extends State<TxDialog> {
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(widget.old == null ? 'Novo lançamento' : 'Editar lançamento', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: navy)),
         const SizedBox(height: 2),
-        const Text('Preencha os detalhes da movimentação', style: TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.w400)),
+        const Text('Preencha os detalhes da movimentação', style: TextStyle(fontSize: 12, color: Color(0xFF68758A), fontWeight: FontWeight.w500)),
       ])),
     ]),
     content: SizedBox(width: dialogContentWidth(MediaQuery.sizeOf(context).width), child: SingleChildScrollView(child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
