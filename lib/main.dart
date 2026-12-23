@@ -147,10 +147,37 @@ class Store {
     return _db!;
   }
   static const openingBalanceKey = 'opening_balance';
-  static Future<double> openingBalance() async => (await SharedPreferences.getInstance()).getDouble(openingBalanceKey) ?? 0;
+  static Future<double> openingBalance() async {
+    final database = await db;
+    final stored = await database.query(
+      'app_settings',
+      columns: ['value'],
+      where: 'key = ?',
+      whereArgs: [openingBalanceKey],
+      limit: 1,
+    );
+    if (stored.isNotEmpty) {
+      return double.tryParse(stored.first['value'] as String) ?? 0;
+    }
+    // Migrate the legacy plaintext preference into the encrypted SQLCipher DB.
+    final preferences = await SharedPreferences.getInstance();
+    final legacyValue = preferences.getDouble(openingBalanceKey) ?? 0;
+    await database.insert(
+      'app_settings',
+      {'key': openingBalanceKey, 'value': legacyValue.toString()},
+      conflictAlgorithm: cipher.ConflictAlgorithm.replace,
+    );
+    await preferences.remove(openingBalanceKey);
+    return legacyValue;
+  }
   static Future<void> setOpeningBalance(double value) async {
     if (!value.isFinite || value < 0) throw ArgumentError.value(value, 'value', 'O saldo inicial deve ser válido e não negativo.');
-    await (await SharedPreferences.getInstance()).setDouble(openingBalanceKey, value);
+    await (await db).insert(
+      'app_settings',
+      {'key': openingBalanceKey, 'value': value.toString()},
+      conflictAlgorithm: cipher.ConflictAlgorithm.replace,
+    );
+    await (await SharedPreferences.getInstance()).remove(openingBalanceKey);
   }
   static Future<List<Tx>> txs() async => (await (await db).query('transactions',orderBy:'date DESC,id DESC')).map(Tx.fromMap).toList();
   static Future<List<Goal>> goals() async => (await (await db).query('goals',orderBy:'id DESC')).map(Goal.fromMap).toList();
