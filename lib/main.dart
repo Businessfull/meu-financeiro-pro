@@ -1283,9 +1283,11 @@ class _AppState extends State<App> {
      if (v != null &&
          v.length == 6 &&
          v.codeUnits.every((unit) => unit >= 48 && unit <= 57)) {
+       final hash = sha256.convert(utf8.encode(v)).toString();
+       await secureStorage.write(key: pinHashKey, value: hash);
        final prefs = await SharedPreferences.getInstance();
-       await prefs.setString('pin_hash', sha256.convert(utf8.encode(v)).toString());
-       if (mounted) msg(context, 'PIN atualizado.');
+       await prefs.remove('pin_hash');
+       if (mounted) msg(context, 'PIN atualizado com armazenamento seguro.');
      } else if (v != null && mounted) {
        msg(context, 'O PIN precisa ter exatamente 6 números.');
      }
