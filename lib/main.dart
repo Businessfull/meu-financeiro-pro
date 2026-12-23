@@ -1524,7 +1524,7 @@ class _GoalDialogState extends State<GoalDialog> {
       FilledButton.icon(
         onPressed: () async {
           if (!form.currentState!.validate()) return;
-          if (!await _flushAutosave() || !mounted) return;
+          if (!mounted) return;
           Navigator.pop(context, Goal(
             id: draftId ?? widget.old?.id,
             name: name.text.trim(),
