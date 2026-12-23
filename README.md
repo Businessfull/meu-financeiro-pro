@@ -1,45 +1,32 @@
-# Descomplica
+# Bolso Zen
 
-**Seu dinheiro sem drama.**
+**Organize a grana. Relaxe a cabeça.**
 
-Aplicativo de controle financeiro pessoal, com armazenamento local e foco em uma experiência simples, confiável e profissional.
+Controle financeiro pessoal simples, com dados armazenados localmente no aparelho.
 
-## Segurança e distribuição
+## Segurança atual e limites
 
-- Dados financeiros mantidos localmente no aparelho; não há sincronização em nuvem.
-- O PIN protege a interface, mas não criptografa o banco de dados. Não armazenar segredos ou dados altamente sensíveis até que a criptografia em repouso seja implementada e auditada.
-- Backups exportados podem conter dados financeiros em texto legível. Guarde-os em local privado e protegido.
-- Builds de distribuição devem ser assinadas com uma chave de lançamento permanente, guardada fora do repositório.
+- O hash do PIN é guardado no armazenamento seguro do Android (Android Keystore via plugin de armazenamento seguro); a migração do hash antigo é feita na primeira abertura após a atualização.
+- O PIN bloqueia a interface, mas não criptografa o banco SQLite. Quem tiver acesso técnico ao aparelho desbloqueado ou aos arquivos do app poderá potencialmente acessar os dados. Criptografia do banco é uma etapa separada, ainda não habilitada.
+- Os arquivos de backup contêm dados financeiros em formato legível. Não os envie em grupos nem os deixe em pastas públicas.
+- Não há sincronização em nuvem nem transmissão de dados financeiros pelo app.
+- Não compartilhe seu PIN. Use bloqueio de tela forte no Android e mantenha o sistema atualizado.
 
-### Configuração da assinatura Android
+## Assinatura Android
 
-Cadastre estes GitHub Actions Secrets no repositório antes de gerar uma versão de distribuição:
+Para uma versão oficial distribuível, configure uma chave de assinatura permanente e os seguintes GitHub Actions Secrets:
 
-- `ANDROID_KEYSTORE_BASE64`: arquivo JKS/keystore codificado em Base64.
-- `ANDROID_KEYSTORE_PASSWORD`: senha do keystore.
-- `ANDROID_KEY_ALIAS`: alias da chave.
-- `ANDROID_KEY_PASSWORD`: senha da chave.
+- `ANDROID_KEYSTORE_BASE64`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
 
-A chave privada nunca deve ser commitada no GitHub nem compartilhada no chat. Sem os quatro secrets, a automação gera somente um APK de teste não assinado para distribuição; ele não deve ser tratado como versão oficial.
+A chave privada não pode ficar no repositório. Sem esses secrets, o workflow usa a assinatura debug temporária e o APK é apenas para teste; não é uma atualização oficial confiável para usuários existentes. A compilação aprovada não equivale a auditoria de segurança nem a teste em aparelhos reais.
 
-## Funcionalidades
-
-- Cadastro de entradas e despesas, com situação e categoria.
-- Metas financeiras.
-- Visão mensal e análises de gastos.
-- Registro de data e hora no horário de Brasília.
-- Exportação e restauração de backup.
-- Bloqueio de interface por PIN.
-
-## Qualidade
-
-A cada alteração na branch `principal`, o GitHub Actions instala as dependências, executa análise estática e testes e gera APK ARM64 e AAB. A aprovação da compilação não substitui testes em aparelhos reais nem auditoria de segurança.
-
-## Desenvolvimento
+## Verificações
 
 ```bash
 flutter pub get
 flutter analyze
 flutter test
-flutter run
 ```
