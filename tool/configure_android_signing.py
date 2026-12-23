@@ -35,9 +35,9 @@ if target.suffix == ".kts":
         }
     }
 """
-    if 'signingConfigs.create("production")' not in source and 'create("production")' not in source:
+    if 'create("production")' not in source:
         source = source.replace("android {", "android {\n" + signing, 1)
-    release = 'release {\n            signingConfig = signingConfigs.getByName("production")'
+    release = 'release {\n            signingConfig = signingConfigs.getByName("production")\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")'
     source = source.replace("release {", release, 1)
 else:
     signing = """
@@ -51,7 +51,8 @@ else:
     }
 """
     source = source.replace("android {", "android {\n" + signing, 1)
-    source = source.replace("release {", "release { signingConfig signingConfigs.production", 1)
+    release = "release { signingConfig signingConfigs.production; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'"
+    source = source.replace("release {", release, 1)
 
 target.write_text(source)
 print("Permanent production signing configured from GitHub Actions secrets.")
