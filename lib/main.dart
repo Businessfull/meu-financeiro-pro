@@ -70,6 +70,7 @@ String dateInputText(String value) {
   return '${parts[2]}/${parts[1]}/${parts[0]}';
 }
 bool isValidPin(String value) => RegExp(r'^\d{6}$').hasMatch(value);
+bool canAddToGoal({required double target, required double saved, required double amount}) => target > 0 && saved >= 0 && amount > 0 && amount <= (target - saved) + 0.000001;
 double calculateCurrentBalance(double openingBalance, Iterable<Tx> transactions) {
   final received = transactions.where((tx) => tx.type == 'Entrada' && tx.status == 'Recebido').fold<double>(0, (total, tx) => total + tx.amount);
   final paid = transactions.where((tx) => tx.type == 'Saída' && tx.status == 'Pago').fold<double>(0, (total, tx) => total + tx.amount);
@@ -1065,6 +1066,11 @@ class _AppState extends State<App> {
    }
    if (amount == null || amount <= 0 || !mounted) return;
    try {
+     final remaining = max(0, goal.target - goal.saved);
+     if (!canAddToGoal(target: goal.target, saved: goal.saved, amount: amount)) {
+       if (mounted) msg(context, 'Esse valor ultrapassa o que falta para concluir a meta (${brl.format(remaining)}).');
+       return;
+     }
      goal.saved += amount;
      await Store.saveGoal(goal);
      await refresh();
@@ -1122,7 +1128,7 @@ class _AppState extends State<App> {
             const SizedBox(height: 8),
             ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(minHeight: 9, backgroundColor: const Color(0xFFEAF0F8), value: goal.target <= 0 ? 0 : (goal.saved / goal.target).clamp(0, 1).toDouble())),
             const SizedBox(height: 9),
-            Text('${brl.format(goal.saved)} de ${brl.format(goal.target)} · ${(goal.target <= 0 ? 0 : goal.saved / goal.target * 100).toStringAsFixed(0)}%', style: const TextStyle(color: navy, fontWeight: FontWeight.w600)),
+            Text('${brl.format(goal.saved)} de ${brl.format(goal.target)} · ${(goal.target <= 0 ? 0 : (goal.saved / goal.target * 100).clamp(0, 100)).toStringAsFixed(0)}%', style: const TextStyle(color: navy, fontWeight: FontWeight.w600)),
             Align(alignment: Alignment.centerRight, child: FilledButton.tonalIcon(onPressed: () => _addToGoal(goal), icon: const Icon(Icons.savings_outlined), label: const Text('Guardar valor'))),
           ]),
         ),
@@ -1267,7 +1273,7 @@ class _AppState extends State<App> {
 class _TxDialogState extends State<TxDialog> {
   final form = GlobalKey<FormState>();
   late String type, status, date, category;
-  late TextEditingController amount, description, notes;
+  late TextEditingController amount, description, notes, dateController;
   List<String> cats = [];
   int? draftId;
 
@@ -1278,6 +1284,7 @@ class _TxDialogState extends State<TxDialog> {
     type = o?.type ?? 'Saída';
     status = o?.status ?? 'Pago';
     date = o?.date ?? day(nowBrazil());
+    dateController = TextEditingController(text: dateInputText(date));
     category = o?.category ?? '';
     amount = TextEditingController(text: o == null ? '' : moneyInputText(o.amount));
     draftId = o?.id;
@@ -1313,18 +1320,24 @@ class _TxDialogState extends State<TxDialog> {
     amount.dispose();
     description.dispose();
     notes.dispose();
+    dateController.dispose();
     super.dispose();
+  }
+
+  Future<void> pickTransactionDate() async {
+    final current = DateTime.tryParse(date) ?? nowBrazil();
+    final selected = await showDatePicker(context: context, initialDate: current, firstDate: DateTime(2000), lastDate: DateTime(2100), locale: const Locale('pt', 'BR'));
+    if (selected == null || !mounted) return;
+    setState(() { date = day(selected); dateController.text = dateInputText(date); });
   }
 
   void normalizeAmount() {
     final value = parseMoney(amount.text);
     if (value != null && value >= 0) amount.value = TextEditingValue(text: moneyInputText(value), selection: TextSelection.collapsed(offset: moneyInputText(value).length));
-    scheduleAutosave();
   }
 
   // Os dados só são persistidos quando o usuário confirma em "Salvar lançamento".
   // Fechar ou cancelar o diálogo descarta o formulário sem criar rascunhos.
-  void scheduleAutosave() {}
 
   InputDecoration field(String label, IconData icon, {String? hint}) =>
       InputDecoration(labelText: label, hintText: hint, prefixIcon: Icon(icon),
@@ -1351,7 +1364,7 @@ class _TxDialogState extends State<TxDialog> {
         const Text('Preencha os detalhes da movimentação', style: TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.w400)),
       ])),
     ]),
-    content: SizedBox(width: 420, child: SingleChildScrollView(child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
+    content: SizedBox(width: min(MediaQuery.of(context).size.width - 80, 520), child: SingleChildScrollView(child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
       DropdownButtonFormField<String>(value: type, decoration: field('Tipo de movimentação', Icons.swap_vert_rounded),
         items: const [DropdownMenuItem(value: 'Entrada', child: Text('Entrada')), DropdownMenuItem(value: 'Saída', child: Text('Saída'))],
         onChanged: (v) async {
@@ -1370,7 +1383,6 @@ class _TxDialogState extends State<TxDialog> {
               cats = next;
               category = cats.isEmpty ? '' : cats.first;
             });
-            scheduleAutosave();
           } catch (error, stackTrace) {
             debugPrint('Falha ao trocar categorias: $error');
             debugPrintStack(stackTrace: stackTrace);
@@ -1386,7 +1398,7 @@ class _TxDialogState extends State<TxDialog> {
         decoration: field('Valor', Icons.payments_outlined, hint: '0,00'),
         validator: (v) => parseMoney(v ?? '') == null || parseMoney(v ?? '')! <= 0 ? 'Informe um valor maior que zero' : null),
       const SizedBox(height: 12),
-      TextFormField(controller: description, onChanged: (_) => scheduleAutosave(), decoration: field('Descrição', Icons.edit_outlined, hint: 'Ex.: Compra no mercado')),
+      TextFormField(controller: description, textCapitalization: TextCapitalization.sentences, onChanged: (_) => scheduleAutosave(), decoration: field('Descrição', Icons.edit_outlined, hint: 'Ex.: Compra no mercado'), validator: (v) => (v ?? '').trim().isEmpty ? 'Informe uma descrição' : null),
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(value: cats.contains(category) ? category : null, decoration: field('Categoria', Icons.category_outlined),
         items: cats.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) { category = v ?? ''; scheduleAutosave(); }),
@@ -1394,8 +1406,7 @@ class _TxDialogState extends State<TxDialog> {
       DropdownButtonFormField<String>(value: status, decoration: field('Situação', Icons.flag_outlined),
         items: (type == 'Entrada' ? ['Recebido', 'Pendente'] : ['Pago', 'Pendente']).map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) { status = v!; scheduleAutosave(); }),
       const SizedBox(height: 12),
-      TextFormField(initialValue: date, decoration: field('Data da movimentação', Icons.calendar_today_outlined, hint: 'AAAA-MM-DD'),
-        onChanged: (v) { date = v; scheduleAutosave(); }, validator: (v) => isValidIsoDate((v ?? '').trim()) ? null : 'Use uma data válida: AAAA-MM-DD'),
+      TextFormField(controller: dateController, readOnly: true, onTap: pickTransactionDate, decoration: field('Data da movimentação', Icons.calendar_today_outlined, hint: 'DD/MM/AAAA').copyWith(suffixIcon: IconButton(tooltip: 'Escolher data', onPressed: pickTransactionDate, icon: const Icon(Icons.edit_calendar_outlined))), validator: (v) => parseDateInputToIso(v ?? '') != null ? null : 'Escolha uma data válida'),
       const SizedBox(height: 12),
       TextFormField(controller: notes, maxLines: 2, onChanged: (_) => scheduleAutosave(), decoration: field('Observações (opcional)', Icons.notes_rounded)),
     ])))),
@@ -1411,7 +1422,7 @@ class _TxDialogState extends State<TxDialog> {
       FilledButton.icon(onPressed: () async {
         if (!form.currentState!.validate() || category.isEmpty) return;
         if (!mounted) return;
-        Navigator.pop(context, Tx(id: draftId ?? widget.old?.id, type: type, date: date.trim(), category: category, description: description.text.trim(), amount: parseMoney(amount.text)!, status: status, notes: notes.text.trim(), createdAt: widget.old?.createdAt));
+        Navigator.pop(context, Tx(id: draftId ?? widget.old?.id, type: type, date: parseDateInputToIso(dateController.text)!, category: category, description: description.text.trim(), amount: parseMoney(amount.text)!, status: status, notes: notes.text.trim(), createdAt: widget.old?.createdAt));
       },
         style: FilledButton.styleFrom(backgroundColor: blue, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)),
         icon: const Icon(Icons.check_rounded, size: 18), label: const Text('Salvar lançamento')),
@@ -1442,7 +1453,7 @@ class _GoalDialogState extends State<GoalDialog> {
     name = TextEditingController(text: o?.name ?? '');
     target = TextEditingController(text: o == null ? '' : moneyInputText(o.target));
     draftId = o?.id;
-    deadline = TextEditingController(text: o?.deadline ?? '');
+    deadline = TextEditingController(text: dateInputText(o?.deadline ?? ''));
   }
 
   @override
@@ -1451,6 +1462,14 @@ class _GoalDialogState extends State<GoalDialog> {
     target.dispose();
     deadline.dispose();
     super.dispose();
+  }
+
+  Future<void> pickGoalDeadline() async {
+    final currentIso = parseDateInputToIso(deadline.text);
+    final current = currentIso == null || currentIso.isEmpty ? nowBrazil() : DateTime.parse(currentIso);
+    final selected = await showDatePicker(context: context, initialDate: current, firstDate: DateTime(2000), lastDate: DateTime(2100), locale: const Locale('pt', 'BR'));
+    if (selected == null || !mounted) return;
+    deadline.text = dateInputText(day(selected));
   }
 
   void normalizeTarget() {
@@ -1478,7 +1497,7 @@ class _GoalDialogState extends State<GoalDialog> {
       Expanded(child: Text(widget.old == null ? 'Nova meta' : 'Editar meta', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: navy))),
     ]),
     content: SizedBox(
-      width: 420,
+      width: min(MediaQuery.of(context).size.width - 80, 520),
       child: SingleChildScrollView(
         child: Form(
           key: form,
@@ -1506,10 +1525,12 @@ class _GoalDialogState extends State<GoalDialog> {
             TextFormField(
               controller: deadline,
               onChanged: (_) => scheduleAutosave(),
-              decoration: const InputDecoration(labelText: 'Prazo (opcional)', hintText: 'AAAA-MM-DD', prefixIcon: Icon(Icons.event_outlined)),
+              readOnly: true,
+              onTap: pickGoalDeadline,
+              decoration: const InputDecoration(labelText: 'Prazo (opcional)', hintText: 'DD/MM/AAAA', prefixIcon: Icon(Icons.event_outlined), suffixIcon: Icon(Icons.edit_calendar_outlined)),
               validator: (v) {
                 final value = (v ?? '').trim();
-                return value.isNotEmpty && !isValidIsoDate(value) ? 'Use uma data válida: AAAA-MM-DD' : null;
+                return value.isNotEmpty && parseDateInputToIso(value) == null ? 'Escolha uma data válida' : null;
               },
             ),
           ]),
@@ -1528,7 +1549,7 @@ class _GoalDialogState extends State<GoalDialog> {
           Navigator.pop(context, Goal(
             id: draftId ?? widget.old?.id,
             name: name.text.trim(),
-            deadline: deadline.text.trim(),
+            deadline: parseDateInputToIso(deadline.text) ?? '',
             target: parseMoney(target.text)!,
             saved: widget.old?.saved ?? 0,
           ));
