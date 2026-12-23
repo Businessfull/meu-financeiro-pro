@@ -59,8 +59,8 @@ Future<void> main() async {
         appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF101820), foregroundColor: Color(0xFFF0F3F6), centerTitle: false, elevation: 0, scrolledUnderElevation: 0, titleTextStyle: TextStyle(color: Color(0xFFF0F3F6), fontSize: 20, fontWeight: FontWeight.w800)),
         cardTheme: CardThemeData(color: const Color(0xFF1B2835), elevation: 1, shadowColor: const Color(0x66000000), margin: const EdgeInsets.only(bottom: 10), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFF31404D)))),
         dialogTheme: DialogThemeData(backgroundColor: const Color(0xFF1B2835), surfaceTintColor: const Color(0xFF1B2835), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)), insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12)),
-        navigationBarTheme: NavigationBarThemeData(height: 76, backgroundColor: const Color(0xFF16222D), indicatorColor: const Color(0xFF21483F), labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(color: states.contains(WidgetState.selected) ? const Color(0xFF19B894) : const Color(0xFF9AA8B5), fontSize: 11, fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600)), iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(color: states.contains(WidgetState.selected) ? blue : const Color(0xFF68758A), size: 23))),
-        inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF16222D), labelStyle: const TextStyle(color: Color(0xFFF0F3F6), fontWeight: FontWeight.w600), hintStyle: const TextStyle(color: Color(0xFF9AA8B5), fontSize: 13), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF344452))), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE1E7F0))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: blue, width: 1.7)), errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red)), focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red, width: 1.5))),
+        navigationBarTheme: NavigationBarThemeData(height: 76, backgroundColor: const Color(0xFF16222D), indicatorColor: const Color(0xFF21483F), labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(color: states.contains(WidgetState.selected) ? const Color(0xFF19B894) : const Color(0xFF9AA8B5), fontSize: 11, fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600)), iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(color: states.contains(WidgetState.selected) ? blue : const Color(0xFF9AA8B5), size: 23))),
+        inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF16222D), labelStyle: const TextStyle(color: Color(0xFFF0F3F6), fontWeight: FontWeight.w600), hintStyle: const TextStyle(color: Color(0xFF9AA8B5), fontSize: 13), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF344452))), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF344452))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: blue, width: 1.7)), errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red)), focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red, width: 1.5))),
         textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: const Color(0xFFF0F3F6), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
         outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: navy, side: const BorderSide(color: Color(0xFF40515F)), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13))),
         filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(48, 48), backgroundColor: blue, foregroundColor: Colors.white, textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13))),
@@ -662,7 +662,7 @@ class _AppState extends State<App> {
       bottomNavigationBar: NavigationBar(
         height: 78,
         elevation: 8,
-        backgroundColor: Colors.white,
+        backgroundColor: const Color(0xFF1B2835),
         indicatorColor: const Color(0xFFDCE6FF),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         selectedIndex: tab,
@@ -823,7 +823,7 @@ class _AppState extends State<App> {
                 const SizedBox(height: 10),
                 const Text('Seu controle começa aqui', style: TextStyle(color: const Color(0xFFF0F3F6), fontWeight: FontWeight.w800)),
                 const SizedBox(height: 4),
-                const Text('Adicione sua primeira entrada ou despesa.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF718096), fontSize: 13)),
+                const Text('Adicione sua primeira entrada ou despesa.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF9AA8B5), fontSize: 13)),
                 const SizedBox(height: 14),
                 FilledButton.icon(onPressed: () => addTx(), icon: const Icon(Icons.add_rounded), label: const Text('Novo lançamento')),
               ]),
@@ -853,7 +853,7 @@ class _AppState extends State<App> {
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: const Color(0xFF1B2835),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
@@ -861,7 +861,7 @@ class _AppState extends State<App> {
         children: [
           Icon(icon, color: color, size: 20),
           const SizedBox(height: 10),
-          Text(label, style: const TextStyle(color: Colors.black54)),
+          Text(label, style: const TextStyle(color: const Color(0xFF9AA8B5))),
           const SizedBox(height: 4),
           FittedBox(
             alignment: Alignment.centerLeft,
@@ -887,7 +887,7 @@ class _AppState extends State<App> {
    final title = t.description.trim().isEmpty ? t.category : t.description;
    return Card(
      elevation: 0,
-     color: Colors.white,
+     color: const Color(0xFF1B2835),
      margin: const EdgeInsets.only(bottom: 9),
      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
      child: ListTile(
@@ -898,7 +898,7 @@ class _AppState extends State<App> {
          decoration: BoxDecoration(color: color.withOpacity(.10), borderRadius: BorderRadius.circular(14)),
          child: Icon(isIncome ? Icons.south_west_rounded : Icons.north_east_rounded, color: color),
        ),
-       title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: navy)),
+       title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: const Color(0xFFF0F3F6))),
        subtitle: Padding(
          padding: const EdgeInsets.only(top: 4),
          child: Text('${t.category} · ${DateFormat('dd/MM/yyyy').format(DateTime.parse(t.date))} · ${t.status}${t.createdAt == null ? '' : ' · Registrado ${formatBrazilTimestamp(t.createdAt!)}'}', maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -917,12 +917,12 @@ class _AppState extends State<App> {
        Padding(
          padding: const EdgeInsets.fromLTRB(18, 20, 18, 12),
          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-           const Text('Lançamentos', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: navy)),
+           const Text('Lançamentos', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: const Color(0xFFF0F3F6))),
            const SizedBox(height: 4),
-           Text('${filtered.length} movimentação(ões) encontradas', style: const TextStyle(color: Colors.black54)),
+           Text('${filtered.length} movimentação(ões) encontradas', style: const TextStyle(color: const Color(0xFF9AA8B5))),
            const SizedBox(height: 16),
            Container(
-             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15)),
+             decoration: BoxDecoration(color: const Color(0xFF1B2835), borderRadius: BorderRadius.circular(15)),
              child: TextField(
                decoration: InputDecoration(
                  prefixIcon: const Icon(Icons.search, color: blue),
@@ -946,11 +946,11 @@ class _AppState extends State<App> {
        Expanded(
          child: filtered.isEmpty
            ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-               const Icon(Icons.search_off_rounded, size: 42, color: Colors.black26),
+               const Icon(Icons.search_off_rounded, size: 42, color: const Color(0xFF71808D)),
                const SizedBox(height: 10),
-               Text(txs.isEmpty ? 'Seu controle começa com o primeiro lançamento' : 'Nenhum lançamento encontrado', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, color: navy)),
+               Text(txs.isEmpty ? 'Seu controle começa com o primeiro lançamento' : 'Nenhum lançamento encontrado', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, color: const Color(0xFFF0F3F6))),
                const SizedBox(height: 4),
-               Text(txs.isEmpty ? 'Registre uma entrada ou despesa para acompanhar seu dinheiro.' : 'Tente outra busca ou adicione um lançamento.', textAlign: TextAlign.center, style: const TextStyle(color: Colors.black54)),
+               Text(txs.isEmpty ? 'Registre uma entrada ou despesa para acompanhar seu dinheiro.' : 'Tente outra busca ou adicione um lançamento.', textAlign: TextAlign.center, style: const TextStyle(color: const Color(0xFF9AA8B5))),
                const SizedBox(height: 14),
                FilledButton.icon(onPressed: () => addTx(), icon: const Icon(Icons.add_rounded), label: const Text('Novo lançamento')),
              ]))
@@ -959,7 +959,7 @@ class _AppState extends State<App> {
                itemCount: filtered.length,
                itemBuilder: (_, i) => Dismissible(
                  key: ValueKey(filtered[i].id),
-                 background: Container(color: red, alignment: Alignment.centerRight, padding: const EdgeInsets.only(right: 20), child: const Icon(Icons.delete_outline, color: Colors.white)),
+                 background: Container(color: red, alignment: Alignment.centerRight, padding: const EdgeInsets.only(right: 20), child: const Icon(Icons.delete_outline, color: const Color(0xFF1B2835))),
                  direction: DismissDirection.endToStart,
                  confirmDismiss: (_) async {
                    final transaction = filtered[i];
@@ -1004,13 +1004,13 @@ class _AppState extends State<App> {
  Widget _transactionCount(String count, String label, Color color) => Expanded(
    child: Container(
      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13)),
+     decoration: BoxDecoration(color: const Color(0xFF1B2835), borderRadius: BorderRadius.circular(13)),
      child: Row(children: [
        Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
        const SizedBox(width: 7),
        Text(count, style: TextStyle(color: color, fontWeight: FontWeight.w800)),
        const SizedBox(width: 5),
-       Expanded(child: Text(label, style: const TextStyle(color: Colors.black54, fontSize: 12), overflow: TextOverflow.ellipsis)),
+       Expanded(child: Text(label, style: const TextStyle(color: const Color(0xFF9AA8B5), fontSize: 12), overflow: TextOverflow.ellipsis)),
      ]),
    ),
  );
@@ -1085,20 +1085,20 @@ class _AppState extends State<App> {
     padding: EdgeInsets.fromLTRB(pageHorizontalPadding(MediaQuery.sizeOf(context).width), 18, pageHorizontalPadding(MediaQuery.sizeOf(context).width), 28),
     children: [
       Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, runSpacing: 10, children: [
-        const Text('Minhas metas', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: navy)),
+        const Text('Minhas metas', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: const Color(0xFFF0F3F6))),
         FilledButton.icon(onPressed: () => addGoal(), icon: const Icon(Icons.add_rounded), label: const Text('Nova meta')),
       ]),
       const SizedBox(height: 16),
       if (goals.isEmpty)
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFE8EDF5))),
+          decoration: BoxDecoration(color: const Color(0xFF1B2835), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF31404D))),
           child: Column(children: [
             const Icon(Icons.flag_outlined, size: 42, color: blue),
             SizedBox(height: 12),
-            Text('Sua próxima conquista começa aqui', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: navy)),
+            Text('Sua próxima conquista começa aqui', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: const Color(0xFFF0F3F6))),
             SizedBox(height: 6),
-            Text('Crie uma meta e acompanhe quanto falta para chegar lá.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
+            Text('Crie uma meta e acompanhe quanto falta para chegar lá.', textAlign: TextAlign.center, style: TextStyle(color: const Color(0xFF9AA8B5))),
             SizedBox(height: 16),
             FilledButton.icon(onPressed: () => addGoal(), icon: Icon(Icons.add_rounded), label: Text('Criar minha primeira meta')),
           ]),
@@ -1108,7 +1108,7 @@ class _AppState extends State<App> {
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Expanded(child: Text(goal.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: navy))),
+              Expanded(child: Text(goal.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: const Color(0xFFF0F3F6)))),
               IconButton(tooltip: 'Editar meta', onPressed: () => addGoal(goal), icon: const Icon(Icons.edit_outlined)),
               IconButton(tooltip: 'Excluir meta', onPressed: () async {
                 final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
@@ -1126,9 +1126,9 @@ class _AppState extends State<App> {
               }, icon: const Icon(Icons.delete_outline)),
             ]),
             const SizedBox(height: 8),
-            ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(minHeight: 9, backgroundColor: const Color(0xFFEAF0F8), value: goal.target <= 0 ? 0 : (goal.saved / goal.target).clamp(0, 1).toDouble())),
+            ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(minHeight: 9, backgroundColor: const Color(0xFF344452), value: goal.target <= 0 ? 0 : (goal.saved / goal.target).clamp(0, 1).toDouble())),
             const SizedBox(height: 9),
-            Text('${brl.format(goal.saved)} de ${brl.format(goal.target)} · ${(goal.target <= 0 ? 0 : (goal.saved / goal.target * 100).clamp(0, 100)).toStringAsFixed(0)}%', style: const TextStyle(color: navy, fontWeight: FontWeight.w600, fontFeatures: tabularMoneyFeatures)),
+            Text('${brl.format(goal.saved)} de ${brl.format(goal.target)} · ${(goal.target <= 0 ? 0 : (goal.saved / goal.target * 100).clamp(0, 100)).toStringAsFixed(0)}%', style: const TextStyle(color: const Color(0xFFF0F3F6), fontWeight: FontWeight.w600, fontFeatures: tabularMoneyFeatures)),
             Align(alignment: Alignment.centerRight, child: FilledButton.tonalIcon(onPressed: () => _addToGoal(goal), icon: const Icon(Icons.savings_outlined), label: const Text('Guardar valor'))),
           ]),
         ),
@@ -1153,22 +1153,22 @@ class _AppState extends State<App> {
     final categories = groups.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
     final totalCategorized = categories.fold<double>(0, (total, item) => total + item.value);
     return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 28), children: [
-      const Text('Inteligência financeira', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: navy)),
+      const Text('Inteligência financeira', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: const Color(0xFFF0F3F6))),
       const SizedBox(height: 4),
-      const Text('Resumo e comportamento do seu dinheiro', style: TextStyle(color: Colors.black54)),
+      const Text('Resumo e comportamento do seu dinheiro', style: TextStyle(color: const Color(0xFF9AA8B5))),
       const SizedBox(height: 18),
       _insightMetric('Entradas recebidas', income, green, Icons.south_west_rounded),
       _insightMetric('Despesas pagas', expenses, red, Icons.north_east_rounded),
       _insightMetric('Despesas pendentes', pending, blue, Icons.pending_actions_rounded),
       _insightMetric('Projeção de gastos do mês', forecast, navy, Icons.trending_up_rounded),
       const SizedBox(height: 14),
-      const Text('Gastos por categoria', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: navy)),
+      const Text('Gastos por categoria', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: const Color(0xFFF0F3F6))),
       const SizedBox(height: 10),
       if (categories.isEmpty)
-        Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE8EDF5))), child: Column(children: [
+        Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: const Color(0xFF1B2835), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFF31404D))), child: Column(children: [
           const Icon(Icons.pie_chart_outline_rounded, size: 38, color: blue),
           SizedBox(height: 10),
-          Text('Ainda não há despesas pagas para analisar.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
+          Text('Ainda não há despesas pagas para analisar.', textAlign: TextAlign.center, style: TextStyle(color: const Color(0xFF9AA8B5))),
           SizedBox(height: 14),
           FilledButton.icon(onPressed: () => addTx(), icon: Icon(Icons.add_rounded), label: Text('Registrar lançamento')),
         ]))
@@ -1177,14 +1177,14 @@ class _AppState extends State<App> {
           final fraction = totalCategorized <= 0 ? 0.0 : (item.value / totalCategorized).clamp(0.0, 1.0);
           return Card(child: Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Expanded(child: Text(item.key, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: navy))),
+              Expanded(child: Text(item.key, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: const Color(0xFFF0F3F6)))),
               const SizedBox(width: 8),
-              Text(brl.format(item.value), style: const TextStyle(fontWeight: FontWeight.w800, color: navy, fontFeatures: tabularMoneyFeatures)),
+              Text(brl.format(item.value), style: const TextStyle(fontWeight: FontWeight.w800, color: const Color(0xFFF0F3F6), fontFeatures: tabularMoneyFeatures)),
             ]),
             const SizedBox(height: 10),
-            ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: fraction, minHeight: 8, backgroundColor: const Color(0xFFEAF0F8), color: blue)),
+            ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: fraction, minHeight: 8, backgroundColor: const Color(0xFF344452), color: blue)),
             const SizedBox(height: 5),
-            Text('${(fraction * 100).toStringAsFixed(0)}% das despesas pagas', style: const TextStyle(fontSize: 12, color: Colors.black54)),
+            Text('${(fraction * 100).toStringAsFixed(0)}% das despesas pagas', style: const TextStyle(fontSize: 12, color: const Color(0xFF9AA8B5))),
           ])));
         }),
     ]);
@@ -1193,7 +1193,7 @@ class _AppState extends State<App> {
   Widget _insightMetric(String label, double value, Color color, IconData icon) => Card(child: ListTile(
     minVerticalPadding: 12,
     leading: Container(width: 42, height: 42, decoration: BoxDecoration(color: color.withOpacity(.10), borderRadius: BorderRadius.circular(13)), child: Icon(icon, color: color)),
-    title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600, color: navy)),
+    title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600, color: const Color(0xFFF0F3F6))),
     trailing: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 145), child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(brl.format(value), style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 16, fontFeatures: tabularMoneyFeatures)))),
   ));
 
@@ -1272,9 +1272,9 @@ class _AppState extends State<App> {
          Container(padding: const EdgeInsets.all(9), decoration: BoxDecoration(color: blue.withOpacity(.09), borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.shield_outlined, color: blue, size: 21)),
          const SizedBox(width: 12),
          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-           Text('Seus dados protegidos', style: TextStyle(color: navy, fontWeight: FontWeight.w800, fontSize: 14)),
+           Text('Seus dados protegidos', style: TextStyle(color: const Color(0xFFF0F3F6), fontWeight: FontWeight.w800, fontSize: 14)),
            SizedBox(height: 5),
-           Text('Os dados financeiros ficam em banco local criptografado com SQLCipher. Os backups .bzen são protegidos por senha e criptografia. O PIN protege o acesso à interface.', style: TextStyle(color: Color(0xFF68758A), fontSize: 12, height: 1.4)),
+           Text('Os dados financeiros ficam em banco local criptografado com SQLCipher. Os backups .bzen são protegidos por senha e criptografia. O PIN protege o acesso à interface.', style: TextStyle(color: Color(0xFF9AA8B5), fontSize: 12, height: 1.4)),
          ])),
        ]),
      ),
@@ -1359,15 +1359,15 @@ class _TxDialogState extends State<TxDialog> {
 
   InputDecoration field(String label, IconData icon, {String? hint}) =>
       InputDecoration(labelText: label, hintText: hint, prefixIcon: Icon(icon),
-        filled: true, fillColor: const Color(0xFFF2F7F8),
+        filled: true, fillColor: const Color(0xFF16222D),
         contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 16),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFFDCE7EA))),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFFDCE7EA))),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFF344452))),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFF344452))),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: blue, width: 1.8)));
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: Colors.white,
+    backgroundColor: const Color(0xFF1B2835),
     surfaceTintColor: Colors.white,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
     titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 8),
@@ -1378,9 +1378,9 @@ class _TxDialogState extends State<TxDialog> {
         child: Icon(widget.old == null ? Icons.add_card_rounded : Icons.edit_note_rounded, color: blue)),
       const SizedBox(width: 12),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(widget.old == null ? 'Novo lançamento' : 'Editar lançamento', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: navy)),
+        Text(widget.old == null ? 'Novo lançamento' : 'Editar lançamento', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: const Color(0xFFF0F3F6))),
         const SizedBox(height: 2),
-        const Text('Preencha os detalhes da movimentação', style: TextStyle(fontSize: 12, color: Color(0xFF68758A), fontWeight: FontWeight.w500)),
+        const Text('Preencha os detalhes da movimentação', style: TextStyle(fontSize: 12, color: Color(0xFF9AA8B5), fontWeight: FontWeight.w500)),
       ])),
     ]),
     content: SizedBox(width: dialogContentWidth(MediaQuery.sizeOf(context).width), child: SingleChildScrollView(child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1499,7 +1499,7 @@ class _GoalDialogState extends State<GoalDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: Colors.white,
+    backgroundColor: const Color(0xFF1B2835),
     surfaceTintColor: Colors.white,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
     title: Row(children: [
@@ -1510,7 +1510,7 @@ class _GoalDialogState extends State<GoalDialog> {
         child: const Icon(Icons.flag_rounded, color: green),
       ),
       const SizedBox(width: 12),
-      Expanded(child: Text(widget.old == null ? 'Nova meta' : 'Editar meta', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: navy))),
+      Expanded(child: Text(widget.old == null ? 'Nova meta' : 'Editar meta', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: const Color(0xFFF0F3F6)))),
     ]),
     content: SizedBox(
       width: min(MediaQuery.of(context).size.width - 80, 520),
@@ -1588,26 +1588,26 @@ class _PinGateState extends State<PinGate>{
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: navy,
+        backgroundColor: const Color(0xFF101820),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(28),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.lock_outline, color: Colors.white, size: 48),
+                const Icon(Icons.lock_outline, color: const Color(0xFF1B2835), size: 48),
                 const SizedBox(height: 20),
                 const Text(
                   'Bolso Zen',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: const Color(0xFF1B2835),
                     fontSize: 25,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 const Text(
                   'Digite seu PIN para continuar',
-                  style: TextStyle(color: Colors.white70),
+                  style: TextStyle(color: const Color(0xFF1B2835)70),
                 ),
                 TextField(
                   controller: c,
@@ -1618,10 +1618,10 @@ class _PinGateState extends State<PinGate>{
                     if (error != null) setState(() => error = null);
                   },
                   obscureText: true,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: const Color(0xFF1B2835)),
                   decoration: InputDecoration(
                     errorText: error,
-                    counterStyle: const TextStyle(color: Colors.white70),
+                    counterStyle: const TextStyle(color: const Color(0xFF1B2835)70),
                   ),
                 ),
                 FilledButton(
