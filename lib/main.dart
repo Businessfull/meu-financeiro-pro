@@ -14,7 +14,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_sqlcipher/sqflite.dart' as cipher;
+import 'security/encrypted_database.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -139,16 +140,10 @@ class Goal {
   factory Goal.fromMap(Map<String,Object?> m)=>Goal(id:m['id'] as int?,name:m['name'] as String,deadline:m['deadline'] as String,target:(m['target'] as num).toDouble(),saved:(m['saved'] as num).toDouble());
 }
 class Store {
-  static Database? _db;
-  static Future<Database> get db async {
-    if(_db!=null)return _db!;
-    final dir=await getDatabasesPath();
-    _db=await openDatabase(p.join(dir,'meu_financeiro.db'),version:2,onUpgrade:(d,oldVersion,newVersion) async { if(oldVersion<2) await d.execute('ALTER TABLE transactions ADD COLUMN created_at TEXT'); },onCreate:(d,v) async {
-      await d.execute('CREATE TABLE transactions(id INTEGER PRIMARY KEY AUTOINCREMENT,type TEXT NOT NULL,date TEXT NOT NULL,category TEXT NOT NULL,description TEXT NOT NULL,status TEXT NOT NULL,amount REAL NOT NULL,method TEXT,notes TEXT,created_at TEXT)');
-      await d.execute('CREATE TABLE goals(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,deadline TEXT,target REAL NOT NULL,saved REAL NOT NULL DEFAULT 0)');
-      await d.execute('CREATE TABLE categories(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,type TEXT NOT NULL,UNIQUE(name,type))');
-      for(final c in defaults){await d.insert('categories',{'name':c.$1,'type':c.$2},conflictAlgorithm:ConflictAlgorithm.ignore);}
-    });
+  static cipher.Database? _db;
+  static Future<cipher.Database> get db async {
+    if (_db != null) return _db!;
+    _db = await EncryptedDatabase.open();
     return _db!;
   }
   static const defaults=[('Benefício','Entrada'),('Salário','Entrada'),('Trabalho / serviço','Entrada'),('Publicidade / divulgação','Entrada'),('Parceria','Entrada'),('Venda','Entrada'),('Reembolso','Entrada'),('Outras entradas','Entrada'),('Moradia','Saída'),('Alimentação','Saída'),('Família','Saída'),('Transporte','Saída'),('Saúde','Saída'),('Academia','Saída'),('Assinaturas','Saída'),('Lazer','Saída'),('Compras pessoais','Saída'),('Educação','Saída'),('Outras despesas','Saída')];
