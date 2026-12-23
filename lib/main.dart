@@ -1408,13 +1408,14 @@ class _TxDialogState extends State<TxDialog> {
       TextFormField(controller: notes, maxLines: 2, onChanged: (_) => scheduleAutosave(), decoration: field('Observações (opcional)', Icons.notes_rounded)),
     ])))),
     actions: [
-      OutlinedButton(onPressed: () async {
-        if (!form.currentState!.validate() || category.isEmpty) {
-          if (category.isEmpty) msg(context, 'Selecione uma categoria.');
-          return;
-        }
-        if (await _flushAutosave() && mounted) Navigator.pop(context);
-      }, style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)), child: const Text('Cancelar')),
+      OutlinedButton(
+        onPressed: () => Navigator.pop(context),
+        style: OutlinedButton.styleFrom(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+        ),
+        child: const Text('Cancelar'),
+      ),
       FilledButton.icon(onPressed: () async {
         if (!form.currentState!.validate() || category.isEmpty) return;
         if (!await _flushAutosave() || !mounted) return;
@@ -1529,10 +1530,7 @@ class _GoalDialogState extends State<GoalDialog> {
     ),
     actions: [
       OutlinedButton(
-        onPressed: () async {
-          if (!form.currentState!.validate()) return;
-          if (await _flushAutosave() && mounted) Navigator.pop(context);
-        },
+        onPressed: () => Navigator.pop(context),
         child: const Text('Cancelar'),
       ),
       FilledButton.icon(
