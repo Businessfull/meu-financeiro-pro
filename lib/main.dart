@@ -276,7 +276,7 @@ class Store {
       final target = row['target'];
       final saved = row['saved'];
       if (target is! num || !target.isFinite || target <= 0 ||
-          saved is! num || !saved.isFinite || saved < 0) {
+          saved is! num || !saved.isFinite || saved < 0 || saved > target) {
         throw Exception('Valores inválidos em uma meta do backup.');
       }
       goals.add(row);
@@ -313,21 +313,32 @@ class Store {
     }
 
     final d = await db;
-    await d.transaction((txn) async {
-      for (final table in tables) {
-        await txn.delete(table);
-      }
-      for (final row in transactions) {
-        await txn.insert('transactions', row);
-      }
-      for (final row in goals) {
-        await txn.insert('goals', row);
-      }
-      for (final row in categories) {
-        await txn.insert('categories', row);
-      }
-    });
-    await setOpeningBalance(initialBalance.toDouble());
+    final preferences = await SharedPreferences.getInstance();
+    final previousInitialBalance = preferences.getDouble(openingBalanceKey) ?? 0;
+
+    // Atualiza a preferência antes da transação e restaura o valor anterior
+    // se qualquer operação SQLite falhar. Assim, o saldo e as tabelas não
+    // ficam divergentes quando a restauração é interrompida.
+    await preferences.setDouble(openingBalanceKey, initialBalance.toDouble());
+    try {
+      await d.transaction((txn) async {
+        for (final table in tables) {
+          await txn.delete(table);
+        }
+        for (final row in transactions) {
+          await txn.insert('transactions', row);
+        }
+        for (final row in goals) {
+          await txn.insert('goals', row);
+        }
+        for (final row in categories) {
+          await txn.insert('categories', row);
+        }
+      });
+    } catch (_) {
+      await preferences.setDouble(openingBalanceKey, previousInitialBalance);
+      rethrow;
+    }
   }
 }
 class App extends StatefulWidget {const App({super.key});@override State<App> createState()=>_AppState();}
