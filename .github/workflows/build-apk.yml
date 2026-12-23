@@ -1,4 +1,4 @@
-name: Build Descomplica Android
+name: Build Bolso Zen Android
 on:
   workflow_dispatch:
   push:
@@ -21,12 +21,12 @@ jobs:
           channel: stable
       - name: Criar estrutura Android
         run: flutter create --org br.com.meufinanceiro --project-name meufinanceiro --platforms=android .
-      - name: Aplicar nome e ícone Descomplica
+      - name: Aplicar nome e ícone Bolso Zen
         shell: bash
         run: |
-          sed -i 's/android:label="[^"]*"/android:label="Descomplica"/' android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:label="Bolso Zen"/android:label="Bolso Zen"/' android/app/src/main/AndroidManifest.xml
           mkdir -p android/app/src/main/res/drawable
-          cat > android/app/src/main/res/drawable/descomplica_icon.xml <<'XML'
+          cat > android/app/src/main/res/drawable/bolso-zen_icon.xml <<'XML'
           <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
             <path android:fillColor="#087E83" android:pathData="M0,0h108v108h-108z"/>
             <path android:fillColor="#FFF1D6" android:pathData="M25,43c0,-13 11,-23 27,-23s29,10 29,25v25c0,12 -10,20 -27,20s-29,-8 -29,-20z"/>
@@ -38,8 +38,8 @@ jobs:
             <path android:fillColor="#13A66A" android:pathData="M68,73l7,7 15,-18 7,6 -22,26 -14,-14z"/>
           </vector>
           XML
-          sed -i 's/android:icon="@mipmap\/ic_launcher"/android:icon="@drawable\/descomplica_icon"/' android/app/src/main/AndroidManifest.xml
-      - name: Configurar cache do Gradle
+          sed -i 's/android:icon="@mipmap\/ic_launcher"/android:icon="@drawable\/bolso-zen_icon"/' android/app/src/main/AndroidManifest.xml
+      - name: Exigir API Android mínima compatível com armazenamento seguro\n        run: sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 23/' android/app/build.gradle\n      - name: Configurar cache do Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: false
@@ -70,8 +70,8 @@ jobs:
           from pathlib import Path
           p=Path('android/app/build.gradle')
           s=p.read_text()
-          s=s.replace('android {', "def keystoreProperties = new Properties()\\ndef keystoreFile = rootProject.file('key.properties')\\nif (keystoreFile.exists()) { keystoreProperties.load(new FileInputStream(keystoreFile)) }\\n\\nandroid {", 1)
-          s=s.replace('    buildTypes {', "    signingConfigs { release { if (keystoreFile.exists()) { keyAlias keystoreProperties['keyAlias']; keyPassword keystoreProperties['keyPassword']; storeFile file(keystoreProperties['storeFile']); storePassword keystoreProperties['storePassword'] } } }\\n    buildTypes {", 1)
+          s=s.replace('android {', "def keystoreProperties = new Properties()\ndef keystoreFile = rootProject.file('key.properties')\nif (keystoreFile.exists()) { keystoreProperties.load(new FileInputStream(keystoreFile)) }\n\nandroid {", 1)
+          s=s.replace('    buildTypes {', "    signingConfigs { release { if (keystoreFile.exists()) { keyAlias keystoreProperties['keyAlias']; keyPassword keystoreProperties['keyPassword']; storeFile file(keystoreProperties['storeFile']); storePassword keystoreProperties['storePassword'] } } }\n    buildTypes {", 1)
           s=s.replace('            signingConfig signingConfigs.debug', '            signingConfig keystoreFile.exists() ? signingConfigs.release : signingConfigs.debug')
           p.write_text(s)
           PY
@@ -81,10 +81,10 @@ jobs:
         run: flutter build appbundle --release
       - uses: actions/upload-artifact@v4
         with:
-          name: descomplica-apk-arm64
+          name: bolso-zen-apk-arm64
           path: build/app/outputs/flutter-apk/app-release.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: descomplica-google-play-aab
+          name: bolso-zen-google-play-aab
           path: build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
