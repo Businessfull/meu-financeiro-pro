@@ -570,6 +570,7 @@ class _AppState extends State<App> {
      } else {
        throw Exception('Arquivo de backup não reconhecido.');
      }
+     if (!context.mounted) return;
      final confirm = await showDialog<bool>(
        context: context,
        builder: (dialogContext) => AlertDialog(
@@ -1356,7 +1357,7 @@ class _AppState extends State<App> {
      }
      c.dispose();
    })),
-   const Padding(padding:EdgeInsets.all(12),child:Text('Os dados são armazenados localmente neste aparelho. Exporte backups regularmente. O PIN protege o acesso à interface, mas não criptografa o banco de dados.')),
+   const Padding(padding:EdgeInsets.all(12),child:Text('Os dados financeiros são armazenados localmente em banco criptografado (SQLCipher). Os backups exportados são protegidos por senha e criptografia. O PIN protege o acesso à interface; mantenha sua senha de backup em local seguro.')),
  ]);
  }
   class TxDialog extends StatefulWidget {
@@ -1405,7 +1406,7 @@ class _TxDialogState extends State<TxDialog> {
     } catch (error, stackTrace) {
       debugPrint('Falha ao carregar categorias: $error');
       debugPrintStack(stackTrace: stackTrace);
-      if (mounted && request == categoryRequest) {
+      if (context.mounted && request == categoryRequest) {
         msg(context, 'Não foi possível carregar as categorias.');
       }
     }
