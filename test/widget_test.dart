@@ -36,6 +36,14 @@ void main() {
       expect(parseMoney('0,00'), 0);
     });
 
+    test('exige exatamente seis números para o PIN', () {
+      expect(isValidPin('123456'), isTrue);
+      expect(isValidPin('12345'), isFalse);
+      expect(isValidPin('1234567'), isFalse);
+      expect(isValidPin('12a456'), isFalse);
+      expect(isValidPin(''), isFalse);
+    });
+
     test('valida datas ISO sem aceitar datas inexistentes', () {
       expect(isValidIsoDate('2026-12-22'), isTrue);
       expect(isValidIsoDate('2026-02-30'), isFalse);
