@@ -410,7 +410,7 @@ class _AppState extends State<App> {
        builder: (dialogContext, setDialogState) => AlertDialog(
          title: const Text('Saldo inicial da conta'),
          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-           const Text('Informe quanto você já tem na conta. Depois, o saldo atual será atualizado automaticamente com as entradas recebidas e as despesas pagas.'),
+           const Text('Informe quanto você tinha na conta antes de começar a registrar movimentações. A partir desse valor, o app soma as entradas recebidas e subtrai as despesas pagas cadastradas.'),
            const SizedBox(height: 14),
            TextField(controller: controller, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Valor inicial (R$)', hintText: '0,00', errorText: error)),
          ]),
