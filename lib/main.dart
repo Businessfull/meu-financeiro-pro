@@ -63,7 +63,22 @@ String? parseDateInputToIso(String value) {
   final input = value.trim();
   if (input.isEmpty) return '';
   if (isValidIsoDate(input)) return input;
-  final match = RegExp(r'^(\\d{2})/(\\d{2})/(\\d{4})
+  final match = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(input);
+  if (match == null) return null;
+  final normalized = '\${match.group(3)}-\${match.group(2)}-\${match.group(1)}';
+  return isValidIsoDate(normalized) ? normalized : null;
+}
+String dateInputText(String value) {
+  if (value.isEmpty) return '';
+  final parsed = parseDateInputToIso(value);
+  if (parsed == null || parsed.isEmpty) return value;
+  return DateFormat('dd/MM/yyyy').format(DateTime.parse(parsed));
+}
+String formatDateForDisplay(String value) {
+  final parsed = parseDateInputToIso(value);
+  if (parsed == null || parsed.isEmpty) return value;
+  return DateFormat('dd/MM/yyyy').format(DateTime.parse(parsed));
+}
 bool isValidPin(String value) => RegExp(r'^\d{6}$').hasMatch(value);
 String moneyInputText(num value) => NumberFormat('#,##0.00', 'pt_BR').format(value);
 
