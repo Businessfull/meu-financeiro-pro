@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:crypto/crypto.dart';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:meu_financeiro/main.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
@@ -304,8 +305,8 @@ void main() {
 
   group('tela de desbloqueio por PIN', () {
     testWidgets('campo aceita digitação e botão valida PIN incompleto', (tester) async {
-      SharedPreferences.setMockInitialValues({
-        'pin_hash': sha256.convert(utf8.encode('123456')).toString(),
+      FlutterSecureStorage.setMockInitialValues({
+        'pin_hash_v2': sha256.convert(utf8.encode('123456')).toString(),
       });
       await tester.pumpWidget(MaterialApp(
         home: PinGate(onUnlock: () {}),
