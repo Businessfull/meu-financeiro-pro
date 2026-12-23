@@ -63,22 +63,7 @@ String? parseDateInputToIso(String value) {
   final input = value.trim();
   if (input.isEmpty) return '';
   if (isValidIsoDate(input)) return input;
-  final match = RegExp(r'^([0-9]{2})/([0-9]{2})/([0-9]{4})$').firstMatch(input);
-  if (match == null) return null;
-  final normalized = match.group(3)! + '-' + match.group(2)! + '-' + match.group(1)!;
-  return isValidIsoDate(normalized) ? normalized : null;
-}
-String dateInputText(String value) {
-  if (value.isEmpty) return '';
-  final parsed = parseDateInputToIso(value);
-  if (parsed == null || parsed.isEmpty) return value;
-  return DateFormat('dd/MM/yyyy').format(DateTime.parse(parsed));
-}
-String formatDateForDisplay(String value) {
-  final parsed = parseDateInputToIso(value);
-  if (parsed == null || parsed.isEmpty) return value;
-  return DateFormat('dd/MM/yyyy').format(DateTime.parse(parsed));
-}
+  final match = RegExp(r'^([0-9]{2})/([0-9]{2})/([0-9]{4})
 bool isValidPin(String value) => RegExp(r'^\d{6}$').hasMatch(value);
 String moneyInputText(num value) => NumberFormat('#,##0.00', 'pt_BR').format(value);
 
@@ -507,7 +492,7 @@ class _AppState extends State<App> {
             )
           : null,
       bottomNavigationBar: NavigationBar(
-        height: 76,
+        height: 78,
         elevation: 8,
         backgroundColor: const Color(0xFFF0F1F6),
         indicatorColor: const Color(0xFFDCE4FF),
@@ -1205,7 +1190,7 @@ class _TxDialogState extends State<TxDialog> {
     final o = widget.old;
     type = o?.type ?? 'Saída';
     status = o?.status ?? 'Pago';
-    date = formatDateForDisplay(o?.date ?? day(nowBrazil()));
+    date = o?.date ?? day(nowBrazil());
     category = o?.category ?? '';
     amount = TextEditingController(text: o == null ? '' : moneyInputText(o.amount));
     draftId = o?.id;
@@ -1272,7 +1257,7 @@ class _TxDialogState extends State<TxDialog> {
       final draft = Tx(
         id: draftId,
         type: type,
-        date: parseDateInputToIso(date.trim()) ?? '',
+        date: date.trim(),
         category: category,
         description: description.text.trim(),
         amount: value,
@@ -1401,8 +1386,8 @@ class _TxDialogState extends State<TxDialog> {
       DropdownButtonFormField<String>(value: status, decoration: field('Situação', Icons.flag_outlined),
         items: (type == 'Entrada' ? ['Recebido', 'Pendente'] : ['Pago', 'Pendente']).map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) { status = v!; scheduleAutosave(); }),
       const SizedBox(height: 12),
-      TextFormField(initialValue: date, decoration: field('Data da movimentação', Icons.calendar_today_outlined, hint: 'DD/MM/AAAA'),
-        onChanged: (v) { date = v; scheduleAutosave(); }, validator: (v) => parseDateInputToIso((v ?? '').trim()) != null ? null : 'Use uma data válida: DD/MM/AAAA'),
+      TextFormField(initialValue: date, decoration: field('Data da movimentação', Icons.calendar_today_outlined, hint: 'AAAA-MM-DD'),
+        onChanged: (v) { date = v; scheduleAutosave(); }, validator: (v) => isValidIsoDate((v ?? '').trim()) ? null : 'Use uma data válida: AAAA-MM-DD'),
       const SizedBox(height: 12),
       TextFormField(controller: notes, maxLines: 2, onChanged: (_) => scheduleAutosave(), decoration: field('Observações (opcional)', Icons.notes_rounded)),
     ])))),
@@ -1698,14 +1683,8 @@ void msg(BuildContext c,String s)=>ScaffoldMessenger.of(c).showSnackBar(SnackBar
 class FileX{final String path;FileX(this.path);Future<void> write(String text)async{final f=File(path);await f.create(recursive:true);await f.writeAsString(text);}}
 ).firstMatch(input);
   if (match == null) return null;
-  final normalized = '\${match.group(3)}-\${match.group(2)}-\${match.group(1)}';
+  final normalized = match.group(3)! + '-' + match.group(2)! + '-' + match.group(1)!;
   return isValidIsoDate(normalized) ? normalized : null;
-}
-String dateInputText(String value) {
-  if (value.isEmpty) return '';
-  final parsed = parseDateInputToIso(value);
-  if (parsed == null || parsed.isEmpty) return value;
-  return DateFormat('dd/MM/yyyy').format(DateTime.parse(parsed));
 }
 String formatDateForDisplay(String value) {
   final parsed = parseDateInputToIso(value);
