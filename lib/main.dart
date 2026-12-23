@@ -412,7 +412,7 @@ class _AppState extends State<App> {
          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
            const Text('Informe quanto você tinha na conta antes de começar a registrar movimentações. A partir desse valor, o app soma as entradas recebidas e subtrai as despesas pagas cadastradas.'),
            const SizedBox(height: 14),
-           TextField(controller: controller, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Valor inicial (R$)', hintText: '0,00', errorText: error)),
+           TextField(controller: controller, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Valor inicial (R\$)', hintText: '0,00', errorText: error)),
          ]),
          actions: [
            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
