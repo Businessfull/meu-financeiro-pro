@@ -1196,8 +1196,8 @@ class _AppState extends State<App> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFE8EDF5))),
-          child: const Column(children: [
-            Icon(Icons.flag_outlined, size: 42, color: blue),
+          child: Column(children: [
+            const Icon(Icons.flag_outlined, size: 42, color: blue),
             SizedBox(height: 12),
             Text('Sua próxima conquista começa aqui', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: navy)),
             SizedBox(height: 6),
@@ -1268,8 +1268,8 @@ class _AppState extends State<App> {
       const Text('Gastos por categoria', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: navy)),
       const SizedBox(height: 10),
       if (categories.isEmpty)
-        Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE8EDF5))), child: const Column(children: [
-          Icon(Icons.pie_chart_outline_rounded, size: 38, color: blue),
+        Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE8EDF5))), child: Column(children: [
+          const Icon(Icons.pie_chart_outline_rounded, size: 38, color: blue),
           SizedBox(height: 10),
           Text('Ainda não há despesas pagas para analisar.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
           SizedBox(height: 14),
