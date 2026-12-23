@@ -1,0 +1,170 @@
+import 'dart:io';
+import 'dart:math';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:path/path.dart' as p;
+import 'package:sqflite/sqflite.dart' as legacy;
+import 'package:sqflite_sqlcipher/sqflite.dart' as cipher;
+
+/// Opens SQLCipher and performs a one-time, verified migration of the old
+/// plaintext database. The plaintext file is retained until the encrypted
+/// copy has been reopened and its row counts verified.
+class EncryptedDatabase {
+  static const _keyName = 'bolso_zen_sqlcipher_key_v1';
+  static const _storage = FlutterSecureStorage();
+
+  static Future<cipher.Database> open() async {
+    final directory = await getDatabasesPath();
+    final path = p.join(directory, 'meu_financeiro.db');
+    final plainBackup = '$path.plaintext-migration-backup';
+    final stagingPath = '$path.encrypted-staging';
+
+    var key = await _storage.read(key: _keyName);
+    if (key == null) {
+      key = List<int>.generate(32, (_) => Random.secure().nextInt(256))
+          .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+          .join();
+      await _storage.write(key: _keyName, value: key);
+    }
+
+    final mainFile = File(path);
+    final backupFile = File(plainBackup);
+    final stagingFile = File(stagingPath);
+
+    // Recover an interrupted swap before opening the encrypted database.
+    if (!await mainFile.exists() && await backupFile.exists() &&
+        !await stagingFile.exists()) {
+      await backupFile.rename(path);
+    }
+    if (!await mainFile.exists() && await stagingFile.exists()) {
+      await stagingFile.rename(path);
+    }
+
+    if (await mainFile.exists() && await _looksLikePlaintext(mainFile)) {
+      if (await stagingFile.exists()) await stagingFile.delete();
+      await _migratePlaintext(
+        path: path,
+        stagingPath: stagingPath,
+        key: key,
+      );
+    } else if (!await mainFile.exists()) {
+      await _createEncrypted(path, key);
+    }
+
+    final database = await cipher.openDatabase(path, password: key);
+    await database.rawQuery('PRAGMA cipher_version');
+    if (await backupFile.exists()) {
+      await backupFile.delete();
+    }
+    return database;
+  }
+
+  static Future<bool> _looksLikePlaintext(File file) async {
+    final bytes = await file.openRead(0, 16).fold<List<int>>(
+      <int>[],
+      (all, part) => all..addAll(part),
+    );
+    const header = [83, 81, 76, 105, 116, 101, 32, 102, 111, 114, 109, 97, 116, 32, 51, 0];
+    return bytes.length == 16 &&
+        List<int>.generate(16, (i) => bytes[i]).toString() == header.toString();
+  }
+
+  static Future<void> _createEncrypted(String path, String key) async {
+    final db = await cipher.openDatabase(
+      path,
+      password: key,
+      version: 2,
+      onCreate: (database, version) => _createSchema(database),
+    );
+    await db.close();
+  }
+
+  static Future<void> _migratePlaintext({
+    required String path,
+    required String stagingPath,
+    required String key,
+  }) async {
+    final old = await legacy.openDatabase(path, readOnly: true);
+    final staging = await cipher.openDatabase(
+      stagingPath,
+      password: key,
+      version: 2,
+      onCreate: (database, version) => _createSchema(database),
+    );
+    final counts = <String, int>{};
+    try {
+      await staging.transaction((transaction) async {
+        for (final table in ['transactions', 'goals', 'categories']) {
+          final rows = await old.query(table);
+          counts[table] = rows.length;
+          for (final row in rows) {
+            await transaction.insert(table, row);
+          }
+        }
+      });
+    } finally {
+      await old.close();
+      await staging.close();
+    }
+
+    final verify = await cipher.openDatabase(stagingPath, password: key);
+    try {
+      for (final entry in counts.entries) {
+        final result = await verify.rawQuery('SELECT COUNT(*) AS total FROM ${entry.key}');
+        final actual = (result.single['total'] as int?) ?? -1;
+        if (actual != entry.value) {
+          throw StateError('Falha na migração: contagem divergente em ${entry.key}.');
+        }
+      }
+      await verify.rawQuery('PRAGMA cipher_integrity_check');
+    } finally {
+      await verify.close();
+    }
+
+    final source = File(path);
+    final backup = File('$path.plaintext-migration-backup');
+    if (await backup.exists()) await backup.delete();
+    await source.rename(backup.path);
+    try {
+      await File(stagingPath).rename(path);
+      final finalCheck = await cipher.openDatabase(path, password: key);
+      await finalCheck.rawQuery('SELECT COUNT(*) FROM transactions');
+      await finalCheck.close();
+      // Backup is deleted only after the caller successfully opens the DB.
+    } catch (_) {
+      final failed = File(path);
+      if (await failed.exists()) await failed.delete();
+      if (await backup.exists()) await backup.rename(path);
+      rethrow;
+    }
+  }
+
+  static Future<void> _createSchema(dynamic database) async {
+    await database.execute(
+      'CREATE TABLE transactions(id INTEGER PRIMARY KEY AUTOINCREMENT,type TEXT NOT NULL,date TEXT NOT NULL,category TEXT NOT NULL,description TEXT NOT NULL,status TEXT NOT NULL,amount REAL NOT NULL,method TEXT,notes TEXT,created_at TEXT)',
+    );
+    await database.execute(
+      'CREATE TABLE goals(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,deadline TEXT,target REAL NOT NULL,saved REAL NOT NULL DEFAULT 0)',
+    );
+    await database.execute(
+      'CREATE TABLE categories(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,type TEXT NOT NULL,UNIQUE(name,type))',
+    );
+    const defaults = [
+      ('Benefício', 'Entrada'), ('Salário', 'Entrada'),
+      ('Trabalho / serviço', 'Entrada'), ('Publicidade / divulgação', 'Entrada'),
+      ('Parceria', 'Entrada'), ('Venda', 'Entrada'), ('Reembolso', 'Entrada'),
+      ('Outras entradas', 'Entrada'), ('Moradia', 'Saída'),
+      ('Alimentação', 'Saída'), ('Família', 'Saída'), ('Transporte', 'Saída'),
+      ('Saúde', 'Saída'), ('Academia', 'Saída'), ('Assinaturas', 'Saída'),
+      ('Lazer', 'Saída'), ('Compras pessoais', 'Saída'),
+      ('Educação', 'Saída'), ('Outras despesas', 'Saída'),
+    ];
+    for (final category in defaults) {
+      await database.insert(
+        'categories',
+        {'name': category.$1, 'type': category.$2},
+        conflictAlgorithm: legacy.ConflictAlgorithm.ignore,
+      );
+    }
+  }
+}
