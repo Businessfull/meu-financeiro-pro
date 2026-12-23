@@ -1,4 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:crypto/crypto.dart';
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:meu_financeiro/main.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
@@ -234,3 +237,39 @@ void main() {
     });
   });
 }
+
+
+  group('tela de desbloqueio por PIN', () {
+    testWidgets('campo aceita digitação e botão valida PIN incompleto', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'pin_hash': sha256.convert(utf8.encode('123456')).toString(),
+      });
+      await tester.pumpWidget(MaterialApp(
+        home: PinGate(onUnlock: () {}),
+      ));
+
+      final field = find.byType(TextField);
+      await tester.enterText(field, '12345');
+      expect(find.text('12345'), findsNothing);
+      await tester.tap(find.text('Desbloquear'));
+      await tester.pump();
+
+      expect(find.text('Digite os 6 números do PIN'), findsOneWidget);
+    });
+
+    testWidgets('PIN correto aciona o desbloqueio', (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'pin_hash': sha256.convert(utf8.encode('123456')).toString(),
+      });
+      var unlocked = false;
+      await tester.pumpWidget(MaterialApp(
+        home: PinGate(onUnlock: () => unlocked = true),
+      ));
+
+      await tester.enterText(find.byType(TextField), '123456');
+      await tester.tap(find.text('Desbloquear'));
+      await tester.pumpAndSettle();
+
+      expect(unlocked, isTrue);
+    });
+  });
