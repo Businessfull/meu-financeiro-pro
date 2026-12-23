@@ -48,6 +48,14 @@ void main() {
       expect(isValidPin(''), isFalse);
     });
 
+    test('aceita prazo brasileiro e converte para ISO sem aceitar data impossível', () {
+      expect(parseDateInputToIso('13/04/2027'), '2027-04-13');
+      expect(parseDateInputToIso('2027-04-13'), '2027-04-13');
+      expect(dateInputText('2027-04-13'), '13/04/2027');
+      expect(parseDateInputToIso('31/02/2027'), isNull);
+      expect(parseDateInputToIso(''), '');
+    });
+
     test('valida datas ISO sem aceitar datas inexistentes', () {
       expect(isValidIsoDate('2026-12-22'), isTrue);
       expect(isValidIsoDate('2026-02-30'), isFalse);
