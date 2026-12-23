@@ -13,6 +13,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
@@ -60,7 +61,9 @@ Future<void> main() async {
   );
 }
 
-const navy = Color(0xFF14243A), blue = Color(0xFF3569E8), green = Color(0xFF138A5B), red = Color(0xFFD84B55);
+const navy = Color(0xFF14243A), blue = Color(0xFF087E83), green = Color(0xFF13A66A), red = Color(0xFFD84B55);
+const secureStorage = FlutterSecureStorage();
+const pinHashKey = 'pin_hash_v2';
 double pageHorizontalPadding(double width) => width < 360 ? 14 : width < 600 ? 18 : 24;
 double dialogContentWidth(double width) => min(width - 48, 520);
 final brl = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
@@ -360,7 +363,7 @@ class _AppState extends State<App> {
  int tab=0; DateTime selected=nowBrazil(); List<Tx> txs=[];List<Goal> goals=[];double openingBalance=0;bool loading=true,locked=false;String query='';String? loadError;
  double get currentBalance => calculateCurrentBalance(openingBalance, txs);
  @override void initState(){super.initState();_load();_checkPin();}
- Future<void> _checkPin() async {final prefs=await SharedPreferences.getInstance();if(prefs.getString('pin_hash')!=null&&mounted)setState(()=>locked=true);}
+ Future<void> _checkPin() async { final secureHash = await secureStorage.read(key: pinHashKey); final prefs = await SharedPreferences.getInstance(); final legacyHash = prefs.getString('pin_hash'); if (secureHash == null && legacyHash != null) { await secureStorage.write(key: pinHashKey, value: legacyHash); await prefs.remove('pin_hash'); } if ((secureHash ?? legacyHash) != null && mounted) setState(() => locked = true); }
  Future<void> _load() async {
    if (mounted) setState(() { loading = true; loadError = null; });
    try {
@@ -469,7 +472,7 @@ class _AppState extends State<App> {
      if (!mounted) return;
      await Share.shareXFiles(
        [XFile(file.path)],
-       text: 'Backup do Descomplica',
+       text: 'Backup do Bolso Zen',
      );
    } catch (error, stackTrace) {
      debugPrint('Falha ao criar backup: $error\\n$stackTrace');
@@ -532,7 +535,7 @@ class _AppState extends State<App> {
     return Scaffold(
       appBar: AppBar(
         title: const Text(
-          'Descomplica',
+          'Bolso Zen',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
         actions: [
@@ -1639,9 +1642,9 @@ class _PinGateState extends State<PinGate>{
                       setState(() => error = 'Digite os 6 números do PIN');
                       return;
                     }
-                    final prefs = await SharedPreferences.getInstance();
+                    final storedHash = await secureStorage.read(key: pinHashKey);
                     final hash = sha256.convert(utf8.encode(c.text)).toString();
-                    if (hash == prefs.getString('pin_hash')) {
+                    if (storedHash != null && hash == storedHash) {
                       widget.onUnlock();
                     } else {
                       setState(() => error = 'PIN incorreto');
