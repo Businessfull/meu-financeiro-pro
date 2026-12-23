@@ -492,27 +492,36 @@ class _AppState extends State<App> {
             )
           : null,
       bottomNavigationBar: NavigationBar(
-        labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
+        height: 76,
+        elevation: 8,
+        backgroundColor: const Color(0xFFF0F1F6),
+        indicatorColor: const Color(0xFFDCE4FF),
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         selectedIndex: tab,
         onDestinationSelected: (value) => setState(() => tab = value),
         destinations: const [
           NavigationDestination(
+            selectedIcon: Icon(Icons.dashboard_rounded),
             icon: Icon(Icons.dashboard_outlined),
             label: 'Início',
           ),
           NavigationDestination(
-            icon: Icon(Icons.receipt_long),
+            selectedIcon: Icon(Icons.receipt_long_rounded),
+            icon: Icon(Icons.receipt_long_outlined),
             label: 'Lançamentos',
           ),
           NavigationDestination(
+            selectedIcon: Icon(Icons.flag_rounded),
             icon: Icon(Icons.flag_outlined),
             label: 'Metas',
           ),
           NavigationDestination(
-            icon: Icon(Icons.auto_graph),
+            selectedIcon: Icon(Icons.auto_graph_rounded),
+            icon: Icon(Icons.auto_graph_outlined),
             label: 'Análises',
           ),
           NavigationDestination(
+            selectedIcon: Icon(Icons.settings_rounded),
             icon: Icon(Icons.settings_outlined),
             label: 'Ajustes',
           ),
