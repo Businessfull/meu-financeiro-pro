@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+import base64
 
 required = [
     "ANDROID_KEYSTORE_BASE64",
@@ -16,7 +17,12 @@ if not all(present):
     raise SystemExit("Incomplete Android signing secrets. Configure all four secrets.")
 
 keystore = Path("android/app/upload-keystore.jks")
-keystore.write_bytes(__import__("base64").b64decode(values["ANDROID_KEYSTORE_BASE64"], validate=True))
+encoded_keystore = "".join(values["ANDROID_KEYSTORE_BASE64"].split())
+try:
+    keystore.write_bytes(base64.b64decode(encoded_keystore, validate=True))
+except Exception as exc:
+    raise SystemExit("ANDROID_KEYSTORE_BASE64 is not valid Base64. Re-copy the complete keystore contents.") from exc
+
 gradle_kts = Path("android/app/build.gradle.kts")
 gradle_groovy = Path("android/app/build.gradle")
 target = gradle_kts if gradle_kts.exists() else gradle_groovy
