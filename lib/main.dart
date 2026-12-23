@@ -59,7 +59,29 @@ String formatBrazilTimestamp(String value) => DateFormat('dd/MM/yyyy HH:mm').for
 String day(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 String monthKey(DateTime d) => DateFormat('yyyy-MM').format(d);
 bool isValidIsoDate(String value) { final parsed = DateTime.tryParse(value); return parsed != null && day(parsed) == value; }
+String? parseDateInputToIso(String value) {
+  final input = value.trim();
+  if (input.isEmpty) return '';
+  final match = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(input);
+  if (match != null) {
+    final iso = '${match.group(3)}-${match.group(2)}-${match.group(1)}';
+    final parsed = DateTime.tryParse(iso);
+    return parsed != null && day(parsed) == iso ? iso : null;
+  }
+  return isValidIsoDate(input) ? input : null;
+}
+String dateInputText(String value) {
+  final iso = parseDateInputToIso(value);
+  if (iso == null || iso.isEmpty) return value;
+  final parts = iso.split('-');
+  return '${parts[2]}/${parts[1]}/${parts[0]}';
+}
 bool isValidPin(String value) => RegExp(r'^\d{6}$').hasMatch(value);
+double calculateCurrentBalance(double openingBalance, Iterable<Tx> transactions) {
+  final received = transactions.where((tx) => tx.type == 'Entrada' && tx.status == 'Recebido').fold<double>(0, (total, tx) => total + tx.amount);
+  final paid = transactions.where((tx) => tx.type == 'Saída' && tx.status == 'Pago').fold<double>(0, (total, tx) => total + tx.amount);
+  return openingBalance + received - paid;
+}
 String moneyInputText(num value) => NumberFormat('#,##0.00', 'pt_BR').format(value);
 
 double? parseMoney(String value) {
@@ -116,6 +138,12 @@ class Store {
     return _db!;
   }
   static const defaults=[('Benefício','Entrada'),('Salário','Entrada'),('Trabalho / serviço','Entrada'),('Publicidade / divulgação','Entrada'),('Parceria','Entrada'),('Venda','Entrada'),('Reembolso','Entrada'),('Outras entradas','Entrada'),('Moradia','Saída'),('Alimentação','Saída'),('Família','Saída'),('Transporte','Saída'),('Saúde','Saída'),('Academia','Saída'),('Assinaturas','Saída'),('Lazer','Saída'),('Compras pessoais','Saída'),('Educação','Saída'),('Outras despesas','Saída')];
+  static const openingBalanceKey = 'opening_balance';
+  static Future<double> openingBalance() async => (await SharedPreferences.getInstance()).getDouble(openingBalanceKey) ?? 0;
+  static Future<void> setOpeningBalance(double value) async {
+    if (!value.isFinite || value < 0) throw ArgumentError.value(value, 'value', 'O saldo inicial deve ser válido e não negativo.');
+    await (await SharedPreferences.getInstance()).setDouble(openingBalanceKey, value);
+  }
   static Future<List<Tx>> txs() async => (await (await db).query('transactions',orderBy:'date DESC,id DESC')).map(Tx.fromMap).toList();
   static Future<List<Goal>> goals() async => (await (await db).query('goals',orderBy:'id DESC')).map(Goal.fromMap).toList();
   static Future<void> saveTx(Tx t) async {final d=await db;if(t.id==null){t.createdAt=nowBrazil().toIso8601String();t.id=await d.insert('transactions',t.toMap());}else{await d.update('transactions',t.toMap(),where:'id=?',whereArgs:[t.id]);}}
@@ -144,10 +172,15 @@ class Store {
     return true;
   }
   static Future<List<String>> categories(String t) async => (await (await db).query('categories',columns:['name'],where:'type=?',whereArgs:[t],orderBy:'name')).map((e)=>e['name'] as String).toList();
-  static Future<Map<String,dynamic>> backup() async {final d=await db;return {'format':'meu-financeiro-backup-v1','createdAt':nowBrazil().toIso8601String(),'transactions':await d.query('transactions'),'goals':await d.query('goals'),'categories':await d.query('categories')};}
+  static Future<Map<String,dynamic>> backup() async {final d=await db;return {'format':'meu-financeiro-backup-v1','createdAt':nowBrazil().toIso8601String(),'initialBalance':await openingBalance(),'transactions':await d.query('transactions'),'goals':await d.query('goals'),'categories':await d.query('categories')};}
   static Future<void> restore(Map<String,dynamic> data) async {
     if (data['format'] != 'meu-financeiro-backup-v1') {
       throw Exception('Arquivo de backup não reconhecido.');
+    }
+
+    final initialBalance = data['initialBalance'] ?? 0;
+    if (initialBalance is! num || !initialBalance.isFinite || initialBalance < 0) {
+      throw Exception('Saldo inicial inválido no backup.');
     }
 
     const tables = ['transactions', 'goals', 'categories'];
@@ -297,11 +330,13 @@ class Store {
         await txn.insert('categories', row);
       }
     });
+    await setOpeningBalance(initialBalance.toDouble());
   }
 }
 class App extends StatefulWidget {const App({super.key});@override State<App> createState()=>_AppState();}
 class _AppState extends State<App> {
- int tab=0; DateTime selected=nowBrazil(); List<Tx> txs=[];List<Goal> goals=[];bool loading=true,locked=false;String query='';String? loadError;
+ int tab=0; DateTime selected=nowBrazil(); List<Tx> txs=[];List<Goal> goals=[];double openingBalance=0;bool loading=true,locked=false;String query='';String? loadError;
+ double get currentBalance => calculateCurrentBalance(openingBalance, txs);
  @override void initState(){super.initState();_load();_checkPin();}
  Future<void> _checkPin() async {final prefs=await SharedPreferences.getInstance();if(prefs.getString('pin_hash')!=null&&mounted)setState(()=>locked=true);}
  Future<void> _load() async {
@@ -309,10 +344,12 @@ class _AppState extends State<App> {
    try {
      final loadedTxs = await Store.txs();
      final loadedGoals = await Store.goals();
+     final loadedOpeningBalance = await Store.openingBalance();
      if (!mounted) return;
      setState(() {
        txs = loadedTxs;
        goals = loadedGoals;
+       openingBalance = loadedOpeningBalance;
        loading = false;
        loadError = null;
      });
@@ -362,6 +399,43 @@ class _AppState extends State<App> {
        msg(context, 'Não foi possível salvar a meta. Tente novamente.');
        await refresh();
      }
+   }
+ }
+ Future<void> editOpeningBalance() async {
+   final controller = TextEditingController(text: moneyInputText(openingBalance));
+   String? error;
+   final value = await showDialog<double>(
+     context: context,
+     builder: (dialogContext) => StatefulBuilder(
+       builder: (dialogContext, setDialogState) => AlertDialog(
+         title: const Text('Saldo inicial da conta'),
+         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+           const Text('Informe quanto você já tem na conta. Depois, o saldo atual será atualizado automaticamente com as entradas recebidas e as despesas pagas.'),
+           const SizedBox(height: 14),
+           TextField(controller: controller, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Valor inicial (R$)', hintText: '0,00', errorText: error)),
+         ]),
+         actions: [
+           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
+           FilledButton(onPressed: () {
+             final parsed = parseMoney(controller.text);
+             if (parsed == null || parsed < 0) { setDialogState(() => error = 'Informe um valor válido.'); return; }
+             Navigator.pop(dialogContext, parsed);
+           }, child: const Text('Salvar saldo')),
+         ],
+       ),
+     ),
+   );
+   controller.dispose();
+   if (value == null || !mounted) return;
+   try {
+     await Store.setOpeningBalance(value);
+     if (!mounted) return;
+     setState(() => openingBalance = value);
+     msg(context, 'Saldo inicial atualizado.');
+   } catch (error, stackTrace) {
+     debugPrint('Falha ao atualizar saldo inicial: $error');
+     debugPrintStack(stackTrace: stackTrace);
+     if (mounted) msg(context, 'Não foi possível atualizar o saldo.');
    }
  }
  Future<void> backup() async {
@@ -570,7 +644,24 @@ class _AppState extends State<App> {
               ),
             ],
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 18),
+          Card(
+            elevation: 0,
+            color: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              leading: Container(padding: const EdgeInsets.all(11), decoration: BoxDecoration(color: green.withOpacity(.10), borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.account_balance_wallet_outlined, color: green)),
+              title: const Text('Saldo atual', style: TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: const Text('Saldo inicial + entradas recebidas − despesas pagas'),
+              trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Text(brl.format(currentBalance), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: navy)),
+                const Text('Editar saldo inicial', style: TextStyle(fontSize: 10, color: blue, fontWeight: FontWeight.w700)),
+              ]),
+              onTap: editOpeningBalance,
+            ),
+          ),
+          const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
@@ -1141,6 +1232,7 @@ class _AppState extends State<App> {
  Widget settings()=>ListView(padding:const EdgeInsets.all(16),children:[
    const Text('Ajustes',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800)),
    const SizedBox(height:8),
+   Card(child:ListTile(leading:const Icon(Icons.account_balance_wallet_outlined,color:green),title:const Text('Saldo inicial da conta'),subtitle:Text('Atual: ${brl.format(openingBalance)} · usado para calcular o saldo atual'),trailing:const Icon(Icons.chevron_right),onTap:editOpeningBalance)),
    Card(child:ListTile(leading:const Icon(Icons.category_outlined),title:const Text('Categorias'),subtitle:const Text('Crie categorias para entradas e despesas'),trailing:const Icon(Icons.chevron_right),onTap:manageCategories)),
    Card(child:ListTile(leading:const Icon(Icons.backup),title:const Text('Exportar backup'),subtitle:const Text('Salve uma cópia dos seus dados'),onTap:backup)),
    Card(child:ListTile(leading:const Icon(Icons.restore),title:const Text('Restaurar backup'),subtitle:const Text('Importar dados de um arquivo'),onTap:restore)),
