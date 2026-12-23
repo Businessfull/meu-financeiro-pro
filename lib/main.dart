@@ -9,13 +9,13 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:sqflite_sqlcipher/sqflite.dart' as cipher;
 import 'security/encrypted_database.dart';
+import 'security/backup_crypto.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -146,7 +146,6 @@ class Store {
     _db = await EncryptedDatabase.open();
     return _db!;
   }
-  static const defaults=[('Benefício','Entrada'),('Salário','Entrada'),('Trabalho / serviço','Entrada'),('Publicidade / divulgação','Entrada'),('Parceria','Entrada'),('Venda','Entrada'),('Reembolso','Entrada'),('Outras entradas','Entrada'),('Moradia','Saída'),('Alimentação','Saída'),('Família','Saída'),('Transporte','Saída'),('Saúde','Saída'),('Academia','Saída'),('Assinaturas','Saída'),('Lazer','Saída'),('Compras pessoais','Saída'),('Educação','Saída'),('Outras despesas','Saída')];
   static const openingBalanceKey = 'opening_balance';
   static Future<double> openingBalance() async => (await SharedPreferences.getInstance()).getDouble(openingBalanceKey) ?? 0;
   static Future<void> setOpeningBalance(double value) async {
@@ -458,20 +457,63 @@ class _AppState extends State<App> {
      if (mounted) msg(context, 'Não foi possível atualizar o saldo.');
    }
  }
+ Future<String?> _askBackupPassword({required bool confirm}) async {
+   final password = TextEditingController();
+   final repeated = TextEditingController();
+   String? error;
+   final result = await showDialog<String>(
+     context: context,
+     barrierDismissible: false,
+     builder: (dialogContext) => StatefulBuilder(
+       builder: (dialogContext, setDialogState) => AlertDialog(
+         title: Text(confirm ? 'Proteger backup' : 'Abrir backup protegido'),
+         content: Column(mainAxisSize: MainAxisSize.min, children: [
+           const Text('Use uma senha com pelo menos 12 caracteres. Guarde-a: sem ela não será possível recuperar o backup em outro aparelho.'),
+           const SizedBox(height: 12),
+           TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'Senha do backup')),
+           if (confirm) ...[
+             const SizedBox(height: 10),
+             TextField(controller: repeated, obscureText: true, decoration: const InputDecoration(labelText: 'Repita a senha')),
+           ],
+           if (error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(error!, style: const TextStyle(color: red))),
+         ]),
+         actions: [
+           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
+           FilledButton(onPressed: () {
+             if (password.text.length < 12) {
+               setDialogState(() => error = 'A senha precisa ter pelo menos 12 caracteres.');
+               return;
+             }
+             if (confirm && password.text != repeated.text) {
+               setDialogState(() => error = 'As senhas não coincidem.');
+               return;
+             }
+             Navigator.pop(dialogContext, password.text);
+           }, child: Text(confirm ? 'Criptografar' : 'Descriptografar')),
+         ],
+       ),
+     ),
+   );
+   password.dispose();
+   repeated.dispose();
+   return result;
+ }
+
  Future<void> backup() async {
    try {
+     final password = await _askBackupPassword(confirm: true);
+     if (password == null || !mounted) return;
      final data = await Store.backup();
+     final encrypted = await BackupCrypto.encrypt(data, password);
      final dir = await getApplicationDocumentsDirectory();
-     final file = FileX('${dir.path}/meu-financeiro-backup-${day(nowBrazil())}.json');
-     await file.write(jsonEncode(data));
+     final file = FileX('${dir.path}/bolso-zen-backup-${day(nowBrazil())}.bzen');
+     await file.write(jsonEncode(encrypted));
      if (!mounted) return;
-     await Share.shareXFiles(
-       [XFile(file.path)],
-       text: 'Backup do Bolso Zen',
-     );
+     await Share.shareXFiles([XFile(file.path)], text: 'Backup criptografado do Bolso Zen');
+     if (mounted) msg(context, 'Backup criptografado criado. Guarde a senha em local seguro.');
    } catch (error, stackTrace) {
-     debugPrint('Falha ao criar backup: $error\\n$stackTrace');
-     if (mounted) msg(context, 'Não foi possível criar o backup. Tente novamente.');
+     debugPrint('Falha ao criar backup criptografado: $error\\n$stackTrace');
+     if (mounted) msg(context, 'Não foi possível criar o backup criptografado.');
    }
  }
 
@@ -479,47 +521,54 @@ class _AppState extends State<App> {
    try {
      final pick = await FilePicker.platform.pickFiles(
        type: FileType.custom,
-       allowedExtensions: ['json'],
+       allowedExtensions: ['bzen', 'json'],
        withData: true,
      );
      if (pick == null || !mounted) return;
      final bytes = pick.files.single.bytes;
-     if (bytes == null) {
-       throw Exception('Não foi possível ler o arquivo selecionado.');
-     }
+     if (bytes == null) throw Exception('Não foi possível ler o arquivo selecionado.');
      final decoded = jsonDecode(utf8.decode(bytes));
-     if (decoded is! Map<String, dynamic>) {
-       throw Exception('Formato inválido.');
+     if (decoded is! Map<String, dynamic>) throw Exception('Formato inválido.');
+     Map<String, dynamic> data;
+     if (decoded['format'] == BackupCrypto.format) {
+       final password = await _askBackupPassword(confirm: false);
+       if (password == null || !mounted) return;
+       data = await BackupCrypto.decrypt(decoded, password);
+     } else if (decoded['format'] == 'meu-financeiro-backup-v1') {
+       final acceptLegacy = await showDialog<bool>(
+         context: context,
+         builder: (dialogContext) => AlertDialog(
+           title: const Text('Backup antigo sem criptografia'),
+           content: const Text('Este arquivo contém dados financeiros em texto legível. Ele será importado, mas novos backups serão sempre criptografados. Deseja continuar?'),
+           actions: [
+             TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
+             FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Importar')),
+           ],
+         ),
+       );
+       if (acceptLegacy != true || !mounted) return;
+       data = decoded;
+     } else {
+       throw Exception('Arquivo de backup não reconhecido.');
      }
      final confirm = await showDialog<bool>(
        context: context,
        builder: (dialogContext) => AlertDialog(
          title: const Text('Restaurar backup?'),
-         content: const Text(
-           'Os dados atuais serão substituídos pelos dados do arquivo. '
-           'Faça um backup antes de continuar.',
-         ),
+         content: const Text('Os dados atuais serão substituídos pelos dados do arquivo. Faça um backup antes de continuar.'),
          actions: [
-           TextButton(
-             onPressed: () => Navigator.pop(dialogContext, false),
-             child: const Text('Cancelar'),
-           ),
-           FilledButton(
-             onPressed: () => Navigator.pop(dialogContext, true),
-             child: const Text('Restaurar'),
-           ),
+           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
+           FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Restaurar')),
          ],
        ),
      );
      if (confirm != true || !mounted) return;
-     await Store.restore(decoded);
+     await Store.restore(data);
      await refresh();
      if (mounted) msg(context, 'Backup restaurado com sucesso.');
    } catch (error, stackTrace) {
      debugPrint('Falha ao restaurar backup: $error\\n$stackTrace');
-     if (mounted) {
-       msg(context, 'Não foi possível restaurar o backup: $error');
-     }
+     if (mounted) msg(context, 'Não foi possível restaurar o backup. Confira a senha e a integridade do arquivo.');
    }
  }
  @override
