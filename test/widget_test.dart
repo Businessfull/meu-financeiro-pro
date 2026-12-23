@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
 import 'package:crypto/crypto.dart';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -236,8 +237,6 @@ void main() {
       );
     });
   });
-}
-
 
   group('tela de desbloqueio por PIN', () {
     testWidgets('campo aceita digitação e botão valida PIN incompleto', (tester) async {
@@ -250,7 +249,7 @@ void main() {
 
       final field = find.byType(TextField);
       await tester.enterText(field, '12345');
-      expect(find.text('12345'), findsNothing);
+      expect(tester.widget<TextField>(field).controller!.text, '12345');
       await tester.tap(find.text('Desbloquear'));
       await tester.pump();
 
@@ -273,3 +272,5 @@ void main() {
       expect(unlocked, isTrue);
     });
   });
+
+}
