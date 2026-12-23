@@ -1396,22 +1396,21 @@ class _TxDialogState extends State<TxDialog> {
         }),
       const SizedBox(height: 12),
       TextFormField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        onChanged: (_) => scheduleAutosave(),
         onEditingComplete: normalizeAmount,
         decoration: field('Valor', Icons.payments_outlined, hint: '0,00'),
         validator: (v) => parseMoney(v ?? '') == null || parseMoney(v ?? '')! <= 0 ? 'Informe um valor maior que zero' : null),
       const SizedBox(height: 12),
-      TextFormField(controller: description, textCapitalization: TextCapitalization.sentences, onChanged: (_) => scheduleAutosave(), decoration: field('Descrição', Icons.edit_outlined, hint: 'Ex.: Compra no mercado'), validator: (v) => (v ?? '').trim().isEmpty ? 'Informe uma descrição' : null),
+      TextFormField(controller: description, textCapitalization: TextCapitalization.sentences, decoration: field('Descrição', Icons.edit_outlined, hint: 'Ex.: Compra no mercado'), validator: (v) => (v ?? '').trim().isEmpty ? 'Informe uma descrição' : null),
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(value: cats.contains(category) ? category : null, decoration: field('Categoria', Icons.category_outlined),
-        items: cats.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) { category = v ?? ''; scheduleAutosave(); }),
+        items: cats.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) { category = v ?? ''; }),
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(value: status, decoration: field('Situação', Icons.flag_outlined),
-        items: (type == 'Entrada' ? ['Recebido', 'Pendente'] : ['Pago', 'Pendente']).map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) { status = v!; scheduleAutosave(); }),
+        items: (type == 'Entrada' ? ['Recebido', 'Pendente'] : ['Pago', 'Pendente']).map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) { status = v!; }),
       const SizedBox(height: 12),
       TextFormField(controller: dateController, readOnly: true, onTap: pickTransactionDate, decoration: field('Data da movimentação', Icons.calendar_today_outlined, hint: 'DD/MM/AAAA').copyWith(suffixIcon: IconButton(tooltip: 'Escolher data', onPressed: pickTransactionDate, icon: const Icon(Icons.edit_calendar_outlined))), validator: (v) => parseDateInputToIso(v ?? '') != null ? null : 'Escolha uma data válida'),
       const SizedBox(height: 12),
-      TextFormField(controller: notes, maxLines: 2, onChanged: (_) => scheduleAutosave(), decoration: field('Observações (opcional)', Icons.notes_rounded)),
+      TextFormField(controller: notes, maxLines: 2, decoration: field('Observações (opcional)', Icons.notes_rounded)),
     ])))),
     actions: [
       OutlinedButton(
@@ -1478,11 +1477,9 @@ class _GoalDialogState extends State<GoalDialog> {
   void normalizeTarget() {
     final value = parseMoney(target.text);
     if (value != null && value >= 0) target.value = TextEditingValue(text: moneyInputText(value), selection: TextSelection.collapsed(offset: moneyInputText(value).length));
-    scheduleAutosave();
   }
 
   // A meta só é persistida ao confirmar em "Salvar meta".
-  void scheduleAutosave() {}
 
   @override
   Widget build(BuildContext context) => AlertDialog(
@@ -1507,8 +1504,7 @@ class _GoalDialogState extends State<GoalDialog> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             TextFormField(
               controller: name,
-              onChanged: (_) => scheduleAutosave(),
-              textCapitalization: TextCapitalization.sentences,
+                    textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(labelText: 'Nome da meta', prefixIcon: Icon(Icons.track_changes_rounded)),
               validator: (v) => (v ?? '').trim().isEmpty ? 'Informe o nome da meta' : null,
             ),
@@ -1516,8 +1512,7 @@ class _GoalDialogState extends State<GoalDialog> {
             TextFormField(
               controller: target,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              onChanged: (_) => scheduleAutosave(),
-              onEditingComplete: normalizeTarget,
+                    onEditingComplete: normalizeTarget,
               decoration: const InputDecoration(labelText: 'Valor desejado', prefixIcon: Icon(Icons.payments_outlined), hintText: '0,00'),
               validator: (v) {
                 final value = parseMoney(v ?? '');
@@ -1527,8 +1522,7 @@ class _GoalDialogState extends State<GoalDialog> {
             const SizedBox(height: 12),
             TextFormField(
               controller: deadline,
-              onChanged: (_) => scheduleAutosave(),
-              readOnly: true,
+                    readOnly: true,
               onTap: pickGoalDeadline,
               decoration: const InputDecoration(labelText: 'Prazo (opcional)', hintText: 'DD/MM/AAAA', prefixIcon: Icon(Icons.event_outlined), suffixIcon: Icon(Icons.edit_calendar_outlined)),
               validator: (v) {
