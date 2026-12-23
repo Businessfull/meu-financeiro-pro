@@ -1327,87 +1327,12 @@ class _TxDialogState extends State<TxDialog> {
     scheduleAutosave();
   }
 
-  Future<bool> _flushAutosave() async {
-    autosaveTimer?.cancel();
-    while (autosaving) {
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      if (!mounted) return false;
-    }
+  Future<bool> _flushAutosave() async => true;
 
-    while (mounted) {
-      autosaveTimer?.cancel();
-      final currentForm = form.currentState;
-      if (currentForm == null || !currentForm.validate() || category.isEmpty) {
-        return true;
-      }
-      final value = parseMoney(amount.text);
-      if (value == null || value <= 0) return true;
-      if (savedVersion >= editVersion && draftId != null) return true;
-
-      final versionBeingSaved = editVersion;
-      final draft = Tx(
-        id: draftId,
-        type: type,
-        date: date.trim(),
-        category: category,
-        description: description.text.trim(),
-        amount: value,
-        status: status,
-        notes: notes.text.trim(),
-        createdAt: widget.old?.createdAt,
-      );
-      try {
-        autosaving = true;
-        await Store.saveTx(draft);
-        draftId = draft.id;
-        savedVersion = versionBeingSaved;
-      } catch (error, stackTrace) {
-        debugPrint('Falha ao concluir salvamento do lançamento: $error');
-        debugPrintStack(stackTrace: stackTrace);
-        if (mounted) msg(context, 'Não foi possível salvar. Tente novamente.');
-        return false;
-      } finally {
-        autosaving = false;
-      }
-
-      if (savedVersion >= editVersion) return true;
-    }
-    return false;
-  }
-
-  void scheduleAutosave() {
-    editVersion++;
-    _queueAutosave();
-  }
-
-  void _queueAutosave() {
-    autosaveTimer?.cancel();
-    autosaveTimer = Timer(const Duration(milliseconds: 700), () async {
-      if (!mounted) return;
-      if (autosaving) {
-        _queueAutosave();
-        return;
-      }
-      final currentForm = form.currentState;
-      if (currentForm == null || !currentForm.validate() || category.isEmpty) return;
-      final value = parseMoney(amount.text);
-      if (value == null || value <= 0) return;
-      final versionBeingSaved = editVersion;
-      autosaving = true;
-      final draft = Tx(id: draftId, type: type, date: date.trim(), category: category, description: description.text.trim(), amount: value, status: status, notes: notes.text.trim(), createdAt: widget.old?.createdAt);
-      try {
-        await Store.saveTx(draft);
-        draftId = draft.id;
-        savedVersion = versionBeingSaved;
-      } catch (error, stackTrace) {
-        debugPrint('Falha ao salvar lançamento automaticamente: $error');
-        debugPrintStack(stackTrace: stackTrace);
-      } finally {
-        autosaving = false;
-        if (mounted && savedVersion < editVersion) _queueAutosave();
-      }
-    });
-  }
+  // Os dados só são persistidos quando o usuário confirma em "Salvar lançamento".
+  // Fechar ou cancelar o diálogo descarta o formulário sem criar rascunhos.
+  void scheduleAutosave() {}
+  void _queueAutosave() {}
 
   InputDecoration field(String label, IconData icon, {String? hint}) =>
       InputDecoration(labelText: label, hintText: hint, prefixIcon: Icon(icon),
@@ -1489,7 +1414,7 @@ class _TxDialogState extends State<TxDialog> {
           return;
         }
         if (await _flushAutosave() && mounted) Navigator.pop(context);
-      }, style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)), child: const Text('Concluir')),
+      }, style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)), child: const Text('Cancelar')),
       FilledButton.icon(onPressed: () async {
         if (!form.currentState!.validate() || category.isEmpty) return;
         if (!await _flushAutosave() || !mounted) return;
@@ -1542,81 +1467,11 @@ class _GoalDialogState extends State<GoalDialog> {
     scheduleAutosave();
   }
 
-  Future<bool> _flushAutosave() async {
-    autosaveTimer?.cancel();
-    while (autosaving) {
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      if (!mounted) return false;
-    }
+  Future<bool> _flushAutosave() async => true;
 
-    while (mounted) {
-      autosaveTimer?.cancel();
-      final currentForm = form.currentState;
-      if (currentForm == null || !currentForm.validate()) return true;
-      final value = parseMoney(target.text);
-      if (value == null || value <= 0) return true;
-      if (savedVersion >= editVersion && draftId != null) return true;
-
-      final versionBeingSaved = editVersion;
-      final draft = Goal(
-        id: draftId,
-        name: name.text.trim(),
-        deadline: deadline.text.trim(),
-        target: value,
-        saved: widget.old?.saved ?? 0,
-      );
-      try {
-        autosaving = true;
-        await Store.saveGoal(draft);
-        draftId = draft.id;
-        savedVersion = versionBeingSaved;
-      } catch (error, stackTrace) {
-        debugPrint('Falha ao concluir salvamento da meta: $error');
-        debugPrintStack(stackTrace: stackTrace);
-        if (mounted) msg(context, 'Não foi possível salvar. Tente novamente.');
-        return false;
-      } finally {
-        autosaving = false;
-      }
-
-      if (savedVersion >= editVersion) return true;
-    }
-    return false;
-  }
-
-  void scheduleAutosave() {
-    editVersion++;
-    _queueAutosave();
-  }
-
-  void _queueAutosave() {
-    autosaveTimer?.cancel();
-    autosaveTimer = Timer(const Duration(milliseconds: 700), () async {
-      if (!mounted) return;
-      if (autosaving) {
-        _queueAutosave();
-        return;
-      }
-      final currentForm = form.currentState;
-      if (currentForm == null || !currentForm.validate()) return;
-      final value = parseMoney(target.text);
-      if (value == null || value <= 0) return;
-      final versionBeingSaved = editVersion;
-      autosaving = true;
-      final draft = Goal(id: draftId, name: name.text.trim(), deadline: deadline.text.trim(), target: value, saved: widget.old?.saved ?? 0);
-      try {
-        await Store.saveGoal(draft);
-        draftId = draft.id;
-        savedVersion = versionBeingSaved;
-      } catch (error, stackTrace) {
-        debugPrint('Falha ao salvar meta automaticamente: $error');
-        debugPrintStack(stackTrace: stackTrace);
-      } finally {
-        autosaving = false;
-        if (mounted && savedVersion < editVersion) _queueAutosave();
-      }
-    });
-  }
+  // A meta só é persistida ao confirmar em "Salvar meta".
+  void scheduleAutosave() {}
+  void _queueAutosave() {}
 
   @override
   Widget build(BuildContext context) => AlertDialog(
@@ -1678,7 +1533,7 @@ class _GoalDialogState extends State<GoalDialog> {
           if (!form.currentState!.validate()) return;
           if (await _flushAutosave() && mounted) Navigator.pop(context);
         },
-        child: const Text('Concluir'),
+        child: const Text('Cancelar'),
       ),
       FilledButton.icon(
         onPressed: () async {
