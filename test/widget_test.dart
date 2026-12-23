@@ -200,6 +200,26 @@ void main() {
       );
     });
 
+    test('rejeita meta com valor guardado acima do objetivo', () async {
+      await expectLater(
+        Store.restore({
+          'format': 'meu-financeiro-backup-v1',
+          'transactions': <dynamic>[],
+          'goals': [
+            {
+              'id': 1,
+              'name': 'Reserva',
+              'deadline': '',
+              'target': 1000,
+              'saved': 1001,
+            },
+          ],
+          'categories': <dynamic>[],
+        }),
+        throwsA(isA<Exception>()),
+      );
+    });
+
     test('rejeita meta com valor guardado negativo', () async {
       await expectLater(
         Store.restore({
