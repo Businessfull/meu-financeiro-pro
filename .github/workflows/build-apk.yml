@@ -1,27 +1,34 @@
 name: Build Bolso Zen Android
+
 on:
   workflow_dispatch:
   push:
-    branches: [ principal ]
+    branches:
+      - principal
 
 permissions:
   contents: read
 
 concurrency:
-  group: build-android-${{ github.ref }}
+  group: bolso-zen-android-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Flutter
+        uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - name: Criar estrutura Android
+
+      - name: Gerar estrutura Android
         run: flutter create --org br.com.meufinanceiro --project-name meufinanceiro --platforms=android .
-      - name: Aplicar nome e ícone Bolso Zen
+
+      - name: Aplicar nome e ícone do Bolso Zen
         shell: bash
         run: |
           sed -i 's/android:label="[^"]*"/android:label="Bolso Zen"/' android/app/src/main/AndroidManifest.xml
@@ -39,51 +46,27 @@ jobs:
           </vector>
           XML
           sed -i 's/android:icon="@mipmap\/ic_launcher"/android:icon="@drawable\/bolso_zen_icon"/' android/app/src/main/AndroidManifest.xml
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-read-only: false
-      - run: flutter pub get
-      - name: Analisar código
+
+      - name: Instalar dependências
+        run: flutter pub get
+
+      - name: Análise estática
         run: flutter analyze --no-fatal-infos
-      - name: Executar testes
+
+      - name: Testes automatizados
         run: flutter test
-      - name: Configurar assinatura de lançamento
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
-            echo "Secrets de assinatura ausentes; compilação será de teste, assinada com chave debug temporária."
-            exit 0
-          fi
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-keystore.jks
-          cat > android/key.properties <<EOF
-          storePassword=$ANDROID_KEYSTORE_PASSWORD
-          keyPassword=$ANDROID_KEY_PASSWORD
-          keyAlias=$ANDROID_KEY_ALIAS
-          storeFile=release-keystore.jks
-          EOF
-          python3 - <<'PY'
-          from pathlib import Path
-          p=Path('android/app/build.gradle')
-          s=p.read_text()
-          s=s.replace('android {', "def keystoreProperties = new Properties()\ndef keystoreFile = rootProject.file('key.properties')\nif (keystoreFile.exists()) { keystoreProperties.load(new FileInputStream(keystoreFile)) }\n\nandroid {", 1)
-          s=s.replace('    buildTypes {', "    signingConfigs { release { if (keystoreFile.exists()) { keyAlias keystoreProperties['keyAlias']; keyPassword keystoreProperties['keyPassword']; storeFile file(keystoreProperties['storeFile']); storePassword keystoreProperties['storePassword'] } } }\n    buildTypes {", 1)
-          s=s.replace('            signingConfig signingConfigs.debug', '            signingConfig keystoreFile.exists() ? signingConfigs.release : signingConfigs.debug')
-          p.write_text(s)
-          PY
-      - name: Gerar APK ARM64
+
+      - name: Gerar APK ARM64 de teste
         run: flutter build apk --release --target-platform android-arm64
-      - name: Gerar Android App Bundle
+
+      - name: Gerar Android App Bundle de teste
         run: flutter build appbundle --release
-      - uses: actions/upload-artifact@v4
+
+      - name: Publicar artefatos de teste
+        uses: actions/upload-artifact@v4
         with:
-          name: bolso-zen-apk-arm64
-          path: build/app/outputs/flutter-apk/app-release.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: bolso-zen-google-play-aab
-          path: build/app/outputs/bundle/release/app-release.aab
+          name: bolso-zen-test-builds
+          path: |
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
