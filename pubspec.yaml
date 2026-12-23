@@ -12,6 +12,8 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   sqflite: any
+  sqflite_sqlcipher: ^3.4.1
+  cryptography: ^2.9.0
   path: any
   shared_preferences: any
   intl: any
