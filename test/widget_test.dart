@@ -62,6 +62,18 @@ void main() {
       expect(isValidIsoDate('22/12/2026'), isFalse);
     });
 
+    test('calcula saldo atual com saldo inicial e apenas movimentações efetivadas', () {
+      final transactions = [
+        Tx(type: 'Entrada', date: '2026-12-22', category: 'Salário', description: 'Salário', status: 'Recebido', amount: 200),
+        Tx(type: 'Entrada', date: '2026-12-22', category: 'Outras entradas', description: 'Pendente', status: 'Pendente', amount: 500),
+        Tx(type: 'Saída', date: '2026-12-22', category: 'Alimentação', description: 'Mercado', status: 'Pago', amount: 50),
+        Tx(type: 'Saída', date: '2026-12-22', category: 'Transporte', description: 'Pendente', status: 'Pendente', amount: 30),
+      ];
+
+      expect(calculateCurrentBalance(1000, transactions), 1150);
+      expect(calculateCurrentBalance(0, <Tx>[]), 0);
+    });
+
     test('usa horário de Brasília para o relógio do aplicativo', () {
       expect(nowBrazil().timeZoneOffset, const Duration(hours: -3));
     });
