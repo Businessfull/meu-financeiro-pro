@@ -351,32 +351,27 @@ class Store {
     }
 
     final d = await db;
-    final preferences = await SharedPreferences.getInstance();
-    final previousInitialBalance = preferences.getDouble(openingBalanceKey) ?? 0;
-
-    // Atualiza a preferência antes da transação e restaura o valor anterior
-    // se qualquer operação SQLite falhar. Assim, o saldo e as tabelas não
-    // ficam divergentes quando a restauração é interrompida.
-    await preferences.setDouble(openingBalanceKey, initialBalance.toDouble());
-    try {
-      await d.transaction((txn) async {
-        for (final table in tables) {
-          await txn.delete(table);
-        }
-        for (final row in transactions) {
-          await txn.insert('transactions', row);
-        }
-        for (final row in goals) {
-          await txn.insert('goals', row);
-        }
-        for (final row in categories) {
-          await txn.insert('categories', row);
-        }
-      });
-    } catch (_) {
-      await preferences.setDouble(openingBalanceKey, previousInitialBalance);
-      rethrow;
-    }
+    // Ensure any legacy plaintext preference is migrated before the atomic restore.
+    await openingBalance();
+    await d.transaction((txn) async {
+      for (final table in tables) {
+        await txn.delete(table);
+      }
+      for (final row in transactions) {
+        await txn.insert('transactions', row);
+      }
+      for (final row in goals) {
+        await txn.insert('goals', row);
+      }
+      for (final row in categories) {
+        await txn.insert('categories', row);
+      }
+      await txn.insert(
+        'app_settings',
+        {'key': openingBalanceKey, 'value': initialBalance.toDouble().toString()},
+        conflictAlgorithm: cipher.ConflictAlgorithm.replace,
+      );
+    });
   }
 }
 class App extends StatefulWidget {const App({super.key});@override State<App> createState()=>_AppState();}
