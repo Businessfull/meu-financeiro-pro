@@ -5,7 +5,6 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart' as legacy;
 import 'package:sqflite_sqlcipher/sqflite.dart' as cipher;
-import 'package:sqflite_sqlcipher/sqflite.dart' show Sqflite;
 
 /// Opens SQLCipher and performs a one-time, verified migration of the old
 /// plaintext database. The plaintext file is retained until the encrypted
@@ -154,7 +153,8 @@ class EncryptedDatabase {
   }
 
   static Future<void> _ensureDefaultCategories(cipher.Database database) async {
-    final count = Sqflite.firstIntValue(await database.rawQuery('SELECT COUNT(*) FROM categories')) ?? 0;
+    final countRows = await database.rawQuery('SELECT COUNT(*) AS total FROM categories');
+    final count = (countRows.first['total'] as int?) ?? 0;
     if (count > 0) return;
     const defaults = [
       ('Benefício', 'Entrada'), ('Salário', 'Entrada'),
