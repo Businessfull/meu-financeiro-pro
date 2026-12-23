@@ -1610,7 +1610,7 @@ class _PinGateState extends State<PinGate>{
                 const Icon(Icons.lock_outline, color: Colors.white, size: 48),
                 const SizedBox(height: 20),
                 const Text(
-                  'Descomplica',
+                  'Bolso Zen',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 25,
@@ -1643,8 +1643,19 @@ class _PinGateState extends State<PinGate>{
                       return;
                     }
                     final storedHash = await secureStorage.read(key: pinHashKey);
+                    final preferences = await SharedPreferences.getInstance();
+                    final legacyHash = preferences.getString('pin_hash');
                     final hash = sha256.convert(utf8.encode(c.text)).toString();
-                    if (storedHash != null && hash == storedHash) {
+                    if ((storedHash != null && hash == storedHash) ||
+                        (storedHash == null && legacyHash != null && hash == legacyHash)) {
+                      if (storedHash == null && legacyHash != null) {
+                        try {
+                          await secureStorage.write(key: pinHashKey, value: legacyHash);
+                          await preferences.remove('pin_hash');
+                        } catch (_) {
+                          // The legacy hash remains available for a later migration attempt.
+                        }
+                      }
                       widget.onUnlock();
                     } else {
                       setState(() => error = 'PIN incorreto');
