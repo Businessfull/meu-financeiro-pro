@@ -3,7 +3,6 @@ import 'dart:math';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
-import 'package:sqflite/sqflite.dart' as legacy;
 import 'package:sqflite_sqlcipher/sqflite.dart' as cipher;
 
 /// Opens SQLCipher and performs a one-time, verified migration of the old
@@ -14,7 +13,7 @@ class EncryptedDatabase {
   static const _storage = FlutterSecureStorage();
 
   static Future<cipher.Database> open() async {
-    final directory = await legacy.getDatabasesPath();
+    final directory = await cipher.getDatabasesPath();
     final path = p.join(directory, 'meu_financeiro.db');
     final plainBackup = '$path.plaintext-migration-backup';
     final stagingPath = '$path.encrypted-staging';
@@ -97,7 +96,8 @@ class EncryptedDatabase {
     required String stagingPath,
     required String key,
   }) async {
-    final old = await legacy.openDatabase(path);
+    // Opening without a key reads the legacy plaintext SQLite file.
+    final old = await cipher.openDatabase(path);
     await old.rawQuery('PRAGMA wal_checkpoint(FULL)');
     final staging = await cipher.openDatabase(
       stagingPath,
