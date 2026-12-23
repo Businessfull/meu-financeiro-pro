@@ -47,8 +47,8 @@ Future<void> main() async {
         visualDensity: VisualDensity.standard,
         splashFactory: InkSparkle.splashFactory,
         textTheme: ThemeData.light().textTheme.apply(
-          bodyColor: navy,
-          displayColor: navy,
+          bodyColor: const Color(0xFFF0F3F6),
+          displayColor: const Color(0xFFF0F3F6),
         ).copyWith(
           titleLarge: const TextStyle(color: Color(0xFFF0F3F6), fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -.35),
           titleMedium: const TextStyle(color: Color(0xFFF0F3F6), fontSize: 16, fontWeight: FontWeight.w700),
@@ -62,8 +62,8 @@ Future<void> main() async {
         navigationBarTheme: NavigationBarThemeData(height: 76, backgroundColor: const Color(0xFF16222D), indicatorColor: const Color(0xFF21483F), labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(color: states.contains(WidgetState.selected) ? const Color(0xFF19B894) : const Color(0xFF9AA8B5), fontSize: 11, fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600)), iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(color: states.contains(WidgetState.selected) ? blue : const Color(0xFF9AA8B5), size: 23))),
         inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF16222D), labelStyle: const TextStyle(color: Color(0xFFF0F3F6), fontWeight: FontWeight.w600), hintStyle: const TextStyle(color: Color(0xFF9AA8B5), fontSize: 13), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF344452))), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF344452))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: blue, width: 1.7)), errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red)), focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red, width: 1.5))),
         textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: const Color(0xFFF0F3F6), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
-        outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: navy, side: const BorderSide(color: Color(0xFF40515F)), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13))),
-        filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(48, 48), backgroundColor: blue, foregroundColor: Colors.white, textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13))),
+        outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: const Color(0xFFF0F3F6), side: const BorderSide(color: Color(0xFF40515F)), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13))),
+        filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(48, 48), backgroundColor: const Color(0xFF19B894), foregroundColor: const Color(0xFF071A18), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13))),
         iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(minimumSize: const Size(48, 48), tapTargetSize: MaterialTapTargetSize.padded, foregroundColor: const Color(0xFFF0F3F6))),
       ),
       home: const App(),
@@ -663,7 +663,7 @@ class _AppState extends State<App> {
         height: 78,
         elevation: 8,
         backgroundColor: const Color(0xFF1B2835),
-        indicatorColor: const Color(0xFFDCE6FF),
+        indicatorColor: const Color(0xFF21483F),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         selectedIndex: tab,
         onDestinationSelected: (value) => setState(() => tab = value),
@@ -801,8 +801,8 @@ class _AppState extends State<App> {
               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
               leading: Container(
                 width: 42, height: 42,
-                decoration: BoxDecoration(color: const Color(0xFFE8F5F4), borderRadius: BorderRadius.circular(13)),
-                child: const Icon(Icons.schedule_rounded, color: blue),
+                decoration: BoxDecoration(color: const Color(0xFF173B38), borderRadius: BorderRadius.circular(13)),
+                child: const Icon(Icons.schedule_rounded, color: Color(0xFF19B894)),
               ),
               title: const Text('Despesas pendentes', style: TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text('${list.where((t) => t.type == "Saída" && t.status == "Pendente").length} lançamento(s)'),
@@ -1368,7 +1368,7 @@ class _TxDialogState extends State<TxDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     backgroundColor: const Color(0xFF1B2835),
-    surfaceTintColor: Colors.white,
+    surfaceTintColor: const Color(0xFF1B2835),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
     titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 8),
     contentPadding: const EdgeInsets.fromLTRB(22, 8, 22, 8),
@@ -1442,7 +1442,7 @@ class _TxDialogState extends State<TxDialog> {
         if (!mounted) return;
         Navigator.pop(context, Tx(id: draftId ?? widget.old?.id, type: type, date: parseDateInputToIso(dateController.text)!, category: category, description: description.text.trim(), amount: parseMoney(amount.text)!, status: status, notes: notes.text.trim(), createdAt: widget.old?.createdAt));
       },
-        style: FilledButton.styleFrom(backgroundColor: blue, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)),
+        style: FilledButton.styleFrom(backgroundColor: const Color(0xFF19B894), foregroundColor: const Color(0xFF071A18), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)),
         icon: const Icon(Icons.check_rounded, size: 18), label: const Text('Salvar lançamento')),
     ],
   );
