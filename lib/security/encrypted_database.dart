@@ -14,7 +14,7 @@ class EncryptedDatabase {
   static const _storage = FlutterSecureStorage();
 
   static Future<cipher.Database> open() async {
-    final directory = await getDatabasesPath();
+    final directory = await legacy.getDatabasesPath();
     final path = p.join(directory, 'meu_financeiro.db');
     final plainBackup = '$path.plaintext-migration-backup';
     final stagingPath = '$path.encrypted-staging';
@@ -117,7 +117,10 @@ class EncryptedDatabase {
           throw StateError('Falha na migração: contagem divergente em ${entry.key}.');
         }
       }
-      await verify.rawQuery('PRAGMA cipher_integrity_check');
+      final integrity = await verify.rawQuery('PRAGMA cipher_integrity_check');
+      if (integrity.isNotEmpty && integrity.any((row) => row.values.any((value) => value != 'ok'))) {
+        throw StateError('A verificação de integridade SQLCipher falhou.');
+      }
     } finally {
       await verify.close();
     }
