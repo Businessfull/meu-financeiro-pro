@@ -734,7 +734,7 @@ class _AppState extends State<App> {
                 Container(
                   width: 38, height: 38,
                   decoration: BoxDecoration(color: const Color(0xFF1B2835).withValues(alpha: .13), borderRadius: BorderRadius.circular(12)),
-                  child: const Icon(Icons.account_balance_wallet_outlined, color: const Color(0xFF1B2835), size: 20),
+                  child: const Icon(Icons.account_balance_wallet_outlined, color: Color(0xFFF0F3F6), size: 20),
                 ),
               ]),
               const SizedBox(height: 8),
@@ -1081,112 +1081,128 @@ class _AppState extends State<App> {
    }
  }
 
- Widget goalsPage() => ListView(
-    padding: EdgeInsets.fromLTRB(pageHorizontalPadding(MediaQuery.sizeOf(context).width), 18, pageHorizontalPadding(MediaQuery.sizeOf(context).width), 28),
-    children: [
-      Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, runSpacing: 10, children: [
-        const Text('Minhas metas', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: const Color(0xFFF0F3F6))),
-        FilledButton.icon(onPressed: () => addGoal(), icon: const Icon(Icons.add_rounded), label: const Text('Nova meta')),
-      ]),
-      const SizedBox(height: 16),
-      if (goals.isEmpty)
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-          decoration: BoxDecoration(color: const Color(0xFF1B2835), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF31404D))),
-          child: Column(children: [
-            const Icon(Icons.flag_outlined, size: 42, color: blue),
-            SizedBox(height: 12),
-            Text('Sua próxima conquista começa aqui', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: const Color(0xFFF0F3F6))),
-            SizedBox(height: 6),
-            Text('Crie uma meta e acompanhe quanto falta para chegar lá.', textAlign: TextAlign.center, style: TextStyle(color: const Color(0xFF9AA8B5))),
-            SizedBox(height: 16),
-            FilledButton.icon(onPressed: () => addGoal(), icon: Icon(Icons.add_rounded), label: Text('Criar minha primeira meta')),
-          ]),
-        ),
-      ...goals.map((goal) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Expanded(child: Text(goal.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: const Color(0xFFF0F3F6)))),
-              IconButton(tooltip: 'Editar meta', onPressed: () => addGoal(goal), icon: const Icon(Icons.edit_outlined)),
-              IconButton(tooltip: 'Excluir meta', onPressed: () async {
-                final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
-                  title: const Text('Excluir meta?'),
-                  content: Text('A meta "${goal.name}" será removida permanentemente.'),
-                  actions: [
-                    TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
-                    FilledButton(style: FilledButton.styleFrom(backgroundColor: red), onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Excluir')),
-                  ],
-                ));
-                if (confirmed == true) {
-                  try { await Store.deleteGoal(goal.id!); await refresh(); }
-                  catch (error, stackTrace) { debugPrint('Falha ao excluir meta: $error'); debugPrintStack(stackTrace: stackTrace); if (mounted) msg(context, 'Não foi possível excluir a meta.'); }
-                }
-              }, icon: const Icon(Icons.delete_outline)),
-            ]),
-            const SizedBox(height: 8),
-            ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(minHeight: 9, backgroundColor: const Color(0xFF344452), value: goal.target <= 0 ? 0 : (goal.saved / goal.target).clamp(0, 1).toDouble())),
-            const SizedBox(height: 9),
-            Text('${brl.format(goal.saved)} de ${brl.format(goal.target)} · ${(goal.target <= 0 ? 0 : (goal.saved / goal.target * 100).clamp(0, 100)).toStringAsFixed(0)}%', style: const TextStyle(color: const Color(0xFFF0F3F6), fontWeight: FontWeight.w600, fontFeatures: tabularMoneyFeatures)),
-            Align(alignment: Alignment.centerRight, child: FilledButton.tonalIcon(onPressed: () => _addToGoal(goal), icon: const Icon(Icons.savings_outlined), label: const Text('Guardar valor'))),
-          ]),
-        ),
-      )),
-    ],
-  );
-  
+ Widget goalsPage() {
+  final horizontal = pageHorizontalPadding(MediaQuery.sizeOf(context).width);
+  final savedTotal = goals.fold<double>(0, (sum, item) => sum + item.saved);
+  final targetTotal = goals.fold<double>(0, (sum, item) => sum + item.target);
+  final completed = goals.where((item) => item.saved >= item.target).length;
+  return ListView(padding: EdgeInsets.fromLTRB(horizontal, 20, horizontal, 32), children: [
+    Row(children: [
+      const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Metas financeiras', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: Color(0xFFF0F3F6))),
+        SizedBox(height: 4), Text('Transforme planos em conquistas.', style: TextStyle(color: Color(0xFF9AA8B5))),
+      ])),
+      FilledButton.icon(onPressed: () => addGoal(), icon: const Icon(Icons.add_rounded), label: const Text('Nova')),
+    ]),
+    const SizedBox(height: 18),
+    Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF183B3B), Color(0xFF1B2835)]), borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFF31534E))), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Text('TOTAL GUARDADO', style: TextStyle(color: Color(0xFFB8D8CE), fontSize: 11, letterSpacing: 1.1, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 7),
+      FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: Text(brl.format(savedTotal), style: const TextStyle(color: Color(0xFFF0F3F6), fontSize: 28, fontWeight: FontWeight.w800, fontFeatures: tabularMoneyFeatures))),
+      const SizedBox(height: 12),
+      ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: targetTotal <= 0 ? 0 : (savedTotal / targetTotal).clamp(0, 1).toDouble(), minHeight: 8, backgroundColor: const Color(0xFF344B4B), color: const Color(0xFF19B894))),
+      const SizedBox(height: 8),
+      Text('${goals.length} metas · $completed concluída(s) · objetivo ${brl.format(targetTotal)}', style: const TextStyle(color: Color(0xFFB8D8CE), fontSize: 12)),
+    ])),
+    const SizedBox(height: 18),
+    if (goals.isEmpty) Container(padding: const EdgeInsets.all(26), decoration: BoxDecoration(color: const Color(0xFF1B2835), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF31404D))), child: Column(children: [
+      const Icon(Icons.flag_outlined, size: 42, color: Color(0xFF19B894)), const SizedBox(height: 12),
+      const Text('Sua próxima conquista começa aqui', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFFF0F3F6))),
+      const SizedBox(height: 6), const Text('Crie uma meta e acompanhe quanto falta para chegar lá.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF9AA8B5))),
+      const SizedBox(height: 16), FilledButton.icon(onPressed: () => addGoal(), icon: const Icon(Icons.add_rounded), label: const Text('Criar primeira meta')),
+    ])) else ...goals.map((goal) {
+      final progress = goal.target <= 0 ? 0.0 : (goal.saved / goal.target).clamp(0.0, 1.0);
+      final remaining = max(0.0, goal.target - goal.saved);
+      final done = remaining <= 0;
+      return Card(margin: const EdgeInsets.only(bottom: 12), child: Padding(padding: const EdgeInsets.all(17), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0xFF173B38), borderRadius: BorderRadius.circular(13)), child: Icon(done ? Icons.check_rounded : Icons.flag_rounded, color: const Color(0xFF19B894))),
+          const SizedBox(width: 11), Expanded(child: Text(goal.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Color(0xFFF0F3F6)))),
+          PopupMenuButton<String>(tooltip: 'Opções da meta', onSelected: (action) async {
+            if (action == 'edit') { await addGoal(goal); return; }
+            final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(title: const Text('Excluir meta?'), content: Text('A meta "${goal.name}" será removida permanentemente.'), actions: [
+              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
+              FilledButton(style: FilledButton.styleFrom(backgroundColor: red), onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Excluir')),
+            ]));
+            if (confirmed == true) { try { await Store.deleteGoal(goal.id!); await refresh(); } catch (error, stackTrace) { debugPrint('Falha ao excluir meta: $error'); debugPrintStack(stackTrace: stackTrace); if (mounted) msg(context, 'Não foi possível excluir a meta.'); } }
+          }, itemBuilder: (_) => const [PopupMenuItem(value: 'edit', child: Text('Editar')), PopupMenuItem(value: 'delete', child: Text('Excluir'))]),
+        ]),
+        const SizedBox(height: 16),
+        Row(children: [
+          Expanded(child: Text(brl.format(goal.saved), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF19B894), fontFeatures: tabularMoneyFeatures))),
+          Text('${(progress * 100).toStringAsFixed(0)}%', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFF0F3F6))),
+        ]),
+        const SizedBox(height: 8), ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 9, backgroundColor: const Color(0xFF344452), color: const Color(0xFF19B894))),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(child: Text(done ? 'Meta concluída' : 'Faltam ${brl.format(remaining)}', style: const TextStyle(color: Color(0xFF9AA8B5), fontSize: 12))),
+          Text('Objetivo ${brl.format(goal.target)}', style: const TextStyle(color: Color(0xFF9AA8B5), fontSize: 12)),
+        ]),
+        if (goal.deadline.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Prazo: ${dateInputText(goal.deadline)}', style: const TextStyle(color: Color(0xFF9AA8B5), fontSize: 12))),
+        const SizedBox(height: 12), SizedBox(width: double.infinity, child: FilledButton.tonalIcon(onPressed: done ? null : () => _addToGoal(goal), icon: const Icon(Icons.savings_outlined), label: Text(done ? 'Objetivo alcançado' : 'Guardar valor'))),
+      ])));
+    }),
+  ]);
+ }
+
   Widget insights() {
     final list = monthTx;
     final income = sum(list, 'Entrada', status: 'Recebido');
     final expenses = sum(list, 'Saída', status: 'Pago');
     final pending = sum(list, 'Saída', status: 'Pendente');
     final now = nowBrazil();
-    final isCurrentMonth = selected.year == now.year && selected.month == now.month;
-    final elapsedDays = isCurrentMonth ? now.day : DateTime(selected.year, selected.month + 1, 0).day;
-    final daysInMonth = DateTime(selected.year, selected.month + 1, 0).day;
-    final forecast = expenses / max(1, elapsedDays) * daysInMonth;
+    final current = selected.year == now.year && selected.month == now.month;
+    final elapsed = current ? now.day : DateTime(selected.year, selected.month + 1, 0).day;
+    final days = DateTime(selected.year, selected.month + 1, 0).day;
+    final forecast = expenses / max(1, elapsed) * days;
     final groups = <String, double>{};
-    for (final transaction in list.where((item) => item.type == 'Saída' && item.status == 'Pago')) {
-      groups[transaction.category] = (groups[transaction.category] ?? 0) + transaction.amount;
-    }
+    for (final tx in list.where((item) => item.type == 'Saída' && item.status == 'Pago')) { groups[tx.category] = (groups[tx.category] ?? 0) + tx.amount; }
     final categories = groups.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-    final totalCategorized = categories.fold<double>(0, (total, item) => total + item.value);
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 28), children: [
-      const Text('Inteligência financeira', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: const Color(0xFFF0F3F6))),
-      const SizedBox(height: 4),
-      const Text('Resumo e comportamento do seu dinheiro', style: TextStyle(color: const Color(0xFF9AA8B5))),
-      const SizedBox(height: 18),
-      _insightMetric('Entradas recebidas', income, green, Icons.south_west_rounded),
-      _insightMetric('Despesas pagas', expenses, red, Icons.north_east_rounded),
-      _insightMetric('Despesas pendentes', pending, blue, Icons.pending_actions_rounded),
-      _insightMetric('Projeção de gastos do mês', forecast, navy, Icons.trending_up_rounded),
-      const SizedBox(height: 14),
-      const Text('Gastos por categoria', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: const Color(0xFFF0F3F6))),
+    final total = categories.fold<double>(0, (sum, item) => sum + item.value);
+    final net = income - expenses;
+    final horizontal = pageHorizontalPadding(MediaQuery.sizeOf(context).width);
+    return ListView(padding: EdgeInsets.fromLTRB(horizontal, 20, horizontal, 32), children: [
+      const Text('Análises', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: Color(0xFFF0F3F6))),
+      const SizedBox(height: 4), const Text('Entenda para onde seu dinheiro está indo.', style: TextStyle(color: Color(0xFF9AA8B5))),
+      const SizedBox(height: 16),
+      Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: const Color(0xFF1B2835), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFF31404D))), child: Row(children: [
+        IconButton(tooltip: 'Mês anterior', onPressed: () => setState(() => selected = DateTime(selected.year, selected.month - 1)), icon: const Icon(Icons.chevron_left_rounded)),
+        Expanded(child: Text(DateFormat('MMMM yyyy', 'pt_BR').format(selected), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFF0F3F6)))),
+        IconButton(tooltip: 'Próximo mês', onPressed: () => setState(() => selected = DateTime(selected.year, selected.month + 1)), icon: const Icon(Icons.chevron_right_rounded)),
+      ])),
+      const SizedBox(height: 12),
+      Row(children: [Expanded(child: _dashboardMetric('Entradas', income, green, Icons.south_west_rounded)), const SizedBox(width: 10), Expanded(child: _dashboardMetric('Despesas', expenses, red, Icons.north_east_rounded))]),
       const SizedBox(height: 10),
-      if (categories.isEmpty)
-        Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: const Color(0xFF1B2835), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFF31404D))), child: Column(children: [
-          const Icon(Icons.pie_chart_outline_rounded, size: 38, color: blue),
-          SizedBox(height: 10),
-          Text('Ainda não há despesas pagas para analisar.', textAlign: TextAlign.center, style: TextStyle(color: const Color(0xFF9AA8B5))),
-          SizedBox(height: 14),
-          FilledButton.icon(onPressed: () => addTx(), icon: Icon(Icons.add_rounded), label: Text('Registrar lançamento')),
-        ]))
-      else
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('RESULTADO DO MÊS', style: TextStyle(color: Color(0xFF9AA8B5), fontSize: 11, letterSpacing: 1, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 6), FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: Text(brl.format(net), style: TextStyle(color: net >= 0 ? const Color(0xFF19B894) : const Color(0xFFFF6B78), fontSize: 25, fontWeight: FontWeight.w800, fontFeatures: tabularMoneyFeatures))),
+        const SizedBox(height: 4), Text('Despesas pendentes: ${brl.format(pending)}', style: const TextStyle(color: Color(0xFF9AA8B5), fontSize: 12)),
+      ]))),
+      const SizedBox(height: 10), _insightMetric('Projeção de gastos do mês', forecast, const Color(0xFFD9B66F), Icons.trending_up_rounded),
+      const SizedBox(height: 18), const Text('Distribuição das despesas', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: Color(0xFFF0F3F6))),
+      const SizedBox(height: 4), const Text('Somente despesas marcadas como pagas.', style: TextStyle(color: Color(0xFF9AA8B5), fontSize: 12)), const SizedBox(height: 10),
+      if (categories.isEmpty) Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: const Color(0xFF1B2835), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFF31404D))), child: Column(children: [
+        const Icon(Icons.pie_chart_outline_rounded, size: 38, color: Color(0xFF19B894)), const SizedBox(height: 10),
+        const Text('Ainda não há despesas pagas para analisar.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF9AA8B5))),
+        const SizedBox(height: 14), FilledButton.icon(onPressed: () => addTx(), icon: const Icon(Icons.add_rounded), label: const Text('Registrar lançamento')),
+      ])) else Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Expanded(child: Text(brl.format(total), style: const TextStyle(color: Color(0xFFF0F3F6), fontSize: 22, fontWeight: FontWeight.w800, fontFeatures: tabularMoneyFeatures))),
+          const Text('TOTAL PAGO', style: TextStyle(color: Color(0xFF9AA8B5), fontSize: 10, letterSpacing: .8, fontWeight: FontWeight.w800)),
+        ]),
+        const SizedBox(height: 16),
         ...categories.map((item) {
-          final fraction = totalCategorized <= 0 ? 0.0 : (item.value / totalCategorized).clamp(0.0, 1.0);
-          return Card(child: Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          final fraction = total <= 0 ? 0.0 : (item.value / total).clamp(0.0, 1.0);
+          return Padding(padding: const EdgeInsets.only(bottom: 15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Expanded(child: Text(item.key, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: const Color(0xFFF0F3F6)))),
-              const SizedBox(width: 8),
-              Text(brl.format(item.value), style: const TextStyle(fontWeight: FontWeight.w800, color: const Color(0xFFF0F3F6), fontFeatures: tabularMoneyFeatures)),
+              Expanded(child: Text(item.key, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFF0F3F6)))),
+              Text('${(fraction * 100).toStringAsFixed(0)}%', style: const TextStyle(color: Color(0xFF19B894), fontWeight: FontWeight.w800)),
+              const SizedBox(width: 10), Text(brl.format(item.value), style: const TextStyle(color: Color(0xFFF0F3F6), fontWeight: FontWeight.w700, fontFeatures: tabularMoneyFeatures)),
             ]),
-            const SizedBox(height: 10),
-            ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: fraction, minHeight: 8, backgroundColor: const Color(0xFF344452), color: blue)),
-            const SizedBox(height: 5),
-            Text('${(fraction * 100).toStringAsFixed(0)}% das despesas pagas', style: const TextStyle(fontSize: 12, color: const Color(0xFF9AA8B5))),
-          ])));
+            const SizedBox(height: 7), ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: fraction, minHeight: 9, backgroundColor: const Color(0xFF344452), color: const Color(0xFF19B894))),
+          ]));
         }),
+      ]))),
     ]);
   }
 
@@ -1241,45 +1257,52 @@ class _AppState extends State<App> {
    typeController.dispose();
    nameController.dispose();
  }
- Widget settings()=>ListView(padding:EdgeInsets.fromLTRB(pageHorizontalPadding(MediaQuery.sizeOf(context).width), 18, pageHorizontalPadding(MediaQuery.sizeOf(context).width), 28),children:[
-   const Text('Ajustes',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800)),
-   const SizedBox(height:8),
-   Card(child:ListTile(leading:const Icon(Icons.account_balance_wallet_outlined,color:green),title:const Text('Saldo inicial da conta'),subtitle:Text('Atual: ${brl.format(openingBalance)} · usado para calcular o saldo atual', style: const TextStyle(fontFeatures: tabularMoneyFeatures)),trailing:const Icon(Icons.chevron_right),onTap:editOpeningBalance)),
-   Card(child:ListTile(leading:const Icon(Icons.category_outlined),title:const Text('Categorias'),subtitle:const Text('Crie categorias para entradas e despesas'),trailing:const Icon(Icons.chevron_right),onTap:manageCategories)),
-   Card(child:ListTile(leading:const Icon(Icons.backup),title:const Text('Exportar backup'),subtitle:const Text('Salve uma cópia dos seus dados'),onTap:backup)),
-   Card(child:ListTile(leading:const Icon(Icons.restore),title:const Text('Restaurar backup'),subtitle:const Text('Importar dados de um arquivo'),onTap:restore)),
-   Card(child:ListTile(leading:const Icon(Icons.lock_outline),title:const Text('Configurar ou alterar PIN'),subtitle:const Text('Proteja a abertura do aplicativo'),onTap:()async{
-     final c=TextEditingController();
-     final v=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(title:const Text('PIN de 6 dígitos'),content:TextField(controller:c,keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly,LengthLimitingTextInputFormatter(6)],maxLength:6,obscureText:true,decoration:const InputDecoration(hintText:'Digite o novo PIN')),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,c.text),child:const Text('Salvar'))]));
-     if (v != null &&
-         v.length == 6 &&
-         v.codeUnits.every((unit) => unit >= 48 && unit <= 57)) {
-       final hash = sha256.convert(utf8.encode(v)).toString();
-       await secureStorage.write(key: pinHashKey, value: hash);
-       final prefs = await SharedPreferences.getInstance();
-       await prefs.remove('pin_hash');
-       if (mounted) msg(context, 'PIN atualizado com armazenamento seguro.');
-     } else if (v != null && mounted) {
-       msg(context, 'O PIN precisa ter exatamente 6 números.');
-     }
-     c.dispose();
-   })),
-   Card(
-     margin: const EdgeInsets.only(top: 8),
-     child: Padding(
-       padding: const EdgeInsets.all(16),
-       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-         Container(padding: const EdgeInsets.all(9), decoration: BoxDecoration(color: blue.withOpacity(.09), borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.shield_outlined, color: blue, size: 21)),
-         const SizedBox(width: 12),
-         const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-           Text('Seus dados protegidos', style: TextStyle(color: const Color(0xFFF0F3F6), fontWeight: FontWeight.w800, fontSize: 14)),
-           SizedBox(height: 5),
-           Text('Os dados financeiros ficam em banco local criptografado com SQLCipher. Os backups .bzen são protegidos por senha e criptografia. O PIN protege o acesso à interface.', style: TextStyle(color: Color(0xFF9AA8B5), fontSize: 12, height: 1.4)),
-         ])),
-       ]),
-     ),
-   ),
- ]);
+ Widget settings() {
+  final horizontal = pageHorizontalPadding(MediaQuery.sizeOf(context).width);
+  Widget section(String title, List<Widget> items) => Padding(padding: const EdgeInsets.only(bottom: 18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Padding(padding: const EdgeInsets.only(left: 3, bottom: 9), child: Text(title.toUpperCase(), style: const TextStyle(color: Color(0xFF9AA8B5), fontSize: 11, letterSpacing: 1.1, fontWeight: FontWeight.w800))),
+    Card(margin: EdgeInsets.zero, child: Column(children: items)),
+  ]));
+  Widget action(IconData icon, String title, String subtitle, VoidCallback onTap, {bool last = false, Color color = const Color(0xFF19B894)}) => Column(children: [
+    ListTile(minVerticalPadding: 10, contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
+      leading: Container(width: 42, height: 42, decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(13)), child: Icon(icon, color: color)),
+      title: Text(title, style: const TextStyle(color: Color(0xFFF0F3F6), fontWeight: FontWeight.w700)),
+      subtitle: Padding(padding: const EdgeInsets.only(top: 3), child: Text(subtitle, style: const TextStyle(color: Color(0xFF9AA8B5), fontSize: 12))),
+      trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF9AA8B5)), onTap: onTap),
+    if (!last) const Divider(height: 1, indent: 70),
+  ]);
+  return ListView(padding: EdgeInsets.fromLTRB(horizontal, 20, horizontal, 32), children: [
+    const Text('Ajustes', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: Color(0xFFF0F3F6))),
+    const SizedBox(height: 4), const Text('Configure seu controle financeiro e sua proteção.', style: TextStyle(color: Color(0xFF9AA8B5))), const SizedBox(height: 18),
+    section('Financeiro', [
+      action(Icons.account_balance_wallet_outlined, 'Saldo inicial', 'Atual: ${brl.format(openingBalance)}', editOpeningBalance),
+      action(Icons.category_outlined, 'Categorias', 'Organize entradas e despesas', manageCategories, last: true),
+    ]),
+    section('Dados e segurança', [
+      action(Icons.lock_outline_rounded, 'Configurar ou alterar PIN', 'Proteja a abertura do aplicativo', () async {
+        final c = TextEditingController();
+        final v = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(title: const Text('PIN de 6 dígitos'),
+          content: TextField(controller: c, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)], maxLength: 6, obscureText: true, decoration: const InputDecoration(hintText: 'Digite o novo PIN')),
+          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')), FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Salvar'))]));
+        if (v != null && v.length == 6 && v.codeUnits.every((unit) => unit >= 48 && unit <= 57)) {
+          final hash = sha256.convert(utf8.encode(v)).toString();
+          await secureStorage.write(key: pinHashKey, value: hash);
+          final prefs = await SharedPreferences.getInstance(); await prefs.remove('pin_hash');
+          if (mounted) msg(context, 'PIN atualizado com armazenamento seguro.');
+        } else if (v != null && mounted) { msg(context, 'O PIN precisa ter exatamente 6 números.'); }
+        c.dispose();
+      }),
+      action(Icons.backup_outlined, 'Exportar backup', 'Criar cópia criptografada .bzen', backup),
+      action(Icons.restore_rounded, 'Restaurar backup', 'Importar dados de um arquivo', restore, last: true),
+    ]),
+    Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: const Color(0xFF142F31), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFF28504B))), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const Icon(Icons.shield_outlined, color: Color(0xFF19B894), size: 23), const SizedBox(width: 12),
+      const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Proteção dos seus dados', style: TextStyle(color: Color(0xFFF0F3F6), fontWeight: FontWeight.w800)),
+        SizedBox(height: 5), Text('O banco local usa SQLCipher. Os arquivos .bzen usam criptografia autenticada e senha. Guarde a senha do backup: ela não pode ser recuperada.', style: TextStyle(color: Color(0xFFB8C8C7), fontSize: 12, height: 1.45)),
+      ])),
+    ])),
+  ]);
  }
   class TxDialog extends StatefulWidget {
   final Tx? old;
@@ -1500,7 +1523,7 @@ class _GoalDialogState extends State<GoalDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     backgroundColor: const Color(0xFF1B2835),
-    surfaceTintColor: Colors.white,
+    surfaceTintColor: const Color(0xFF1B2835),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
     title: Row(children: [
       Container(
@@ -1595,12 +1618,12 @@ class _PinGateState extends State<PinGate>{
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.lock_outline, color: const Color(0xFF1B2835), size: 48),
+                const Icon(Icons.lock_outline, color: const Color(0xFF19B894), size: 48),
                 const SizedBox(height: 20),
                 const Text(
                   'Bolso Zen',
                   style: TextStyle(
-                    color: const Color(0xFF1B2835),
+                    color: const Color(0xFFF0F3F6),
                     fontSize: 25,
                     fontWeight: FontWeight.bold,
                   ),
@@ -1618,7 +1641,7 @@ class _PinGateState extends State<PinGate>{
                     if (error != null) setState(() => error = null);
                   },
                   obscureText: true,
-                  style: const TextStyle(color: const Color(0xFF1B2835)),
+                  style: const TextStyle(color: const Color(0xFFF0F3F6)),
                   decoration: InputDecoration(
                     errorText: error,
                     counterStyle: const TextStyle(color: Colors.white70),
