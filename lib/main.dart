@@ -328,8 +328,41 @@ class _AppState extends State<App> {
  Future<void> refresh() async {await _load();}
  List<Tx> get monthTx=>txs.where((t)=>t.date.startsWith(monthKey(selected))).toList();
  double sum(Iterable<Tx> list,String type,{String? status})=>list.where((t)=>t.type==type&&(status==null||t.status==status)).fold<double>(0.0,(a,b)=>a+b.amount);
- Future<void> addTx([Tx? old]) async {final result=await showDialog<Tx>(context:context,builder:(_)=>TxDialog(old:old));if(result!=null) await Store.saveTx(result);await refresh();}
- Future<void> addGoal([Goal? old]) async {final result=await showDialog<Goal>(context:context,builder:(_)=>GoalDialog(old:old));if(result!=null) await Store.saveGoal(result);await refresh();}
+ Future<void> addTx([Tx? old]) async {
+   try {
+     final result = await showDialog<Tx>(
+       context: context,
+       builder: (_) => TxDialog(old: old),
+     );
+     if (result != null) await Store.saveTx(result);
+     if (mounted) await refresh();
+   } catch (error, stackTrace) {
+     debugPrint('Falha ao salvar lançamento: $error');
+     debugPrintStack(stackTrace: stackTrace);
+     if (mounted) {
+       msg(context, 'Não foi possível salvar o lançamento. Tente novamente.');
+       await refresh();
+     }
+   }
+ }
+
+ Future<void> addGoal([Goal? old]) async {
+   try {
+     final result = await showDialog<Goal>(
+       context: context,
+       builder: (_) => GoalDialog(old: old),
+     );
+     if (result != null) await Store.saveGoal(result);
+     if (mounted) await refresh();
+   } catch (error, stackTrace) {
+     debugPrint('Falha ao salvar meta: $error');
+     debugPrintStack(stackTrace: stackTrace);
+     if (mounted) {
+       msg(context, 'Não foi possível salvar a meta. Tente novamente.');
+       await refresh();
+     }
+   }
+ }
  Future<void> backup() async {
    try {
      final data = await Store.backup();
@@ -855,8 +888,19 @@ class _AppState extends State<App> {
                    ) ?? false;
                  },
                  onDismissed: (_) async {
-                   await Store.deleteTx(filtered[i].id!);
-                   await refresh();
+                   try {
+                     await Store.deleteTx(filtered[i].id!);
+                     await refresh();
+                   } catch (error, stackTrace) {
+                     debugPrint('Falha ao excluir lançamento: $error');
+                     debugPrintStack(stackTrace: stackTrace);
+                     if (mounted) {
+                       await refresh();
+                       if (mounted) {
+                         msg(context, 'Não foi possível excluir o lançamento. Tente novamente.');
+                       }
+                     }
+                   }
                  },
                  child: txTile(filtered[i]),
                ),
