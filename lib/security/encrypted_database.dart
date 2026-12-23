@@ -5,6 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart' as legacy;
 import 'package:sqflite_sqlcipher/sqflite.dart' as cipher;
+import 'package:sqflite_sqlcipher/sqflite.dart' show Sqflite;
 
 /// Opens SQLCipher and performs a one-time, verified migration of the old
 /// plaintext database. The plaintext file is retained until the encrypted
@@ -53,6 +54,7 @@ class EncryptedDatabase {
 
     final database = await cipher.openDatabase(path, password: key);
     await database.rawQuery('PRAGMA cipher_version');
+    await _ensureDefaultCategories(database);
     if (await backupFile.exists()) {
       await backupFile.delete();
     }
@@ -149,6 +151,11 @@ class EncryptedDatabase {
     await database.execute(
       'CREATE TABLE categories(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,type TEXT NOT NULL,UNIQUE(name,type))',
     );
+  }
+
+  static Future<void> _ensureDefaultCategories(cipher.Database database) async {
+    final count = Sqflite.firstIntValue(await database.rawQuery('SELECT COUNT(*) FROM categories')) ?? 0;
+    if (count > 0) return;
     const defaults = [
       ('Benefício', 'Entrada'), ('Salário', 'Entrada'),
       ('Trabalho / serviço', 'Entrada'), ('Publicidade / divulgação', 'Entrada'),
@@ -160,11 +167,7 @@ class EncryptedDatabase {
       ('Educação', 'Saída'), ('Outras despesas', 'Saída'),
     ];
     for (final category in defaults) {
-      await database.insert(
-        'categories',
-        {'name': category.$1, 'type': category.$2},
-        conflictAlgorithm: legacy.ConflictAlgorithm.ignore,
-      );
+      await database.insert('categories', {'name': category.$1, 'type': category.$2});
     }
   }
 }
