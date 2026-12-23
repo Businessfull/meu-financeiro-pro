@@ -469,7 +469,7 @@ class _AppState extends State<App> {
      if (!mounted) return;
      await Share.shareXFiles(
        [XFile(file.path)],
-       text: 'Backup do Meu Financeiro',
+       text: 'Backup do Descomplica',
      );
    } catch (error, stackTrace) {
      debugPrint('Falha ao criar backup: $error\\n$stackTrace');
@@ -532,7 +532,7 @@ class _AppState extends State<App> {
     return Scaffold(
       appBar: AppBar(
         title: const Text(
-          'Meu Financeiro',
+          'Descomplica',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
         actions: [
@@ -1607,7 +1607,7 @@ class _PinGateState extends State<PinGate>{
                 const Icon(Icons.lock_outline, color: Colors.white, size: 48),
                 const SizedBox(height: 20),
                 const Text(
-                  'Meu Financeiro',
+                  'Descomplica',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 25,
