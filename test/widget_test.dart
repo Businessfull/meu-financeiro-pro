@@ -62,6 +62,13 @@ void main() {
       expect(isValidIsoDate('22/12/2026'), isFalse);
     });
 
+    test('não permite guardar além do valor restante da meta', () {
+      expect(canAddToGoal(target: 1000, saved: 750, amount: 250), isTrue);
+      expect(canAddToGoal(target: 1000, saved: 750, amount: 251), isFalse);
+      expect(canAddToGoal(target: 1000, saved: 1000, amount: 1), isFalse);
+      expect(canAddToGoal(target: 0, saved: 0, amount: 1), isFalse);
+    });
+
     test('calcula saldo atual com saldo inicial e apenas movimentações efetivadas', () {
       final transactions = [
         Tx(type: 'Entrada', date: '2026-12-22', category: 'Salário', description: 'Salário', status: 'Recebido', amount: 200),
