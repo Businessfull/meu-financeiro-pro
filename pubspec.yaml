@@ -1,5 +1,5 @@
 name: meu_financeiro
-description: Descomplica — seu dinheiro sem drama.
+description: Bolso Zen — organize a grana, relaxe a cabeça.
 publish_to: "none"
 version: 1.0.0+1
 
@@ -16,6 +16,7 @@ dependencies:
   shared_preferences: any
   intl: any
   crypto: any
+  flutter_secure_storage: ^9.2.4
   file_picker: ^10.1.2
   share_plus: ^11.0.0
   path_provider: any
