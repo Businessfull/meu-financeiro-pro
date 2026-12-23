@@ -11,6 +11,23 @@ void main() {
     tzdata.initializeTimeZones();
   });
 
+  group('responsividade', () {
+    test('usa margens compactas em celulares pequenos', () {
+      expect(pageHorizontalPadding(320), 14);
+      expect(pageHorizontalPadding(359), 14);
+      expect(pageHorizontalPadding(360), 18);
+      expect(pageHorizontalPadding(412), 18);
+      expect(pageHorizontalPadding(600), 24);
+    });
+
+    test('limita largura dos formulários sem ultrapassar a tela', () {
+      expect(dialogContentWidth(320), 272);
+      expect(dialogContentWidth(360), 312);
+      expect(dialogContentWidth(600), 520);
+      expect(dialogContentWidth(900), 520);
+    });
+  });
+
   group('validações financeiras', () {
     test('formata entrada monetária automaticamente', () {
       expect(moneyInputText(1200), '1.200,00');
