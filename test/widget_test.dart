@@ -254,6 +254,10 @@ void main() {
       await tester.pump();
 
       expect(find.text('Digite os 6 números do PIN'), findsOneWidget);
+
+      await tester.enterText(field, '123456');
+      await tester.pump();
+      expect(find.text('Digite os 6 números do PIN'), findsNothing);
     });
 
     testWidgets('PIN correto aciona o desbloqueio', (tester) async {
