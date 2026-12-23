@@ -1269,11 +1269,7 @@ class _TxDialogState extends State<TxDialog> {
   late String type, status, date, category;
   late TextEditingController amount, description, notes;
   List<String> cats = [];
-  Timer? autosaveTimer;
   int? draftId;
-  bool autosaving = false;
-  int editVersion = 0;
-  int savedVersion = 0;
 
   @override
   void initState() {
@@ -1314,7 +1310,6 @@ class _TxDialogState extends State<TxDialog> {
 
   @override
   void dispose() {
-    autosaveTimer?.cancel();
     amount.dispose();
     description.dispose();
     notes.dispose();
@@ -1327,12 +1322,9 @@ class _TxDialogState extends State<TxDialog> {
     scheduleAutosave();
   }
 
-  Future<bool> _flushAutosave() async => true;
-
   // Os dados só são persistidos quando o usuário confirma em "Salvar lançamento".
   // Fechar ou cancelar o diálogo descarta o formulário sem criar rascunhos.
   void scheduleAutosave() {}
-  void _queueAutosave() {}
 
   InputDecoration field(String label, IconData icon, {String? hint}) =>
       InputDecoration(labelText: label, hintText: hint, prefixIcon: Icon(icon),
@@ -1418,7 +1410,7 @@ class _TxDialogState extends State<TxDialog> {
       ),
       FilledButton.icon(onPressed: () async {
         if (!form.currentState!.validate() || category.isEmpty) return;
-        if (!await _flushAutosave() || !mounted) return;
+        if (!mounted) return;
         Navigator.pop(context, Tx(id: draftId ?? widget.old?.id, type: type, date: date.trim(), category: category, description: description.text.trim(), amount: parseMoney(amount.text)!, status: status, notes: notes.text.trim(), createdAt: widget.old?.createdAt));
       },
         style: FilledButton.styleFrom(backgroundColor: blue, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)),
@@ -1455,7 +1447,6 @@ class _GoalDialogState extends State<GoalDialog> {
 
   @override
   void dispose() {
-    autosaveTimer?.cancel();
     name.dispose();
     target.dispose();
     deadline.dispose();
@@ -1468,11 +1459,8 @@ class _GoalDialogState extends State<GoalDialog> {
     scheduleAutosave();
   }
 
-  Future<bool> _flushAutosave() async => true;
-
   // A meta só é persistida ao confirmar em "Salvar meta".
   void scheduleAutosave() {}
-  void _queueAutosave() {}
 
   @override
   Widget build(BuildContext context) => AlertDialog(
