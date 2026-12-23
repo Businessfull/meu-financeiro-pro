@@ -162,20 +162,18 @@ class Store {
     // Migrate the legacy plaintext preference into the encrypted SQLCipher DB.
     final preferences = await SharedPreferences.getInstance();
     final legacyValue = preferences.getDouble(openingBalanceKey) ?? 0;
-    await database.insert(
-      'app_settings',
-      {'key': openingBalanceKey, 'value': legacyValue.toString()},
-      conflictAlgorithm: cipher.ConflictAlgorithm.replace,
+    await database.rawInsert(
+      'INSERT OR REPLACE INTO app_settings(key, value) VALUES (?, ?)',
+      [openingBalanceKey, legacyValue.toString()],
     );
     await preferences.remove(openingBalanceKey);
     return legacyValue;
   }
   static Future<void> setOpeningBalance(double value) async {
     if (!value.isFinite || value < 0) throw ArgumentError.value(value, 'value', 'O saldo inicial deve ser válido e não negativo.');
-    await (await db).insert(
-      'app_settings',
-      {'key': openingBalanceKey, 'value': value.toString()},
-      conflictAlgorithm: cipher.ConflictAlgorithm.replace,
+    await (await db).rawInsert(
+      'INSERT OR REPLACE INTO app_settings(key, value) VALUES (?, ?)',
+      [openingBalanceKey, value.toString()],
     );
     await (await SharedPreferences.getInstance()).remove(openingBalanceKey);
   }
@@ -366,10 +364,9 @@ class Store {
       for (final row in categories) {
         await txn.insert('categories', row);
       }
-      await txn.insert(
-        'app_settings',
-        {'key': openingBalanceKey, 'value': initialBalance.toDouble().toString()},
-        conflictAlgorithm: cipher.ConflictAlgorithm.replace,
+      await txn.rawInsert(
+        'INSERT OR REPLACE INTO app_settings(key, value) VALUES (?, ?)',
+        [openingBalanceKey, initialBalance.toDouble().toString()],
       );
     });
   }
