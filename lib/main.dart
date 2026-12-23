@@ -462,7 +462,7 @@ class _AppState extends State<App> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const Icon(Icons.cloud_off_outlined, size: 42, color: red),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 8),
                         Text(loadError!, textAlign: TextAlign.center),
                         const SizedBox(height: 16),
                         FilledButton.icon(
@@ -1182,7 +1182,7 @@ class _TxDialogState extends State<TxDialog> {
     final o = widget.old;
     type = o?.type ?? 'Saída';
     status = o?.status ?? 'Pago';
-    date = o?.date ?? day(nowBrazil());
+    date = formatDateForDisplay(o?.date ?? day(nowBrazil()));
     category = o?.category ?? '';
     amount = TextEditingController(text: o == null ? '' : moneyInputText(o.amount));
     draftId = o?.id;
@@ -1249,7 +1249,7 @@ class _TxDialogState extends State<TxDialog> {
       final draft = Tx(
         id: draftId,
         type: type,
-        date: date.trim(),
+        date: parseDateInputToIso(date.trim()) ?? '',
         category: category,
         description: description.text.trim(),
         amount: value,
@@ -1295,7 +1295,7 @@ class _TxDialogState extends State<TxDialog> {
       if (value == null || value <= 0) return;
       final versionBeingSaved = editVersion;
       autosaving = true;
-      final draft = Tx(id: draftId, type: type, date: date.trim(), category: category, description: description.text.trim(), amount: value, status: status, notes: notes.text.trim(), createdAt: widget.old?.createdAt);
+      final draft = Tx(id: draftId, type: type, date: parseDateInputToIso(date.trim()) ?? '', category: category, description: description.text.trim(), amount: value, status: status, notes: notes.text.trim(), createdAt: widget.old?.createdAt);
       try {
         await Store.saveTx(draft);
         draftId = draft.id;
@@ -1311,7 +1311,8 @@ class _TxDialogState extends State<TxDialog> {
   }
 
   InputDecoration field(String label, IconData icon, {String? hint}) =>
-      InputDecoration(labelText: label, hintText: hint, prefixIcon: Icon(icon),
+      InputDecoration(labelText: label, hintText: hint, prefixIcon: Icon(icon), isDense: true,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         filled: true, fillColor: const Color(0xFFF5F7FB),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
         enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
@@ -1321,21 +1322,24 @@ class _TxDialogState extends State<TxDialog> {
   Widget build(BuildContext context) => AlertDialog(
     backgroundColor: Colors.white,
     surfaceTintColor: Colors.white,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
-    titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 8),
-    contentPadding: const EdgeInsets.fromLTRB(22, 8, 22, 8),
-    actionsPadding: const EdgeInsets.fromLTRB(22, 8, 22, 20),
+    insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+    titlePadding: const EdgeInsets.fromLTRB(18, 16, 18, 4),
+    contentPadding: const EdgeInsets.fromLTRB(18, 4, 18, 4),
+    actionsPadding: const EdgeInsets.fromLTRB(18, 4, 18, 14),
     title: Row(children: [
       Container(width: 44, height: 44, decoration: BoxDecoration(color: blue.withOpacity(.10), borderRadius: BorderRadius.circular(14)),
         child: Icon(widget.old == null ? Icons.add_card_rounded : Icons.edit_note_rounded, color: blue)),
       const SizedBox(width: 12),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(widget.old == null ? 'Novo lançamento' : 'Editar lançamento', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: navy)),
-        const SizedBox(height: 2),
-        const Text('Preencha os detalhes da movimentação', style: TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.w400)),
+        const SizedBox(height: 1),
+        const Text('Detalhes da movimentação', style: TextStyle(fontSize: 11, color: Colors.black54)),
       ])),
     ]),
-    content: SizedBox(width: 420, child: SingleChildScrollView(child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
+    content: ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.52),
+      child: SizedBox(width: 420, child: SingleChildScrollView(child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
       DropdownButtonFormField<String>(value: type, decoration: field('Tipo de movimentação', Icons.swap_vert_rounded),
         items: const [DropdownMenuItem(value: 'Entrada', child: Text('Entrada')), DropdownMenuItem(value: 'Saída', child: Text('Saída'))],
         onChanged: (v) async {
@@ -1378,11 +1382,12 @@ class _TxDialogState extends State<TxDialog> {
       DropdownButtonFormField<String>(value: status, decoration: field('Situação', Icons.flag_outlined),
         items: (type == 'Entrada' ? ['Recebido', 'Pendente'] : ['Pago', 'Pendente']).map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) { status = v!; scheduleAutosave(); }),
       const SizedBox(height: 12),
-      TextFormField(initialValue: date, decoration: field('Data da movimentação', Icons.calendar_today_outlined, hint: 'AAAA-MM-DD'),
-        onChanged: (v) { date = v; scheduleAutosave(); }, validator: (v) => isValidIsoDate((v ?? '').trim()) ? null : 'Use uma data válida: AAAA-MM-DD'),
+      TextFormField(initialValue: date, decoration: field('Data da movimentação', Icons.calendar_today_outlined, hint: 'DD/MM/AAAA'),
+        onChanged: (v) { date = v; scheduleAutosave(); }, validator: (v) => parseDateInputToIso((v ?? '').trim()) != null ? null : 'Use uma data válida: DD/MM/AAAA'),
       const SizedBox(height: 12),
       TextFormField(controller: notes, maxLines: 2, onChanged: (_) => scheduleAutosave(), decoration: field('Observações (opcional)', Icons.notes_rounded)),
     ])))),
+    ),
     actions: [
       OutlinedButton(onPressed: () async {
         if (!form.currentState!.validate() || category.isEmpty) {
@@ -1680,6 +1685,11 @@ class FileX{final String path;FileX(this.path);Future<void> write(String text)as
 }
 String dateInputText(String value) {
   if (value.isEmpty) return '';
+  final parsed = parseDateInputToIso(value);
+  if (parsed == null || parsed.isEmpty) return value;
+  return DateFormat('dd/MM/yyyy').format(DateTime.parse(parsed));
+}
+String formatDateForDisplay(String value) {
   final parsed = parseDateInputToIso(value);
   if (parsed == null || parsed.isEmpty) return value;
   return DateFormat('dd/MM/yyyy').format(DateTime.parse(parsed));
