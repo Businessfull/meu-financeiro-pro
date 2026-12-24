@@ -1378,54 +1378,85 @@ Widget _insightMetric(String label, double value, Color color, IconData icon) =>
    nameController.dispose();
  }
  Widget settings() {
-  final horizontal = pageHorizontalPadding(MediaQuery.sizeOf(context).width);
-  Widget section(String title, List<Widget> items) => Padding(padding: const EdgeInsets.only(bottom: 18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Padding(padding: const EdgeInsets.only(left: 3, bottom: 9), child: Text(title.toUpperCase(), style: const TextStyle(color: Color(0xFF9AA8B5), fontSize: 11, letterSpacing: 1.1, fontWeight: FontWeight.w800))),
-    Card(margin: EdgeInsets.zero, child: Column(children: items)),
-  ]));
-  Widget action(IconData icon, String title, String subtitle, VoidCallback onTap, {bool last = false, Color color = const Color(0xFF19B894)}) => Column(children: [
-    ListTile(minVerticalPadding: 10, contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
-      leading: Container(width: 42, height: 42, decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(13)), child: Icon(icon, color: color)),
-      title: Text(title, style: const TextStyle(color: Color(0xFFF0F3F6), fontWeight: FontWeight.w700)),
-      subtitle: Padding(padding: const EdgeInsets.only(top: 3), child: Text(subtitle, style: const TextStyle(color: Color(0xFF9AA8B5), fontSize: 12))),
-      trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF9AA8B5)), onTap: onTap),
-    if (!last) const Divider(height: 1, indent: 70),
-  ]);
-  return ListView(padding: EdgeInsets.fromLTRB(horizontal, 20, horizontal, 32), children: [
-    const PageHeader(
-       title: 'Ajustes',
-       subtitle: 'Configure seu controle financeiro e sua proteção.',
+   final horizontal = pageHorizontalPadding(MediaQuery.sizeOf(context).width);
+   Widget section(String title, String caption, List<Widget> items) => Padding(
+     padding: const EdgeInsets.only(bottom: 18),
+     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+       Padding(padding: const EdgeInsets.only(left: 3, bottom: 9), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+         Text(title.toUpperCase(), style: const TextStyle(color: Color(0xFFB5C2CC), fontSize: 10, letterSpacing: 1.15, fontWeight: FontWeight.w800)),
+         const SizedBox(height: 3),
+         Text(caption, style: const TextStyle(color: Color(0xFF81919F), fontSize: 11)),
+       ])),
+       Container(decoration: BoxDecoration(color: const Color(0xFF151F2B), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF293847))), child: Column(children: items)),
+     ]),
+   );
+   Widget action(IconData icon, String title, String subtitle, VoidCallback onTap, {bool last = false, Color color = const Color(0xFF39D6B0)}) => Column(children: [
+     ListTile(
+       minVerticalPadding: 11,
+       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+       leading: Container(width: 44, height: 44, decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)), child: Icon(icon, color: color, size: 21)),
+       title: Text(title, style: const TextStyle(color: Color(0xFFF3F6F8), fontWeight: FontWeight.w700, fontSize: 13)),
+       subtitle: Padding(padding: const EdgeInsets.only(top: 4), child: Text(subtitle, style: const TextStyle(color: Color(0xFF9AA8B5), fontSize: 11, height: 1.3))),
+       trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Color(0xFF81919F)),
+       onTap: onTap,
+     ),
+     if (!last) const Divider(height: 1, indent: 74, endIndent: 14),
+   ]);
+   return ListView(padding: EdgeInsets.fromLTRB(horizontal, 20, horizontal, 36), children: [
+     const PageHeader(title: 'Ajustes', subtitle: 'Seu aplicativo, suas preferências e sua segurança.'),
+     const SizedBox(height: 20),
+     Container(
+       padding: const EdgeInsets.all(17),
+       decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF153A38), Color(0xFF172B3A)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFF31534E))),
+       child: Row(children: [
+         Container(width: 46, height: 46, decoration: BoxDecoration(color: Colors.white.withValues(alpha: .10), borderRadius: BorderRadius.circular(15)), child: const Icon(Icons.shield_rounded, color: Color(0xFF69E4C4))),
+         const SizedBox(width: 13),
+         const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+           Text('Bolso Zen protegido', style: TextStyle(color: Color(0xFFF3F6F8), fontWeight: FontWeight.w800, fontSize: 14)),
+           SizedBox(height: 4),
+           Text('Seus dados financeiros ficam armazenados com proteção local.', style: TextStyle(color: Color(0xFFB8D8CE), fontSize: 11, height: 1.35)),
+         ])),
+       ]),
+     ),
+     const SizedBox(height: 22),
+     section('Organização financeira', 'Ajuste as informações usadas nos seus cálculos.', [
+       action(Icons.account_balance_wallet_outlined, 'Saldo inicial', 'Atual: ${brl.format(openingBalance)}', editOpeningBalance),
+       action(Icons.category_outlined, 'Categorias', 'Organize entradas e despesas', manageCategories, last: true),
+     ]),
+     section('Privacidade e segurança', 'Proteja e mantenha uma cópia dos seus dados.', [
+       action(Icons.lock_outline_rounded, 'Configurar ou alterar PIN', 'Proteja a abertura do aplicativo', () async {
+         final c = TextEditingController();
+         final v = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(title: const Text('PIN de 6 dígitos'),
+           content: TextField(controller: c, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)], maxLength: 6, obscureText: true, decoration: const InputDecoration(hintText: 'Digite o novo PIN')),
+           actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')), FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Salvar'))]));
+         if (v != null && v.length == 6 && v.codeUnits.every((unit) => unit >= 48 && unit <= 57)) {
+           final hash = await PinSecurity.hash(v);
+           await secureStorage.write(key: pinHashKey, value: hash);
+           final prefs = await SharedPreferences.getInstance(); await prefs.remove('pin_hash');
+           if (mounted) msg(context, 'PIN atualizado com armazenamento seguro.');
+         } else if (v != null && mounted) { msg(context, 'O PIN precisa ter exatamente 6 números.'); }
+         c.dispose();
+       }),
+       action(Icons.backup_outlined, 'Exportar backup', 'Criar cópia criptografada .bzen', backup),
+       action(Icons.restore_rounded, 'Restaurar backup', 'Importar dados de um arquivo', restore, last: true),
+     ]),
+     Container(
+       padding: const EdgeInsets.all(16),
+       decoration: BoxDecoration(color: const Color(0xFF14272D), borderRadius: BorderRadius.circular(19), border: Border.all(color: const Color(0xFF29464B))),
+       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+         const Icon(Icons.verified_user_outlined, color: Color(0xFF39D6B0), size: 23),
+         const SizedBox(width: 12),
+         const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+           Text('Como seus dados são protegidos', style: TextStyle(color: Color(0xFFF3F6F8), fontWeight: FontWeight.w800, fontSize: 13)),
+           SizedBox(height: 6),
+           Text('O banco local usa SQLCipher. Os arquivos .bzen usam criptografia autenticada e senha. Guarde a senha do backup: ela não pode ser recuperada.', style: TextStyle(color: Color(0xFFB8C8C7), fontSize: 11, height: 1.5)),
+         ])),
+       ]),
      ),
      const SizedBox(height: 18),
-    section('Financeiro', [
-      action(Icons.account_balance_wallet_outlined, 'Saldo inicial', 'Atual: ${brl.format(openingBalance)}', editOpeningBalance),
-      action(Icons.category_outlined, 'Categorias', 'Organize entradas e despesas', manageCategories, last: true),
-    ]),
-    section('Dados e segurança', [
-      action(Icons.lock_outline_rounded, 'Configurar ou alterar PIN', 'Proteja a abertura do aplicativo', () async {
-        final c = TextEditingController();
-        final v = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(title: const Text('PIN de 6 dígitos'),
-          content: TextField(controller: c, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)], maxLength: 6, obscureText: true, decoration: const InputDecoration(hintText: 'Digite o novo PIN')),
-          actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')), FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Salvar'))]));
-        if (v != null && v.length == 6 && v.codeUnits.every((unit) => unit >= 48 && unit <= 57)) {
-          final hash = await PinSecurity.hash(v);
-          await secureStorage.write(key: pinHashKey, value: hash);
-          final prefs = await SharedPreferences.getInstance(); await prefs.remove('pin_hash');
-          if (mounted) msg(context, 'PIN atualizado com armazenamento seguro.');
-        } else if (v != null && mounted) { msg(context, 'O PIN precisa ter exatamente 6 números.'); }
-        c.dispose();
-      }),
-      action(Icons.backup_outlined, 'Exportar backup', 'Criar cópia criptografada .bzen', backup),
-      action(Icons.restore_rounded, 'Restaurar backup', 'Importar dados de um arquivo', restore, last: true),
-    ]),
-    Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: const Color(0xFF142F31), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFF28504B))), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Icon(Icons.shield_outlined, color: Color(0xFF19B894), size: 23), const SizedBox(width: 12),
-      const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Proteção dos seus dados', style: TextStyle(color: Color(0xFFF0F3F6), fontWeight: FontWeight.w800)),
-        SizedBox(height: 5), Text('O banco local usa SQLCipher. Os arquivos .bzen usam criptografia autenticada e senha. Guarde a senha do backup: ela não pode ser recuperada.', style: TextStyle(color: Color(0xFFB8C8C7), fontSize: 12, height: 1.45)),
-      ])),
-    ])),
-  ]);
+     const Center(child: Text('BOLSO ZEN  •  CONTROLE COM TRANQUILIDADE', style: TextStyle(color: Color(0xFF687987), fontSize: 9, letterSpacing: 1.1, fontWeight: FontWeight.w700))),
+   ]);
+  }
  }
 }
 
