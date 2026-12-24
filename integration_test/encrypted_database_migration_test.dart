@@ -11,6 +11,7 @@ void main() {
   test(
     'migrates a real plaintext SQLite database to SQLCipher and recovers a verified staging swap',
     () async {
+      print('[SQLCIPHER] Fase 1/7: preparando arquivos temporários');
       final directory = await cipher.getDatabasesPath();
       final path = p.join(directory, 'meu_financeiro.db');
       final mainFile = File(path);
@@ -25,8 +26,7 @@ void main() {
         }
       }
 
-      // Build a genuine legacy, unencrypted SQLite database at the same path
-      // used by the production EncryptedDatabase.open() implementation.
+      print('[SQLCIPHER] Fase 2/7: criando banco SQLite legado em texto puro');
       final legacy = await cipher.openDatabase(path);
       await legacy.execute(
         'CREATE TABLE transactions(id INTEGER PRIMARY KEY AUTOINCREMENT,type TEXT NOT NULL,date TEXT NOT NULL,category TEXT NOT NULL,description TEXT NOT NULL,status TEXT NOT NULL,amount REAL NOT NULL,method TEXT,notes TEXT,created_at TEXT)',
@@ -57,6 +57,7 @@ void main() {
       await legacy.insert('categories', {'name': 'Salário', 'type': 'Entrada'});
       await legacy.close();
 
+      print('[SQLCIPHER] Fase 3/7: confirmando cabeçalho SQLite sem criptografia');
       final plaintextHeader = await mainFile.openRead(0, 16).fold<List<int>>(
         <int>[],
         (all, part) => all..addAll(part),
@@ -67,8 +68,7 @@ void main() {
         reason: 'A fixture precisa ser um SQLite legado realmente sem criptografia.',
       );
 
-      // This is the production migration path, including row-count and
-      // cipher-integrity checks, close/reopen, indexes and backup cleanup.
+      print('[SQLCIPHER] Fase 4/7: executando migração de produção e verificando dados');
       var encrypted = await EncryptedDatabase.open();
       expect((await encrypted.query('transactions')).single['description'],
           'Registro legado de teste');
@@ -78,6 +78,7 @@ void main() {
       expect(cipherVersion, isNotEmpty);
       await encrypted.close();
 
+      print('[SQLCIPHER] Fase 5/7: confirmando que o arquivo final está criptografado');
       final encryptedHeader = await mainFile.openRead(0, 16).fold<List<int>>(
         <int>[],
         (all, part) => all..addAll(part),
@@ -88,8 +89,7 @@ void main() {
         reason: 'O banco final não pode continuar em texto puro.',
       );
 
-      // Model the crash window after staging was verified and the plaintext
-      // source moved aside, but before staging was promoted to the main path.
+      print('[SQLCIPHER] Fase 6/7: simulando interrupção durante troca dos arquivos');
       await mainFile.copy(stagingFile.path);
       await mainFile.rename(backupFile.path);
       await recoverInterruptedMigrationFiles(
@@ -102,12 +102,14 @@ void main() {
       expect(await stagingFile.exists(), isFalse);
       expect(await backupFile.exists(), isTrue);
 
+      print('[SQLCIPHER] Fase 7/7: reabrindo banco recuperado e validando registros');
       encrypted = await EncryptedDatabase.open();
       expect((await encrypted.query('transactions')).single['description'],
           'Registro legado de teste');
       expect((await encrypted.query('goals')).single['saved'], 1250.0);
       expect(await backupFile.exists(), isFalse);
       await encrypted.close();
+      print('[SQLCIPHER] APROVADO: migração, integridade e recuperação verificadas.');
     },
   );
 }
