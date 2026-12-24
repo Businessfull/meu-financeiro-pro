@@ -1411,7 +1411,9 @@ Widget _insightMetric(String label, double value, Color color, IconData icon) =>
      ]),
    );
    Widget action(IconData icon, String title, String subtitle, VoidCallback onTap, {bool last = false, Color color = const Color(0xFF43BFA1)}) => Column(children: [
-     ListTile(
+     Material(
+       color: const Color(0xFF17232D),
+       child: istTile(
        minVerticalPadding: 11,
        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
        leading: Container(width: 44, height: 44, decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)), child: Icon(icon, color: color, size: 21)),
@@ -1420,6 +1422,8 @@ Widget _insightMetric(String label, double value, Color color, IconData icon) =>
        trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Color(0xFF81919F)),
        onTap: onTap,
      ),
+     ),
+
      if (!last) const Divider(height: 1, indent: 74, endIndent: 14),
    ]);
    return ListView(padding: EdgeInsets.fromLTRB(horizontal, 20, horizontal, 36), children: [
