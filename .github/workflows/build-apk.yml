@@ -6,6 +6,7 @@ on:
     branches:
       - principal
       - security/hardening
+      - design/bolso-zen-visual-refresh
 
 permissions:
   contents: read
