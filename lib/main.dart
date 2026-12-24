@@ -1769,7 +1769,7 @@ class _PinGateState extends State<PinGate>{
                         );
                         if (attempts >= 5) {
                           final exponent = (attempts - 5).clamp(0, 6);
-                          final delaySeconds = min(1800, 30 * (1 << exponent));
+                          final delaySeconds = min(1800, 30 * (1 << exponent.toInt()));
                           await secureStorage.write(
                             key: 'pin_lock_until_v1',
                             value: (now + delaySeconds * 1000).toString(),
