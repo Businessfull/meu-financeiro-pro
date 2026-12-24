@@ -7,7 +7,7 @@ import 'package:cryptography/cryptography.dart';
 /// Salted PIN verifier with a compatibility path for existing SHA-256 hashes.
 class PinSecurity {
   static const _prefix = 'pbkdf2-sha256';
-  static const _iterations = 310000;
+  static const _iterations = 600000;
   static final _kdf = Pbkdf2(
     macAlgorithm: Hmac.sha256(),
     iterations: _iterations,
