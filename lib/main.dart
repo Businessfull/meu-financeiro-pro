@@ -773,149 +773,106 @@ class _AppState extends State<App> {
       ),
     );
   }
-  Widget dashboard() {
+      Widget _emptyPanel({required IconData icon, required String title, required String subtitle, required String action, required VoidCallback onPressed}) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 26),
+    decoration: BoxDecoration(color: const Color(0xFF151F2B), borderRadius: BorderRadius.circular(21), border: Border.all(color: const Color(0xFF293847))),
+    child: Column(children: [
+      Container(width: 54, height: 54, decoration: BoxDecoration(color: const Color(0xFF1B3937), borderRadius: BorderRadius.circular(18)), child: Icon(icon, color: const Color(0xFF39D6B0), size: 26)),
+      const SizedBox(height: 13),
+      Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFF3F6F8), fontSize: 15, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 6),
+      Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF9AA8B5), fontSize: 12, height: 1.4)),
+      const SizedBox(height: 15),
+      FilledButton.icon(onPressed: onPressed, icon: const Icon(Icons.add_rounded, size: 18), label: Text(action)),
+    ]),
+  );
+
+Widget dashboard() {
     final list = monthTx;
     final income = sum(list, 'Entrada', status: 'Recebido');
     final expenses = sum(list, 'Saída', status: 'Pago');
     final pending = sum(list, 'Saída', status: 'Pendente');
     final balance = income - expenses;
     final horizontal = pageHorizontalPadding(MediaQuery.sizeOf(context).width);
-
+    final monthLabel = DateFormat('MMMM yyyy', 'pt_BR').format(selected);
+    final recent = list.take(4).toList();
     return RefreshIndicator(
       onRefresh: refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(horizontal, 10, horizontal, 116),
+        padding: EdgeInsets.fromLTRB(horizontal, 18, horizontal, 116),
         children: [
-          const Padding(
-            padding: EdgeInsets.only(bottom: 16),
-            child: Text(
-              'SEU DINHEIRO, NO SEU RITMO',
-              style: TextStyle(
-                color: Color(0xFF9AA8B5), fontSize: 11,
-                fontWeight: FontWeight.w800, letterSpacing: 1.25,
-              ),
-            ),
-          ),
+          Row(children: [
+            const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('BEM-VINDO AO BOLSO ZEN', style: TextStyle(color: Color(0xFF8FA3B2), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.35)),
+              SizedBox(height: 5),
+              Text('Seu financeiro', style: TextStyle(color: Color(0xFFF3F6F8), fontSize: 25, fontWeight: FontWeight.w800, letterSpacing: -.7)),
+            ])),
+            Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0xFF182A35), borderRadius: BorderRadius.circular(15), border: Border.all(color: const Color(0xFF2A414D))), child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF39D6B0))),
+          ]),
+          const SizedBox(height: 20),
           Container(
-            padding: const EdgeInsets.fromLTRB(20, 19, 20, 18),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF102B3F), Color(0xFF087E83)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(24),
-              boxShadow: const [BoxShadow(color: Color(0x220B5360), blurRadius: 22, offset: Offset(0, 10))],
+              gradient: const LinearGradient(colors: [Color(0xFF153D3B), Color(0xFF126B63), Color(0xFF174C5B)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(color: const Color(0xFF36766D)),
+              boxShadow: const [BoxShadow(color: Color(0x3310B99A), blurRadius: 26, offset: Offset(0, 12))],
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                const Expanded(child: Text('SALDO DO MÊS', style: TextStyle(color: Color(0xFFC3E5DC), fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2))),
-                Container(
-                  width: 38, height: 38,
-                  decoration: BoxDecoration(color: const Color(0xFF1B2835).withValues(alpha: .13), borderRadius: BorderRadius.circular(12)),
-                  child: const Icon(Icons.account_balance_wallet_outlined, color: Color(0xFFF0F3F6), size: 20),
-                ),
+                const Expanded(child: Text('RESULTADO DO MÊS', style: TextStyle(color: Color(0xFFC1E8DF), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.25))),
+                Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(30)), child: Text(monthLabel, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700))),
               ]),
-              const SizedBox(height: 8),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(brl.format(balance), style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w800, fontFeatures: tabularMoneyFeatures)),
-              ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 10),
+              FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(brl.format(balance), style: const TextStyle(color: Colors.white, fontSize: 34, height: 1.1, fontWeight: FontWeight.w800, letterSpacing: -1, fontFeatures: tabularMoneyFeatures))),
+              const SizedBox(height: 6),
+              Text(balance >= 0 ? 'Você recebeu mais do que gastou neste mês.' : 'Suas despesas superaram as entradas neste mês.', style: const TextStyle(color: Color(0xFFD0E9E3), fontSize: 12)),
+              const SizedBox(height: 20),
               Row(children: [
-                Expanded(child: _heroAmount('Entradas', income, Icons.south_west_rounded)),
-                Container(width: 1, height: 36, color: Colors.white24),
+                Expanded(child: _heroAmount('Entradas recebidas', income, Icons.south_west_rounded)),
+                Container(width: 1, height: 40, color: Colors.white24),
                 const SizedBox(width: 16),
-                Expanded(child: _heroAmount('Despesas', expenses, Icons.north_east_rounded)),
+                Expanded(child: _heroAmount('Despesas pagas', expenses, Icons.north_east_rounded)),
               ]),
             ]),
           ),
           const SizedBox(height: 14),
-          Card(
-            margin: EdgeInsets.zero,
-            elevation: 0,
-            child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-              leading: const Icon(Icons.account_balance_outlined, color: blue),
-              title: const Text('Saldo total', style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: const Text('Inclui seu saldo inicial'),
-              trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                FittedBox(child: Text(brl.format(currentBalance), style: const TextStyle(color: const Color(0xFFF0F3F6), fontWeight: FontWeight.w800, fontSize: 16, fontFeatures: tabularMoneyFeatures))),
-                const SizedBox(height: 2),
-                const Text('Editar', style: TextStyle(color: blue, fontSize: 11, fontWeight: FontWeight.w700)),
-              ]),
-              onTap: editOpeningBalance,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(color: const Color(0xFF1B2835), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFF31404D))),
-            child: Row(children: [
-              IconButton(
-                tooltip: 'Mês anterior',
-                onPressed: () => setState(() => selected = DateTime(selected.year, selected.month - 1)),
-                icon: const Icon(Icons.chevron_left_rounded),
-              ),
-              Expanded(child: Text(DateFormat('MMMM yyyy', 'pt_BR').format(selected), textAlign: TextAlign.center, style: const TextStyle(color: const Color(0xFFF0F3F6), fontWeight: FontWeight.w800, fontSize: 15))),
-              IconButton(
-                tooltip: 'Próximo mês',
-                onPressed: () => setState(() => selected = DateTime(selected.year, selected.month + 1)),
-                icon: const Icon(Icons.chevron_right_rounded),
-              ),
-            ]),
-          ),
-          const SizedBox(height: 12),
           Row(children: [
-            Expanded(child: _dashboardMetric('Entradas', income, green, Icons.south_west_rounded)),
+            Expanded(child: _dashboardMetric('Saldo total', currentBalance, const Color(0xFF39D6B0), Icons.account_balance_outlined)),
             const SizedBox(width: 10),
-            Expanded(child: _dashboardMetric('Despesas', expenses, red, Icons.north_east_rounded)),
+            Expanded(child: _dashboardMetric('A pagar', pending, const Color(0xFFE4BD73), Icons.schedule_rounded)),
           ]),
-          const SizedBox(height: 12),
-          Card(
-            margin: EdgeInsets.zero,
-            elevation: 0,
-            child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-              leading: Container(
-                width: 42, height: 42,
-                decoration: BoxDecoration(color: const Color(0xFF173B38), borderRadius: BorderRadius.circular(13)),
-                child: const Icon(Icons.schedule_rounded, color: Color(0xFF19B894)),
-              ),
-              title: const Text('Despesas pendentes', style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text('${list.where((t) => t.type == "Saída" && t.status == "Pendente").length} lançamento(s)'),
-              trailing: FittedBox(child: Text(brl.format(pending), style: const TextStyle(color: blue, fontWeight: FontWeight.w800, fontFeatures: tabularMoneyFeatures))),
-            ),
-          ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 22),
           Row(children: [
-            const Expanded(child: Text('Movimentações recentes', style: TextStyle(color: const Color(0xFFF0F3F6), fontWeight: FontWeight.w800, fontSize: 17))),
+            const Expanded(child: Text('Movimentações recentes', style: TextStyle(color: Color(0xFFF3F6F8), fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -.25))),
             TextButton(onPressed: () => setState(() => tab = 1), child: const Text('Ver todas')),
           ]),
-          if (list.isEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-              decoration: BoxDecoration(color: const Color(0xFF1B2835), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFF31404D))),
-              child: Column(children: [
-                Container(width: 48, height: 48, decoration: const BoxDecoration(color: Color(0xFF173B38), shape: BoxShape.circle), child: const Icon(Icons.receipt_long_outlined, color: blue)),
-                const SizedBox(height: 10),
-                const Text('Seu controle começa aqui', style: TextStyle(color: const Color(0xFFF0F3F6), fontWeight: FontWeight.w800)),
-                const SizedBox(height: 4),
-                const Text('Adicione sua primeira entrada ou despesa.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF9AA8B5), fontSize: 13)),
-                const SizedBox(height: 14),
-                FilledButton.icon(onPressed: () => addTx(), icon: const Icon(Icons.add_rounded), label: const Text('Novo lançamento')),
-              ]),
-            )
-          else
-            ...list.take(5).map(txTile),
+          if (recent.isEmpty)
+            _emptyPanel(icon: Icons.receipt_long_rounded, title: 'Seu controle começa aqui', subtitle: 'Adicione sua primeira entrada ou despesa para acompanhar seu dinheiro.', action: 'Novo lançamento', onPressed: () => addTx())
+          else ...recent.map(txTile),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: const Color(0xFF14232F), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF293B49))),
+            child: Row(children: [
+              Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0xFF1C3B39), borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.insights_rounded, color: Color(0xFF39D6B0))),
+              const SizedBox(width: 12),
+              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Uma visão mais clara', style: TextStyle(color: Color(0xFFF3F6F8), fontWeight: FontWeight.w800, fontSize: 13)),
+                SizedBox(height: 3),
+                Text('Acompanhe categorias e tendências na área de Análises.', style: TextStyle(color: Color(0xFF9AA8B5), fontSize: 11, height: 1.35)),
+              ])),
+              IconButton(tooltip: 'Abrir análises', onPressed: () => setState(() => tab = 3), icon: const Icon(Icons.arrow_forward_rounded, color: Color(0xFF39D6B0))),
+            ]),
+          ),
         ],
       ),
     );
   }
 
-  Widget _heroAmount(String label, double value, IconData icon) => Column(
+Widget _heroAmount(String label, double value, IconData icon) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Row(children: [Icon(icon, size: 15, color: const Color(0xFFC3E5DC)), const SizedBox(width: 6), Text(label, style: const TextStyle(color: Color(0xFFC3E5DC), fontSize: 12, fontWeight: FontWeight.w600))]),
@@ -1060,102 +1017,60 @@ class _AppState extends State<App> {
      ),
    );
  }
- Widget transactions() {
-   final filtered = txs.where((t) => ('${t.description} ${t.category} ${t.status}').toLowerCase().contains(query.toLowerCase())).toList();
-   final income = filtered.where((t) => t.type == 'Entrada').length;
-   final expenses = filtered.length - income;
-   return Column(
-     crossAxisAlignment: CrossAxisAlignment.start,
-     children: [
-       Padding(
-         padding: const EdgeInsets.fromLTRB(18, 20, 18, 12),
-         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-           PageHeader(
-              title: 'Lançamentos',
-              subtitle: '${filtered.length} movimentação(ões) encontradas',
+   Widget transactions() {
+    final filtered = txs.where((t) => ('${t.description} ${t.category} ${t.status}').toLowerCase().contains(query.toLowerCase())).toList();
+    final income = filtered.where((t) => t.type == 'Entrada').length;
+    final expenses = filtered.length - income;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const PageHeader(title: 'Lançamentos', subtitle: 'Todas as entradas e despesas em um só lugar.'),
+        const SizedBox(height: 18),
+        TextField(
+          decoration: InputDecoration(
+            hintText: 'Buscar lançamento ou categoria',
+            prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF39D6B0)),
+            suffixIcon: query.isEmpty ? null : IconButton(tooltip: 'Limpar busca', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => query = '')),
+          ),
+          onChanged: (v) => setState(() => query = v),
+        ),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(child: _transactionCount('$income', 'Entradas', green)),
+          const SizedBox(width: 9),
+          Expanded(child: _transactionCount('$expenses', 'Saídas', red)),
+        ]),
+      ])),
+      Expanded(child: filtered.isEmpty
+        ? Center(child: _emptyPanel(icon: Icons.manage_search_rounded, title: txs.isEmpty ? 'Nenhum lançamento ainda' : 'Nada encontrado', subtitle: txs.isEmpty ? 'Registre uma entrada ou despesa para começar.' : 'Experimente buscar por outro termo.', action: 'Novo lançamento', onPressed: () => addTx()))
+        : ListView.builder(
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 108),
+            itemCount: filtered.length,
+            itemBuilder: (_, i) => Dismissible(
+              key: ValueKey(filtered[i].id),
+              background: Container(margin: const EdgeInsets.only(bottom: 10), decoration: BoxDecoration(color: red, borderRadius: BorderRadius.circular(18)), alignment: Alignment.centerRight, padding: const EdgeInsets.only(right: 22), child: const Icon(Icons.delete_outline_rounded, color: Colors.white)),
+              direction: DismissDirection.endToStart,
+              confirmDismiss: (_) async {
+                final transaction = filtered[i];
+                return await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+                  title: const Text('Excluir lançamento?'),
+                  content: Text('O lançamento "${transaction.description.trim().isEmpty ? transaction.category : transaction.description}" será removido permanentemente deste aparelho.'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
+                    FilledButton(style: FilledButton.styleFrom(backgroundColor: red), onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Excluir')),
+                  ],
+                )) ?? false;
+              },
+              onDismissed: (_) async {
+                try { await Store.deleteTx(filtered[i].id!); await refresh(); }
+                catch (error, stackTrace) { debugPrint('Falha ao excluir lançamento: $error'); debugPrintStack(stackTrace: stackTrace); if (mounted) { await refresh(); if (mounted) msg(context, 'Não foi possível excluir o lançamento. Tente novamente.'); } }
+              },
+              child: txTile(filtered[i]),
             ),
-           const SizedBox(height: 16),
-           Container(
-             decoration: BoxDecoration(color: const Color(0xFF1B2835), borderRadius: BorderRadius.circular(15)),
-             child: TextField(
-               decoration: InputDecoration(
-                 prefixIcon: const Icon(Icons.search, color: blue),
-                 hintText: 'Buscar por descrição, categoria ou situação',
-                 hintStyle: const TextStyle(fontSize: 13),
-                 border: InputBorder.none,
-                 contentPadding: const EdgeInsets.symmetric(vertical: 16),
-                 suffixIcon: query.isEmpty ? null : IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() => query = '')),
-               ),
-               onChanged: (v) => setState(() => query = v),
-             ),
-           ),
-           const SizedBox(height: 12),
-           Row(children: [
-             _transactionCount('$income', 'Entradas', green),
-             const SizedBox(width: 9),
-             _transactionCount('$expenses', 'Saídas', red),
-           ]),
-         ]),
-       ),
-       Expanded(
-         child: filtered.isEmpty
-           ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-               const Icon(Icons.search_off_rounded, size: 42, color: const Color(0xFF71808D)),
-               const SizedBox(height: 10),
-               Text(txs.isEmpty ? 'Seu controle começa com o primeiro lançamento' : 'Nenhum lançamento encontrado', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700, color: const Color(0xFFF0F3F6))),
-               const SizedBox(height: 4),
-               Text(txs.isEmpty ? 'Registre uma entrada ou despesa para acompanhar seu dinheiro.' : 'Tente outra busca ou adicione um lançamento.', textAlign: TextAlign.center, style: const TextStyle(color: const Color(0xFF9AA8B5))),
-               const SizedBox(height: 14),
-               FilledButton.icon(onPressed: () => addTx(), icon: const Icon(Icons.add_rounded), label: const Text('Novo lançamento')),
-             ]))
-           : ListView.builder(
-               padding: const EdgeInsets.fromLTRB(14, 2, 14, 100),
-               itemCount: filtered.length,
-               itemBuilder: (_, i) => Dismissible(
-                 key: ValueKey(filtered[i].id),
-                 background: Container(color: red, alignment: Alignment.centerRight, padding: const EdgeInsets.only(right: 20), child: const Icon(Icons.delete_outline, color: const Color(0xFF1B2835))),
-                 direction: DismissDirection.endToStart,
-                 confirmDismiss: (_) async {
-                   final transaction = filtered[i];
-                   return await showDialog<bool>(
-                     context: context,
-                     builder: (dialogContext) => AlertDialog(
-                       title: const Text('Excluir lançamento?'),
-                       content: Text('O lançamento "${transaction.description.trim().isEmpty ? transaction.category : transaction.description}" será removido permanentemente deste aparelho.'),
-                       actions: [
-                         TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
-                         FilledButton(
-                           style: FilledButton.styleFrom(backgroundColor: red),
-                           onPressed: () => Navigator.pop(dialogContext, true),
-                           child: const Text('Excluir'),
-                         ),
-                       ],
-                     ),
-                   ) ?? false;
-                 },
-                 onDismissed: (_) async {
-                   try {
-                     await Store.deleteTx(filtered[i].id!);
-                     await refresh();
-                   } catch (error, stackTrace) {
-                     debugPrint('Falha ao excluir lançamento: $error');
-                     debugPrintStack(stackTrace: stackTrace);
-                     if (mounted) {
-                       await refresh();
-                       if (mounted) {
-                         msg(context, 'Não foi possível excluir o lançamento. Tente novamente.');
-                       }
-                     }
-                   }
-                 },
-                 child: txTile(filtered[i]),
-               ),
-             ),
-       ),
-     ],
-   );
- }
- Widget _transactionCount(String count, String label, Color color) => Expanded(
+          )),
+    ]);
+  }
+
+Widget _transactionCount(String count, String label, Color color) => Expanded(
    child: Container(
      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
      decoration: BoxDecoration(color: const Color(0xFF1B2835), borderRadius: BorderRadius.circular(13)),
@@ -1235,136 +1150,183 @@ class _AppState extends State<App> {
    }
  }
 
- Widget goalsPage() {
-  final horizontal = pageHorizontalPadding(MediaQuery.sizeOf(context).width);
-  final savedTotal = goals.fold<double>(0, (sum, item) => sum + item.saved);
-  final targetTotal = goals.fold<double>(0, (sum, item) => sum + item.target);
-  final completed = goals.where((item) => item.saved >= item.target).length;
-  return ListView(padding: EdgeInsets.fromLTRB(horizontal, 20, horizontal, 32), children: [
-    PageHeader(
-       title: 'Metas financeiras',
-       subtitle: 'Transforme planos em conquistas.',
-       trailing: FilledButton.icon(
-         onPressed: () => addGoal(),
-         icon: const Icon(Icons.add_rounded, size: 18),
-         label: const Text('Nova meta'),
-       ),
-     ),
-    const SizedBox(height: 18),
-    Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF183B3B), Color(0xFF1B2835)]), borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFF31534E))), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('TOTAL GUARDADO', style: TextStyle(color: Color(0xFFB8D8CE), fontSize: 11, letterSpacing: 1.1, fontWeight: FontWeight.w800)),
-      const SizedBox(height: 7),
-      FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: Text(brl.format(savedTotal), style: const TextStyle(color: Color(0xFFF0F3F6), fontSize: 28, fontWeight: FontWeight.w800, fontFeatures: tabularMoneyFeatures))),
-      const SizedBox(height: 12),
-      ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: targetTotal <= 0 ? 0 : (savedTotal / targetTotal).clamp(0, 1).toDouble(), minHeight: 8, backgroundColor: const Color(0xFF344B4B), color: const Color(0xFF19B894))),
-      const SizedBox(height: 8),
-      Text('${goals.length} metas · $completed concluída(s) · objetivo ${brl.format(targetTotal)}', style: const TextStyle(color: Color(0xFFB8D8CE), fontSize: 12)),
-    ])),
-    const SizedBox(height: 18),
-    if (goals.isEmpty) Container(padding: const EdgeInsets.all(26), decoration: BoxDecoration(color: const Color(0xFF1B2835), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF31404D))), child: Column(children: [
-      const Icon(Icons.flag_outlined, size: 42, color: Color(0xFF19B894)), const SizedBox(height: 12),
-      const Text('Sua próxima conquista começa aqui', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFFF0F3F6))),
-      const SizedBox(height: 6), const Text('Crie uma meta e acompanhe quanto falta para chegar lá.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF9AA8B5))),
-      const SizedBox(height: 16), FilledButton.icon(onPressed: () => addGoal(), icon: const Icon(Icons.add_rounded), label: const Text('Criar primeira meta')),
-    ])) else ...goals.map((goal) {
-      final progress = goal.target <= 0 ? 0.0 : (goal.saved / goal.target).clamp(0.0, 1.0);
-      final remaining = max(0.0, goal.target - goal.saved);
-      final done = remaining <= 0;
-      return Card(margin: const EdgeInsets.only(bottom: 12), child: Padding(padding: const EdgeInsets.all(17), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0xFF173B38), borderRadius: BorderRadius.circular(13)), child: Icon(done ? Icons.check_rounded : Icons.flag_rounded, color: const Color(0xFF19B894))),
-          const SizedBox(width: 11), Expanded(child: Text(goal.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Color(0xFFF0F3F6)))),
-          PopupMenuButton<String>(tooltip: 'Opções da meta', onSelected: (action) async {
-            if (action == 'edit') { await addGoal(goal); return; }
-            final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(title: const Text('Excluir meta?'), content: Text('A meta "${goal.name}" será removida permanentemente.'), actions: [
-              TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
-              FilledButton(style: FilledButton.styleFrom(backgroundColor: red), onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Excluir')),
-            ]));
-            if (confirmed == true) { try { await Store.deleteGoal(goal.id!); await refresh(); } catch (error, stackTrace) { debugPrint('Falha ao excluir meta: $error'); debugPrintStack(stackTrace: stackTrace); if (mounted) msg(context, 'Não foi possível excluir a meta.'); } }
-          }, itemBuilder: (_) => const [PopupMenuItem(value: 'edit', child: Text('Editar')), PopupMenuItem(value: 'delete', child: Text('Excluir'))]),
-        ]),
-        const SizedBox(height: 16),
-        Row(children: [
-          Expanded(child: Text(brl.format(goal.saved), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF19B894), fontFeatures: tabularMoneyFeatures))),
-          Text('${(progress * 100).toStringAsFixed(0)}%', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFF0F3F6))),
-        ]),
-        const SizedBox(height: 8), ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 9, backgroundColor: const Color(0xFF344452), color: const Color(0xFF19B894))),
-        const SizedBox(height: 8),
-        Row(children: [
-          Expanded(child: Text(done ? 'Meta concluída' : 'Faltam ${brl.format(remaining)}', style: const TextStyle(color: Color(0xFF9AA8B5), fontSize: 12))),
-          Text('Objetivo ${brl.format(goal.target)}', style: const TextStyle(color: Color(0xFF9AA8B5), fontSize: 12)),
-        ]),
-        if (goal.deadline.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Prazo: ${dateInputText(goal.deadline)}', style: const TextStyle(color: Color(0xFF9AA8B5), fontSize: 12))),
-        const SizedBox(height: 12), SizedBox(width: double.infinity, child: FilledButton.tonalIcon(onPressed: done ? null : () => _addToGoal(goal), icon: const Icon(Icons.savings_outlined), label: Text(done ? 'Objetivo alcançado' : 'Guardar valor'))),
-      ])));
-    }),
-  ]);
- }
-
-  Widget insights() {
-    final list = monthTx;
-    final income = sum(list, 'Entrada', status: 'Recebido');
-    final expenses = sum(list, 'Saída', status: 'Pago');
-    final pending = sum(list, 'Saída', status: 'Pendente');
-    final now = nowBrazil();
-    final current = selected.year == now.year && selected.month == now.month;
-    final elapsed = current ? now.day : DateTime(selected.year, selected.month + 1, 0).day;
-    final days = DateTime(selected.year, selected.month + 1, 0).day;
-    final forecast = expenses / max(1, elapsed) * days;
-    final groups = <String, double>{};
-    for (final tx in list.where((item) => item.type == 'Saída' && item.status == 'Pago')) { groups[tx.category] = (groups[tx.category] ?? 0) + tx.amount; }
-    final categories = groups.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-    final total = categories.fold<double>(0, (sum, item) => sum + item.value);
-    final net = income - expenses;
+   Widget goalsPage() {
     final horizontal = pageHorizontalPadding(MediaQuery.sizeOf(context).width);
-    return ListView(padding: EdgeInsets.fromLTRB(horizontal, 20, horizontal, 32), children: [
-      const PageHeader(
-        title: 'Análises',
-        subtitle: 'Entenda para onde seu dinheiro está indo.',
-      ),
-      const SizedBox(height: 16),
-      Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: const Color(0xFF1B2835), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFF31404D))), child: Row(children: [
-        IconButton(tooltip: 'Mês anterior', onPressed: () => setState(() => selected = DateTime(selected.year, selected.month - 1)), icon: const Icon(Icons.chevron_left_rounded)),
-        Expanded(child: Text(DateFormat('MMMM yyyy', 'pt_BR').format(selected), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFF0F3F6)))),
-        IconButton(tooltip: 'Próximo mês', onPressed: () => setState(() => selected = DateTime(selected.year, selected.month + 1)), icon: const Icon(Icons.chevron_right_rounded)),
-      ])),
-      const SizedBox(height: 12),
-      Row(children: [Expanded(child: _dashboardMetric('Entradas', income, green, Icons.south_west_rounded)), const SizedBox(width: 10), Expanded(child: _dashboardMetric('Despesas', expenses, red, Icons.north_east_rounded))]),
-      const SizedBox(height: 10),
-      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('RESULTADO DO MÊS', style: TextStyle(color: Color(0xFF9AA8B5), fontSize: 11, letterSpacing: 1, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 6), FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: Text(brl.format(net), style: TextStyle(color: net >= 0 ? const Color(0xFF19B894) : const Color(0xFFFF6B78), fontSize: 25, fontWeight: FontWeight.w800, fontFeatures: tabularMoneyFeatures))),
-        const SizedBox(height: 4), Text('Despesas pendentes: ${brl.format(pending)}', style: const TextStyle(color: Color(0xFF9AA8B5), fontSize: 12)),
-      ]))),
-      const SizedBox(height: 10), _insightMetric('Projeção de gastos do mês', forecast, const Color(0xFFD9B66F), Icons.trending_up_rounded),
-      const SizedBox(height: 18), const Text('Distribuição das despesas', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: Color(0xFFF0F3F6))),
-      const SizedBox(height: 4), const Text('Somente despesas marcadas como pagas.', style: TextStyle(color: Color(0xFF9AA8B5), fontSize: 12)), const SizedBox(height: 10),
-      if (categories.isEmpty) Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: const Color(0xFF1B2835), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFF31404D))), child: Column(children: [
-        const Icon(Icons.pie_chart_outline_rounded, size: 38, color: Color(0xFF19B894)), const SizedBox(height: 10),
-        const Text('Ainda não há despesas pagas para analisar.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF9AA8B5))),
-        const SizedBox(height: 14), FilledButton.icon(onPressed: () => addTx(), icon: const Icon(Icons.add_rounded), label: const Text('Registrar lançamento')),
-      ])) else Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Expanded(child: Text(brl.format(total), style: const TextStyle(color: Color(0xFFF0F3F6), fontSize: 22, fontWeight: FontWeight.w800, fontFeatures: tabularMoneyFeatures))),
-          const Text('TOTAL PAGO', style: TextStyle(color: Color(0xFF9AA8B5), fontSize: 10, letterSpacing: .8, fontWeight: FontWeight.w800)),
+    final savedTotal = goals.fold<double>(0, (sum, item) => sum + item.saved);
+    final targetTotal = goals.fold<double>(0, (sum, item) => sum + item.target);
+    final completed = goals.where((item) => item.saved >= item.target).length;
+    final progressAll = targetTotal <= 0 ? 0.0 : (savedTotal / targetTotal).clamp(0.0, 1.0);
+    return ListView(padding: EdgeInsets.fromLTRB(horizontal, 20, horizontal, 110), children: [
+      PageHeader(title: 'Metas financeiras', subtitle: 'Pequenos passos, grandes conquistas.', trailing: IconButton.filledTonal(onPressed: () => addGoal(), tooltip: 'Criar meta', icon: const Icon(Icons.add_rounded))),
+      const SizedBox(height: 18),
+      Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF173D3A), Color(0xFF183044)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(24), border: Border.all(color: const Color(0xFF31534E))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('PROGRESSO GERAL', style: TextStyle(color: Color(0xFFB8D8CE), fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: Text(brl.format(savedTotal), style: const TextStyle(color: Color(0xFFF3F6F8), fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -.6, fontFeatures: tabularMoneyFeatures))),
+          const SizedBox(height: 4),
+          Text('de ${brl.format(targetTotal)} definidos como objetivo', style: const TextStyle(color: Color(0xFFB8D8CE), fontSize: 12)),
+          const SizedBox(height: 16),
+          ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progressAll, minHeight: 10, backgroundColor: const Color(0xFF35504D), color: const Color(0xFF39D6B0))),
+          const SizedBox(height: 13),
+          Row(children: [
+            _goalSummary('${goals.length}', 'metas'),
+            const SizedBox(width: 18),
+            _goalSummary('$completed', 'concluídas'),
+            const Spacer(),
+            Text('${(progressAll * 100).toStringAsFixed(0)}%', style: const TextStyle(color: Color(0xFFF3F6F8), fontWeight: FontWeight.w800, fontSize: 16)),
+          ]),
         ]),
-        const SizedBox(height: 16),
-        ...categories.map((item) {
-          final fraction = total <= 0 ? 0.0 : (item.value / total).clamp(0.0, 1.0);
-          return Padding(padding: const EdgeInsets.only(bottom: 15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      ),
+      const SizedBox(height: 22),
+      Row(children: [
+        const Expanded(child: Text('Suas metas', style: TextStyle(color: Color(0xFFF3F6F8), fontSize: 17, fontWeight: FontWeight.w800))),
+        Text('${goals.length} cadastrada(s)', style: const TextStyle(color: Color(0xFF91A0AE), fontSize: 11)),
+      ]),
+      const SizedBox(height: 12),
+      if (goals.isEmpty)
+        _emptyPanel(icon: Icons.flag_circle_rounded, title: 'Qual é seu próximo objetivo?', subtitle: 'Crie uma meta para acompanhar quanto já guardou e quanto falta.', action: 'Criar primeira meta', onPressed: () => addGoal())
+      else ...goals.map((goal) {
+        final progress = goal.target <= 0 ? 0.0 : (goal.saved / goal.target).clamp(0.0, 1.0);
+        final remaining = max(0.0, goal.target - goal.saved);
+        final done = remaining <= 0;
+        return Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(17),
+          decoration: BoxDecoration(color: const Color(0xFF151F2B), borderRadius: BorderRadius.circular(21), border: Border.all(color: const Color(0xFF293847))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Expanded(child: Text(item.key, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFF0F3F6)))),
-              Text('${(fraction * 100).toStringAsFixed(0)}%', style: const TextStyle(color: Color(0xFF19B894), fontWeight: FontWeight.w800)),
-              const SizedBox(width: 10), Text(brl.format(item.value), style: const TextStyle(color: Color(0xFFF0F3F6), fontWeight: FontWeight.w700, fontFeatures: tabularMoneyFeatures)),
+              Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFF1B3937), borderRadius: BorderRadius.circular(14)), child: Icon(done ? Icons.check_circle_rounded : Icons.flag_rounded, color: const Color(0xFF39D6B0))),
+              const SizedBox(width: 11),
+              Expanded(child: Text(goal.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: Color(0xFFF3F6F8)))),
+              PopupMenuButton<String>(tooltip: 'Opções da meta', onSelected: (action) async {
+                if (action == 'edit') { await addGoal(goal); return; }
+                final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(title: const Text('Excluir meta?'), content: Text('A meta "${goal.name}" será removida permanentemente.'), actions: [
+                  TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
+                  FilledButton(style: FilledButton.styleFrom(backgroundColor: red), onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Excluir')),
+                ]));
+                if (confirmed == true) { try { await Store.deleteGoal(goal.id!); await refresh(); } catch (error, stackTrace) { debugPrint('Falha ao excluir meta: $error'); debugPrintStack(stackTrace: stackTrace); if (mounted) msg(context, 'Não foi possível excluir a meta.'); } }
+              }, itemBuilder: (_) => const [PopupMenuItem(value: 'edit', child: Text('Editar')), PopupMenuItem(value: 'delete', child: Text('Excluir'))]),
             ]),
-            const SizedBox(height: 7), ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: fraction, minHeight: 9, backgroundColor: const Color(0xFF344452), color: const Color(0xFF19B894))),
-          ]));
-        }),
-      ]))),
+            const SizedBox(height: 17),
+            Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Expanded(child: Text(brl.format(goal.saved), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: Color(0xFF39D6B0), fontFeatures: tabularMoneyFeatures))),
+              Text('${(progress * 100).toStringAsFixed(0)}%', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFF3F6F8), fontSize: 14)),
+            ]),
+            const SizedBox(height: 9),
+            ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 9, backgroundColor: const Color(0xFF344452), color: const Color(0xFF39D6B0))),
+            const SizedBox(height: 9),
+            Row(children: [
+              Expanded(child: Text(done ? 'Objetivo alcançado' : 'Faltam ${brl.format(remaining)}', style: const TextStyle(color: Color(0xFF9AA8B5), fontSize: 11))),
+              Text('Meta: ${brl.format(goal.target)}', style: const TextStyle(color: Color(0xFF9AA8B5), fontSize: 11)),
+            ]),
+            if (goal.deadline.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 9), child: Text('Prazo: ${dateInputText(goal.deadline)}', style: const TextStyle(color: Color(0xFF9AA8B5), fontSize: 11))),
+            const SizedBox(height: 13),
+            SizedBox(width: double.infinity, child: FilledButton.tonalIcon(onPressed: done ? null : () => _addToGoal(goal), icon: const Icon(Icons.savings_outlined), label: Text(done ? 'Objetivo alcançado' : 'Adicionar valor'))),
+          ]),
+        );
+      }),
     ]);
   }
 
-  Widget _insightMetric(String label, double value, Color color, IconData icon) => Card(child: ListTile(
+  Widget _goalSummary(String value, String label) => Row(mainAxisSize: MainAxisSize.min, children: [
+    Text(value, style: const TextStyle(color: Color(0xFFF3F6F8), fontWeight: FontWeight.w800, fontSize: 14)),
+    const SizedBox(width: 5),
+    Text(label, style: const TextStyle(color: Color(0xFFB8D8CE), fontSize: 11)),
+  ]);
+
+   Widget insights() {
+     final list = monthTx;
+     final income = sum(list, 'Entrada', status: 'Recebido');
+     final expenses = sum(list, 'Saída', status: 'Pago');
+     final pending = sum(list, 'Saída', status: 'Pendente');
+     final now = nowBrazil();
+     final current = selected.year == now.year && selected.month == now.month;
+     final elapsed = current ? now.day : DateTime(selected.year, selected.month + 1, 0).day;
+     final days = DateTime(selected.year, selected.month + 1, 0).day;
+     final forecast = expenses / max(1, elapsed) * days;
+     final groups = <String, double>{};
+     for (final tx in list.where((item) => item.type == 'Saída' && item.status == 'Pago')) { groups[tx.category] = (groups[tx.category] ?? 0) + tx.amount; }
+     final categories = groups.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+     final total = categories.fold<double>(0, (sum, item) => sum + item.value);
+     final net = income - expenses;
+     final horizontal = pageHorizontalPadding(MediaQuery.sizeOf(context).width);
+     final monthLabel = DateFormat('MMMM yyyy', 'pt_BR').format(selected);
+     return ListView(padding: EdgeInsets.fromLTRB(horizontal, 20, horizontal, 36), children: [
+       const PageHeader(title: 'Análises', subtitle: 'Decisões melhores começam com clareza.'),
+       const SizedBox(height: 18),
+       Container(
+         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+         decoration: BoxDecoration(color: const Color(0xFF151F2B), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFF293847))),
+         child: Row(children: [
+           IconButton(tooltip: 'Mês anterior', onPressed: () => setState(() => selected = DateTime(selected.year, selected.month - 1)), icon: const Icon(Icons.chevron_left_rounded)),
+           Expanded(child: Text(monthLabel, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFF3F6F8), fontSize: 14))),
+           IconButton(tooltip: 'Próximo mês', onPressed: () => setState(() => selected = DateTime(selected.year, selected.month + 1)), icon: const Icon(Icons.chevron_right_rounded)),
+         ]),
+       ),
+       const SizedBox(height: 14),
+       Row(children: [
+         Expanded(child: _dashboardMetric('Entradas', income, green, Icons.south_west_rounded)),
+         const SizedBox(width: 10),
+         Expanded(child: _dashboardMetric('Despesas', expenses, red, Icons.north_east_rounded)),
+       ]),
+       const SizedBox(height: 12),
+       Container(
+         padding: const EdgeInsets.all(18),
+         decoration: BoxDecoration(color: const Color(0xFF151F2B), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF293847))),
+         child: Row(children: [
+           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+             const Text('RESULTADO LÍQUIDO', style: TextStyle(color: Color(0xFF91A0AE), fontSize: 10, letterSpacing: 1, fontWeight: FontWeight.w800)),
+             const SizedBox(height: 6),
+             FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: Text(brl.format(net), style: TextStyle(color: net >= 0 ? const Color(0xFF39D6B0) : red, fontSize: 24, fontWeight: FontWeight.w800, fontFeatures: tabularMoneyFeatures))),
+             const SizedBox(height: 4),
+             Text('Despesas pendentes: ${brl.format(pending)}', style: const TextStyle(color: Color(0xFF9AA8B5), fontSize: 11)),
+           ])),
+           Container(width: 46, height: 46, decoration: BoxDecoration(color: const Color(0xFF1B3937), borderRadius: BorderRadius.circular(15)), child: Icon(net >= 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded, color: net >= 0 ? const Color(0xFF39D6B0) : red, size: 25)),
+         ]),
+       ),
+       const SizedBox(height: 12),
+       _insightMetric('Projeção de gastos do mês', forecast, const Color(0xFFE4BD73), Icons.auto_graph_rounded),
+       const SizedBox(height: 22),
+       const Text('Para onde vai seu dinheiro', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: Color(0xFFF3F6F8))),
+       const SizedBox(height: 4),
+       const Text('Distribuição por categoria das despesas pagas.', style: TextStyle(color: Color(0xFF9AA8B5), fontSize: 12)),
+       const SizedBox(height: 12),
+       if (categories.isEmpty)
+         _emptyPanel(icon: Icons.pie_chart_outline_rounded, title: 'Ainda não há dados suficientes', subtitle: 'Quando você registrar despesas pagas, a distribuição aparecerá aqui.', action: 'Registrar despesa', onPressed: () => addTx())
+       else Container(
+         padding: const EdgeInsets.all(17),
+         decoration: BoxDecoration(color: const Color(0xFF151F2B), borderRadius: BorderRadius.circular(21), border: Border.all(color: const Color(0xFF293847))),
+         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+           Text(brl.format(total), style: const TextStyle(color: Color(0xFFF3F6F8), fontSize: 23, fontWeight: FontWeight.w800, fontFeatures: tabularMoneyFeatures)),
+           const Text('TOTAL DE DESPESAS PAGAS', style: TextStyle(color: Color(0xFF91A0AE), fontSize: 9, letterSpacing: .9, fontWeight: FontWeight.w800)),
+           const SizedBox(height: 18),
+           ...categories.asMap().entries.map((entry) {
+             final item = entry.value;
+             final fraction = total <= 0 ? 0.0 : (item.value / total).clamp(0.0, 1.0);
+             final colors = [const Color(0xFF39D6B0), const Color(0xFF6DA8FF), const Color(0xFFE4BD73), const Color(0xFFB69CFF), const Color(0xFFFF8E9B), const Color(0xFF67C6D2)];
+             final color = colors[entry.key % colors.length];
+             return Padding(padding: const EdgeInsets.only(bottom: 16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+               Row(children: [
+                 Container(width: 9, height: 9, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+                 const SizedBox(width: 8),
+                 Expanded(child: Text(item.key, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFF3F6F8), fontSize: 12))),
+                 Text('${(fraction * 100).toStringAsFixed(0)}%', style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 12)),
+                 const SizedBox(width: 10),
+                 Text(brl.format(item.value), style: const TextStyle(color: Color(0xFFDCE4EA), fontWeight: FontWeight.w700, fontSize: 12, fontFeatures: tabularMoneyFeatures)),
+               ]),
+               const SizedBox(height: 8),
+               ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: fraction, minHeight: 8, backgroundColor: const Color(0xFF2B3945), color: color)),
+             ]));
+           }),
+         ]),
+       ),
+     ]);
+   }
+
+Widget _insightMetric(String label, double value, Color color, IconData icon) => Card(child: ListTile(
     minVerticalPadding: 12,
     leading: Container(width: 42, height: 42, decoration: BoxDecoration(color: color.withOpacity(.10), borderRadius: BorderRadius.circular(13)), child: Icon(icon, color: color)),
     title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600, color: const Color(0xFFF0F3F6))),
