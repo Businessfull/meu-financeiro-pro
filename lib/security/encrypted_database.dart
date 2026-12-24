@@ -65,6 +65,7 @@ class EncryptedDatabase {
       await database.rawQuery('PRAGMA cipher_version');
     }
     await _ensureDefaultCategories(database);
+    await _ensurePerformanceIndexes(database);
     if (await backupFile.exists()) {
       await backupFile.delete();
     }
@@ -168,6 +169,19 @@ class EncryptedDatabase {
     );
     await database.execute(
       'CREATE TABLE app_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL)',
+    );
+  }
+
+  /// Idempotent indexes are applied on every open, including existing installs.
+  static Future<void> _ensurePerformanceIndexes(cipher.Database database) async {
+    await database.execute(
+      'CREATE INDEX IF NOT EXISTS idx_transactions_date_id ON transactions(date DESC, id DESC)',
+    );
+    await database.execute(
+      'CREATE INDEX IF NOT EXISTS idx_transactions_type_status_date ON transactions(type, status, date DESC)',
+    );
+    await database.execute(
+      'CREATE INDEX IF NOT EXISTS idx_transactions_category_type ON transactions(category, type)',
     );
   }
 

@@ -29,7 +29,13 @@ Future<void> main() async {
       debugShowCheckedModeBanner: false,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: const [Locale('pt', 'BR')],
-      theme: ThemeData(
+      theme: bolsoZenTheme(),
+      home: App(),
+    ),
+  );
+}
+
+ThemeData bolsoZenTheme() => ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
         colorScheme: ColorScheme.fromSeed(
@@ -99,11 +105,7 @@ Future<void> main() async {
         outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: const Color(0xFFF0F1F5), side: const BorderSide(color: Color(0xFF302E46)), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13))),
         filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(48, 48), backgroundColor: const Color(0xFF9B5CFF), foregroundColor: const Color(0xFFFFFFFF), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13))),
         iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(minimumSize: const Size(48, 48), tapTargetSize: MaterialTapTargetSize.padded, foregroundColor: const Color(0xFFF0F1F5))),
-      ),
-      home: const App(),
-    ),
-  );
-}
+      );
 
 const navy = Color(0xFFF0F1F5),
     blue = Color(0xFF9B5CFF),
@@ -229,7 +231,18 @@ class Goal {
     Map<String,Object?> toMap()=>{'id':id,'name':name,'deadline':deadline,'target':target,'saved':saved};
   factory Goal.fromMap(Map<String,Object?> m)=>Goal(id:m['id'] as int?,name:m['name'] as String,deadline:m['deadline'] as String,target:(m['target'] as num).toDouble(),saved:(m['saved'] as num).toDouble());
 }
-class Store {
+abstract interface class FinanceRepository {
+  Future<List<Tx>> loadTransactions();
+  Future<List<Goal>> loadGoals();
+  Future<double> loadOpeningBalance();
+}
+
+class Store implements FinanceRepository {
+  Store._();
+  static final Store instance = Store._();
+  @override Future<List<Tx>> loadTransactions() => txs();
+  @override Future<List<Goal>> loadGoals() => goals();
+  @override Future<double> loadOpeningBalance() => openingBalance();
   static cipher.Database? _db;
   static Future<cipher.Database> get db async {
     if (_db != null) return _db!;
@@ -490,11 +503,17 @@ class PageHeader extends StatelessWidget {
   );
 }
 
-class App extends StatefulWidget {const App({super.key});@override State<App> createState()=>_AppState();}
+class App extends StatefulWidget {
+  final FinanceRepository repository;
+  final bool requirePin;
+  final DateTime? initialDate;
+  App({super.key, FinanceRepository? repository, this.requirePin=true, this.initialDate}) : repository=repository ?? Store.instance;
+  @override State<App> createState()=>_AppState();
+}
 class _AppState extends State<App> {
- int tab=0; DateTime selected=nowBrazil(); List<Tx> txs=[];List<Goal> goals=[];double openingBalance=0;bool loading=true,locked=true;String query='';String? loadError;
+ int tab=0; late DateTime selected; List<Tx> txs=[];List<Goal> goals=[];double openingBalance=0;bool loading=true,locked=true;String query='';String? loadError;
  double get currentBalance => calculateCurrentBalance(openingBalance, txs);
- @override void initState(){super.initState();_load();_checkPin();}
+ @override void initState(){super.initState();selected=widget.initialDate ?? nowBrazil();_load();if(widget.requirePin){_checkPin();}else{locked=false;}}
  Future<void> _checkPin() async {
    final secureHash = await secureStorage.read(key: pinHashKey);
    final prefs = await SharedPreferences.getInstance();
@@ -508,9 +527,9 @@ class _AppState extends State<App> {
  Future<void> _load() async {
    if (mounted) setState(() { loading = true; loadError = null; });
    try {
-     final loadedTxs = await Store.txs();
-     final loadedGoals = await Store.goals();
-     final loadedOpeningBalance = await Store.openingBalance();
+     final loadedTxs = await widget.repository.loadTransactions();
+     final loadedGoals = await widget.repository.loadGoals();
+     final loadedOpeningBalance = await widget.repository.loadOpeningBalance();
      if (!mounted) return;
      setState(() {
        txs = loadedTxs;
@@ -653,8 +672,8 @@ class _AppState extends State<App> {
      final data = await Store.backup();
      final encrypted = await BackupCrypto.encrypt(data, password);
      final dir = await getApplicationDocumentsDirectory();
-     final file = FileX('${dir.path}/bolso-zen-backup-${day(nowBrazil())}.bzen');
-     await file.write(jsonEncode(encrypted));
+     final file = File('${dir.path}/bolso-zen-backup-${day(nowBrazil())}.bzen');
+     await file.writeAsString(jsonEncode(encrypted), flush: true);
      if (!mounted) return;
      await Share.shareXFiles([XFile(file.path)], text: 'Backup criptografado do Bolso Zen');
      if (mounted) msg(context, 'Backup criptografado criado. Guarde a senha em local seguro.');

@@ -12,6 +12,7 @@ String _date(int day) {
 }
 
 Future<void> _seedVisualDemoData() async {
+  debugPrint('[CI] Iniciando preparação dos dados SQLCipher.');
   tzdata.initializeTimeZones();
   final today = tz.TZDateTime.now(tz.getLocation('America/Sao_Paulo')).day;
   final fixtures = <app.Tx>[
@@ -67,6 +68,19 @@ Future<void> _seedVisualDemoData() async {
     ).toMap());
     await batch.commit(noResult: true);
   });
+  debugPrint('[CI] Dados SQLCipher preparados.');
+}
+
+Future<void> _settleUi(WidgetTester tester, String stage) async {
+  debugPrint('[CI] Aguardando interface: $stage');
+  // A tela inicial contém componentes com animações contínuas. Um settle
+  // ilimitado pode manter o teste preso e derrubar a sessão do driver.
+  await tester.pumpAndSettle(
+    const Duration(milliseconds: 100),
+    EnginePhase.sendSemanticsUpdate,
+    const Duration(seconds: 15),
+  );
+  debugPrint('[CI] Interface estabilizada: $stage');
 }
 
 void main() {
@@ -76,10 +90,13 @@ void main() {
     // Seed the isolated CI database before runApp so the app's own startup
     // load sees a consistent snapshot. This avoids racing SQLCipher writes
     // against _AppState.initState/_load on the emulator.
+    debugPrint('[CI] Início do teste de integração.');
     await _seedVisualDemoData();
+    debugPrint('[CI] Inicializando aplicativo.');
     await app.main();
     await binding.convertFlutterSurfaceToImage();
-    await tester.pumpAndSettle(const Duration(seconds: 2));
+    await tester.pump(const Duration(seconds: 2));
+    debugPrint('[CI] Aplicativo inicializado; verificando persistência.');
     final persistedTransactions = await app.Store.txs();
     final persistedGoals = await app.Store.goals();
     expect(
@@ -107,7 +124,7 @@ void main() {
     expect(dashboardReady, isTrue,
         reason: 'O dashboard não carregou no emulador Android.');
 
-    await tester.pumpAndSettle();
+    await _settleUi(tester, 'dashboard');
     expect(
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
       0,
@@ -136,7 +153,7 @@ void main() {
       expect(destination, findsOneWidget,
           reason: 'A aba ${entry.key} não está disponível na navegação.');
       await tester.tap(destination);
-      await tester.pumpAndSettle();
+      await _settleUi(tester, 'aba ${entry.key}');
 
       final navigation = tester.widget<NavigationBar>(
         find.byType(NavigationBar),
@@ -149,6 +166,7 @@ void main() {
           reason: 'O conteúdo da tela ${entry.key} não foi ativado.');
 
       await binding.takeScreenshot(screenshots[entry.key]!);
+      debugPrint('[CI] Captura concluída: ${screenshots[entry.key]}');
     }
   });
 }

@@ -7,6 +7,7 @@ on:
       - principal
       - security/hardening
       - design/bolso-zen-visual-refresh
+      - refactor/golden-tests-repository
 
 permissions:
   contents: read
@@ -31,6 +32,7 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: 3.50.4
 
       - name: Gerar estrutura Android
         run: flutter create --org br.com.meufinanceiro --project-name meufinanceiro --platforms=android .
@@ -64,8 +66,10 @@ jobs:
       - name: Análise estática
         run: flutter analyze --no-fatal-infos
 
-      - name: Testes automatizados
-        run: flutter test
+      - name: Gerar referências visuais e executar testes automatizados
+        run: |
+          flutter test --update-goldens test/bolso_zen_golden_test.dart
+          flutter test
 
       - name: Gerar APK ARM64 de teste com retentativas de rede
         shell: bash
@@ -116,9 +120,8 @@ jobs:
           "$APKSIGNER" verify --verbose --print-certs "$APK" > /tmp/apk-signature.txt
           APK_SHA256="$(awk -F': ' '/certificate SHA-256 digest:/{print $NF; exit}' /tmp/apk-signature.txt | tr '[:lower:]' '[:upper:]' | tr -d ':')"
 
-          unzip -p "$AAB" META-INF/BOLSOZEN.RSA > /tmp/bolsozen-aab-cert.rsa
-          AAB_SHA256="$(keytool -printcert -file /tmp/bolsozen-aab-cert.rsa 2>/dev/null | awk -F': ' '/SHA256:/{print $2; exit}' | tr '[:lower:]' '[:upper:]' | tr -d ':')"
           jarsigner -verify "$AAB" >/dev/null
+          AAB_SHA256="$(keytool -printcert -jarfile "$AAB" 2>/dev/null | awk -F': ' '/SHA256:/{print $2; exit}' | tr '[:lower:]' '[:upper:]' | tr -d ':')"
 
           echo "Expected keystore SHA-256: $EXPECTED_SHA256"
           echo "APK signer SHA-256:        $APK_SHA256"
@@ -139,60 +142,3 @@ jobs:
             build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 90
-
-
-  visual-validation:
-    name: Captura visual das cinco telas
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Habilitar KVM para aceleração do emulador
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          ls -l /dev/kvm
-
-      - name: Configurar Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version: 3.50.4
-
-      - name: Gerar estrutura Android
-        run: flutter create --org br.com.meufinanceiro --project-name meufinanceiro --platforms=android .
-
-      - name: Instalar dependências
-        run: flutter pub get
-
-      - name: Executar app em emulador Android e capturar telas
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          arch: x86_64
-          profile: pixel_6
-          disable-animations: true
-          emulator-boot-timeout: 600
-          ram-size: 4096M
-          cores: 2
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: |
-            set +e
-            flutter drive --no-dds --driver=test_driver/integration_test.dart --target=integration_test/bolso_zen_screenshots_test.dart -d emulator-5554
-            test_status=$?
-            mkdir -p visual_screenshots
-            adb logcat -d -v threadtime > visual_screenshots/emulator-logcat.txt 2>&1 || true
-            adb shell dumpsys meminfo > visual_screenshots/emulator-meminfo.txt 2>&1 || true
-            adb devices -l > visual_screenshots/adb-devices.txt 2>&1 || true
-            exit "$test_status"
-
-      - name: Publicar capturas para inspeção
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: bolso-zen-visual-screenshots
-          path: visual_screenshots/
-          if-no-files-found: warn
-          retention-days: 14

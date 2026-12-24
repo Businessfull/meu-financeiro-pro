@@ -8,6 +8,8 @@ import 'package:cryptography/cryptography.dart';
 class BackupCrypto {
   static const format = 'bolso-zen-encrypted-backup-v1';
   static const _iterations = 600000;
+  // Keep creation and restoration limits symmetric while this flow is memory-based.
+  static const maxPayloadBytes = 50 * 1024 * 1024;
   static final _cipher = AesGcm.with256bits();
 
   static Future<Map<String, Object?>> encrypt(
@@ -28,6 +30,9 @@ class BackupCrypto {
       nonce: salt,
     );
     final cleartext = utf8.encode(jsonEncode(payload));
+    if (cleartext.isEmpty || cleartext.length > maxPayloadBytes) {
+      throw ArgumentError('Backup excede o limite seguro de 50 MB. Exporte dados menores ou divida o histórico antes de continuar.');
+    }
     final box = await _cipher.encrypt(
       cleartext,
       secretKey: key,
@@ -74,7 +79,7 @@ class BackupCrypto {
       throw const FormatException('Conteúdo do backup inválido.');
     }
     final ciphertext = base64Decode(ciphertextValue);
-    if (ciphertext.isEmpty || ciphertext.length > 50 * 1024 * 1024) {
+    if (ciphertext.isEmpty || ciphertext.length > maxPayloadBytes) {
       throw const FormatException('Tamanho do backup inválido.');
     }
 
