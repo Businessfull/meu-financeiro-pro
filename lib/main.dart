@@ -158,7 +158,7 @@ double calculateCurrentBalance(double openingBalance, Iterable<Tx> transactions)
 
 /// Stable identity for a category, independent of accidental spaces or casing.
 String categoryIdentityKey(String type, String name) =>
-    '${type.trim()}::${name.trim().toLowerCase()}';
+    '${type.trim()}::${name.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase()}';
 String moneyInputText(num value) => NumberFormat('#,##0.00', 'pt_BR').format(value);
 
 double? parseMoney(String value) {
