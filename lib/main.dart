@@ -17,6 +17,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:sqflite_sqlcipher/sqflite.dart' as cipher;
 import 'security/encrypted_database.dart';
 import 'security/backup_crypto.dart';
+import 'security/pin_security.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -1358,7 +1359,7 @@ class _AppState extends State<App> {
           content: TextField(controller: c, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)], maxLength: 6, obscureText: true, decoration: const InputDecoration(hintText: 'Digite o novo PIN')),
           actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')), FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Salvar'))]));
         if (v != null && v.length == 6 && v.codeUnits.every((unit) => unit >= 48 && unit <= 57)) {
-          final hash = sha256.convert(utf8.encode(v)).toString();
+          final hash = await PinSecurity.hash(v);
           await secureStorage.write(key: pinHashKey, value: hash);
           final prefs = await SharedPreferences.getInstance(); await prefs.remove('pin_hash');
           if (mounted) msg(context, 'PIN atualizado com armazenamento seguro.');
@@ -1677,6 +1678,7 @@ class PinGate extends StatefulWidget{final VoidCallback onUnlock;const PinGate({
 class _PinGateState extends State<PinGate>{
   final c = TextEditingController();
   String? error;
+  bool verifying = false;
 
   @override
   void dispose() {
@@ -1723,33 +1725,70 @@ class _PinGateState extends State<PinGate>{
                   ),
                 ),
                 FilledButton(
-                  onPressed: () async {
+                  onPressed: verifying ? null : () async {
                     if (!isValidPin(c.text)) {
                       setState(() => error = 'Digite os 6 números do PIN');
                       return;
                     }
-                    final storedHash = await secureStorage.read(key: pinHashKey);
-                    final preferences = await SharedPreferences.getInstance();
-                    final legacyHash = preferences.getString('pin_hash');
-                    final hash = sha256.convert(utf8.encode(c.text)).toString();
-                    if ((storedHash != null && hash == storedHash) ||
-                        (storedHash == null && legacyHash != null && hash == legacyHash)) {
-                      if (storedHash == null && legacyHash != null) {
-                        try {
-                          await secureStorage.write(key: pinHashKey, value: legacyHash);
-                          await preferences.remove('pin_hash');
-                        } catch (_) {
-                          // The legacy hash remains available for a later migration attempt.
+                    setState(() => verifying = true);
+                    try {
+                      final now = DateTime.now().millisecondsSinceEpoch;
+                      final lockUntil = int.tryParse(
+                        await secureStorage.read(key: 'pin_lock_until_v1') ?? '',
+                      ) ?? 0;
+                      if (lockUntil > now) {
+                        final seconds = ((lockUntil - now) / 1000).ceil();
+                        setState(() => error = 'Muitas tentativas. Aguarde $seconds segundos.');
+                        return;
+                      }
+
+                      final storedHash = await secureStorage.read(key: pinHashKey);
+                      final preferences = await SharedPreferences.getInstance();
+                      final legacyHash = preferences.getString('pin_hash');
+                      final credential = storedHash ?? legacyHash;
+                      final valid = credential != null &&
+                          await PinSecurity.verify(c.text, credential);
+
+                      if (valid) {
+                        if (!PinSecurity.isModern(credential)) {
+                          await secureStorage.write(
+                            key: pinHashKey,
+                            value: await PinSecurity.hash(c.text),
+                          );
+                        }
+                        if (legacyHash != null) await preferences.remove('pin_hash');
+                        await secureStorage.delete(key: 'pin_failed_attempts_v1');
+                        await secureStorage.delete(key: 'pin_lock_until_v1');
+                        widget.onUnlock();
+                      } else {
+                        final attempts = (int.tryParse(
+                          await secureStorage.read(key: 'pin_failed_attempts_v1') ?? '0',
+                        ) ?? 0) + 1;
+                        await secureStorage.write(
+                          key: 'pin_failed_attempts_v1',
+                          value: attempts.toString(),
+                        );
+                        if (attempts >= 5) {
+                          final exponent = (attempts - 5).clamp(0, 6);
+                          final delaySeconds = min(1800, 30 * (1 << exponent));
+                          await secureStorage.write(
+                            key: 'pin_lock_until_v1',
+                            value: (now + delaySeconds * 1000).toString(),
+                          );
+                          setState(() => error = 'PIN incorreto. Aguarde $delaySeconds segundos para tentar novamente.');
+                        } else {
+                          setState(() => error = 'PIN incorreto. Tentativa $attempts de 5.');
                         }
                       }
-                      widget.onUnlock();
-                    } else {
-                      setState(() => error = 'PIN incorreto');
+                    } catch (failure) {
+                      debugPrint('Falha ao validar PIN: $failure');
+                      if (mounted) setState(() => error = 'Não foi possível validar o PIN. Tente novamente.');
+                    } finally {
+                      if (mounted) setState(() => verifying = false);
                     }
                   },
-                  child: const Text('Desbloquear'),
-                ),
-              ],
+                  child: Text(verifying ? 'Verificando...' : 'Desbloquear'),
+                ),              ],
             ),
           ),
         ),
