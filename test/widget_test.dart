@@ -36,6 +36,8 @@ void main() {
       expect(merchantIdentity('Uber Eats', 'Alimentação').mark, 'UE');
       expect(merchantIdentity('Compra no mercado', 'Supermercado').icon, Icons.shopping_cart_rounded);
       expect(merchantIdentity('Pagamento recebido', 'Salário').color, const Color(0xFF35D6A0));
+      expect(green, const Color(0xFF35D6A0));
+      expect(blue, const Color(0xFF9B5CFF));
     });
   });
 
