@@ -85,12 +85,15 @@ jobs:
           export ANDROID_HOME="$SDK_ROOT"
           SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           test -x "$SDKMANAGER"
-          # sdkmanager closes stdin after accepting all licenses; yes may exit with SIGPIPE (141).
+          # Keep the pipeline's status tied to sdkmanager, not to yes closing its pipe.
+          # GitHub's bash runner enables pipefail by default; GNU yes may exit 1 on SIGPIPE.
+          set +o pipefail
           set +e
           yes | "$SDKMANAGER" --licenses >/dev/null
           license_status=$?
           set -e
-          if [ "$license_status" -ne 0 ] && [ "$license_status" -ne 141 ]; then
+          set -o pipefail
+          if [ "$license_status" -ne 0 ]; then
             echo "::error::Android SDK license acceptance failed (exit $license_status)."
             exit "$license_status"
           fi
