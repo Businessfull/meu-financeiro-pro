@@ -73,14 +73,17 @@ jobs:
         id: ndk-cache
         uses: actions/cache@v4
         with:
-          path: ${{ env.ANDROID_HOME }}/ndk/28.2.13676358
+          path: /usr/local/lib/android/sdk/ndk/28.2.13676358
           key: android-ndk-28.2.13676358-${{ runner.os }}
 
       - name: Preparar Android NDK antes do emulador
         if: steps.ndk-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
+          # sdkmanager exits after consuming the license stream; allow yes to receive SIGPIPE.
+          set +o pipefail
           yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          set -o pipefail
           "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358"
           test -d "${ANDROID_HOME}/ndk/28.2.13676358"
 
