@@ -1,4 +1,4 @@
-name: Bolso Zen — baseline visual (5 telas)
+name: Bolso Zen — baseline visual (5 telas) [execução de validação]
 
 on:
   workflow_dispatch:
