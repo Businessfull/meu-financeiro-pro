@@ -73,10 +73,13 @@ void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('captura visual das cinco telas com dados de demonstração', (tester) async {
+    // Seed the isolated CI database before runApp so the app's own startup
+    // load sees a consistent snapshot. This avoids racing SQLCipher writes
+    // against _AppState.initState/_load on the emulator.
+    await _seedVisualDemoData();
     await app.main();
     await binding.convertFlutterSurfaceToImage();
     await tester.pumpAndSettle(const Duration(seconds: 2));
-    await _seedVisualDemoData();
     final persistedTransactions = await app.Store.txs();
     final persistedGoals = await app.Store.goals();
     expect(
@@ -93,9 +96,6 @@ void main() {
     final appFinder = find.byType(app.App);
     expect(appFinder, findsOneWidget,
         reason: 'A tela principal não foi montada após a inicialização.');
-    final dynamic appState = tester.state(appFinder);
-    await appState.refresh();
-
     var dashboardReady = false;
     for (var attempt = 0; attempt < 40; attempt++) {
       await tester.pump(const Duration(milliseconds: 250));
@@ -148,10 +148,6 @@ void main() {
       expect(stack.index, entry.value,
           reason: 'O conteúdo da tela ${entry.key} não foi ativado.');
 
-      if (entry.key == 'Lançamentos') {
-      }
-      if (entry.key == 'Metas') {
-      }
       await binding.takeScreenshot(screenshots[entry.key]!);
     }
   });
