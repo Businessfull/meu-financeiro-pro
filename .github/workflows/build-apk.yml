@@ -95,7 +95,10 @@ jobs:
           AAB_SHA256="$(keytool -printcert -file /tmp/bolsozen-aab-cert.rsa 2>/dev/null | awk -F': ' '/SHA256:/{print $2; exit}' | tr -d ':')"
           jarsigner -verify "$AAB" >/dev/null
 
-          if [ "$APK_SHA256" != "$EXPECTED_SHA256" ] || [ "$AAB_SHA256" != "$EXPECTED_SHA256" ]; then
+          echo "Expected keystore SHA-256: $EXPECTED_SHA256"
+          echo "APK signer SHA-256:        $APK_SHA256"
+          echo "AAB signer SHA-256:        $AAB_SHA256"
+          if [ -z "$APK_SHA256" ] || [ -z "$AAB_SHA256" ] || [ "$APK_SHA256" != "$EXPECTED_SHA256" ] || [ "$AAB_SHA256" != "$EXPECTED_SHA256" ]; then
             echo "::error::APK/AAB certificate does not match the configured production keystore."
             exit 1
           fi
