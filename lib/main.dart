@@ -69,16 +69,6 @@ Future<void> main() async {
           ),
         ),
         dialogTheme: DialogThemeData(backgroundColor: const Color(0xFF182530), surfaceTintColor: const Color(0xFF182530), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)), insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12)),
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFF43BFA1),
-            foregroundColor: const Color(0xFF071A18),
-            minimumSize: const Size(48, 48),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
-            textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: -.1),
-          ),
-        ),
         floatingActionButtonTheme: FloatingActionButtonThemeData(
           backgroundColor: const Color(0xFF43BFA1),
           foregroundColor: const Color(0xFF071A18),
