@@ -83,16 +83,16 @@ jobs:
           test -s "$AAB"
           test -s "$KEYSTORE"
 
-          EXPECTED_SHA256="$(keytool -list -v -keystore "$KEYSTORE" -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" 2>/dev/null | awk -F': ' '/SHA256:/{print $2; exit}' | tr -d ':')"
+          EXPECTED_SHA256="$(keytool -list -v -keystore "$KEYSTORE" -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" 2>/dev/null | awk -F': ' '/SHA256:/{print $2; exit}' | tr '[:lower:]' '[:upper:]' | tr -d ':')"
           test -n "$EXPECTED_SHA256"
 
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
           test -x "$APKSIGNER"
           "$APKSIGNER" verify --verbose --print-certs "$APK" > /tmp/apk-signature.txt
-          APK_SHA256="$(awk -F': ' '/certificate SHA-256 digest:/{print $NF; exit}' /tmp/apk-signature.txt | tr -d ':')"
+          APK_SHA256="$(awk -F': ' '/certificate SHA-256 digest:/{print $NF; exit}' /tmp/apk-signature.txt | tr '[:lower:]' '[:upper:]' | tr -d ':')"
 
           unzip -p "$AAB" META-INF/BOLSOZEN.RSA > /tmp/bolsozen-aab-cert.rsa
-          AAB_SHA256="$(keytool -printcert -file /tmp/bolsozen-aab-cert.rsa 2>/dev/null | awk -F': ' '/SHA256:/{print $2; exit}' | tr -d ':')"
+          AAB_SHA256="$(keytool -printcert -file /tmp/bolsozen-aab-cert.rsa 2>/dev/null | awk -F': ' '/SHA256:/{print $2; exit}' | tr '[:lower:]' '[:upper:]' | tr -d ':')"
           jarsigner -verify "$AAB" >/dev/null
 
           echo "Expected keystore SHA-256: $EXPECTED_SHA256"
