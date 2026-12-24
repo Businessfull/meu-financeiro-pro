@@ -124,6 +124,9 @@ jobs:
         if: steps.avd-cache.outputs.cache-hit != 'true'
         uses: ReactiveCircus/android-emulator-runner@v2
         timeout-minutes: 15
+        env:
+          # GitHub hosted runners disable hardware acceleration; allow QEMU TCG for this warm-up too.
+          ANDROID_I_WANT_MY_TCG: yes
         with:
           api-level: 34
           arch: x86_64
