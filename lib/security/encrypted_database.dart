@@ -5,6 +5,24 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_sqlcipher/sqflite.dart' as cipher;
 
+/// Restores the last consistent file after a process interruption during
+/// the plaintext-to-SQLCipher swap. Staging wins when present because it is
+/// the fully copied encrypted candidate; otherwise the plaintext backup wins.
+Future<void> recoverInterruptedMigrationFiles({
+  required File mainFile,
+  required File backupFile,
+  required File stagingFile,
+}) async {
+  if (!await mainFile.exists() &&
+      await backupFile.exists() &&
+      !await stagingFile.exists()) {
+    await backupFile.rename(mainFile.path);
+  }
+  if (!await mainFile.exists() && await stagingFile.exists()) {
+    await stagingFile.rename(mainFile.path);
+  }
+}
+
 /// Opens SQLCipher and performs a one-time, verified migration of the old
 /// plaintext database. The plaintext file is retained until the encrypted
 /// copy has been reopened and its row counts verified.
@@ -31,13 +49,11 @@ class EncryptedDatabase {
     final stagingFile = File(stagingPath);
 
     // Recover an interrupted swap before opening the encrypted database.
-    if (!await mainFile.exists() && await backupFile.exists() &&
-        !await stagingFile.exists()) {
-      await backupFile.rename(path);
-    }
-    if (!await mainFile.exists() && await stagingFile.exists()) {
-      await stagingFile.rename(path);
-    }
+    await recoverInterruptedMigrationFiles(
+      mainFile: mainFile,
+      backupFile: backupFile,
+      stagingFile: stagingFile,
+    );
 
     if (await mainFile.exists() && await _looksLikePlaintext(mainFile)) {
       if (await stagingFile.exists()) await stagingFile.delete();
