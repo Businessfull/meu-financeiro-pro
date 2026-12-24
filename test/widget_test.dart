@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:meu_financeiro/main.dart';
 import 'package:meu_financeiro/security/backup_crypto.dart';
+import 'package:meu_financeiro/security/pin_security.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
 void main() {
@@ -13,6 +14,23 @@ void main() {
     tzdata.initializeTimeZones();
   });
 
+  group('segurança do PIN', () {
+    test('gera hash PBKDF2 com salt aleatório e valida PIN correto', () async {
+      final first = await PinSecurity.hash('123456');
+      final second = await PinSecurity.hash('123456');
+      expect(PinSecurity.isModern(first), isTrue);
+      expect(first, isNot(second));
+      expect(await PinSecurity.verify('123456', first), isTrue);
+      expect(await PinSecurity.verify('654321', first), isFalse);
+    });
+    test('rejeita hash moderno malformado sem lançar exceção', () async {
+      expect(await PinSecurity.verify('123456', 'pbkdf2-sha256$600000$not-base64$bad'), isFalse);
+    });
+    test('rejeita PIN com tamanho inválido', () async {
+      expect(await PinSecurity.verify('12345', '0' * 64), isFalse);
+      await expectLater(PinSecurity.hash('12345'), throwsArgumentError);
+    });
+  });
   group('criptografia de backup', () {
     final payload = <String, dynamic>{
       'format': 'meu-financeiro-backup-v1',
