@@ -1,6 +1,7 @@
 import os
-from pathlib import Path
+import re
 import base64
+from pathlib import Path
 
 required = [
     "ANDROID_KEYSTORE_BASE64",
@@ -11,27 +12,29 @@ required = [
 values = {name: os.environ.get(name, "") for name in required}
 present = [bool(value) for value in values.values()]
 if not any(present):
-    print("Production signing secrets are not configured; this build remains test-only.")
-    raise SystemExit(0)
+    raise SystemExit("Production signing secrets are missing; refusing to label this as a production build.")
 if not all(present):
-    raise SystemExit("Incomplete Android signing secrets. Configure all four secrets.")
+    raise SystemExit("Incomplete Android signing secrets. All four secrets are required.")
 
 keystore = Path("android/app/upload-keystore.jks")
-encoded_keystore = "".join(values["ANDROID_KEYSTORE_BASE64"].split())
+encoded = "".join(values["ANDROID_KEYSTORE_BASE64"].split())
 try:
-    keystore.write_bytes(base64.b64decode(encoded_keystore, validate=True))
+    decoded = base64.b64decode(encoded, validate=True)
+    if not decoded:
+        raise ValueError("empty keystore")
+    keystore.write_bytes(decoded)
 except Exception as exc:
-    raise SystemExit("ANDROID_KEYSTORE_BASE64 is not valid Base64. Re-copy the complete keystore contents.") from exc
+    raise SystemExit("ANDROID_KEYSTORE_BASE64 is invalid.") from exc
 
-gradle_kts = Path("android/app/build.gradle.kts")
-gradle_groovy = Path("android/app/build.gradle")
-target = gradle_kts if gradle_kts.exists() else gradle_groovy
+kts = Path("android/app/build.gradle.kts")
+groovy = Path("android/app/build.gradle")
+target = kts if kts.exists() else groovy
 if not target.exists():
     raise SystemExit("Android app Gradle file was not generated.")
 
 source = target.read_text()
-if target.suffix == ".kts":
-    signing = """
+if target == kts:
+    signing = '''
     signingConfigs {
         create("production") {
             storeFile = file("upload-keystore.jks")
@@ -40,13 +43,42 @@ if target.suffix == ".kts":
             keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
         }
     }
-"""
+'''
     if 'create("production")' not in source:
         source = source.replace("android {", "android {\n" + signing, 1)
-    release = 'release {\n            signingConfig = signingConfigs.getByName("production")\n            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")'
-    source = source.replace("release {", release, 1)
+    if 'create("production")' not in source:
+        raise SystemExit("Could not add production signing config.")
+    source = re.sub(
+        r'signingConfig\\s*=\\s*signingConfigs\\.getByName\\("debug"\\)',
+        'signingConfig = signingConfigs.getByName("production")',
+        source,
+    )
+    # Explicitly set the release build type, replacing the generated debug signing assignment.
+    release_start = source.find("release {", source.find("buildTypes"))
+    if release_start < 0:
+        raise SystemExit("Could not find Android release build type.")
+    brace = source.find("{", release_start)
+    depth = 0
+    end = -1
+    for i in range(brace, len(source)):
+        if source[i] == "{":
+            depth += 1
+        elif source[i] == "}":
+            depth -= 1
+            if depth == 0:
+                end = i
+                break
+    if end < 0:
+        raise SystemExit("Could not parse Android release build type.")
+    block = source[release_start:end + 1]
+    if 'signingConfigs.getByName("production")' not in block:
+        block = block.replace("release {", 'release {\\n            signingConfig = signingConfigs.getByName("production")', 1)
+    block = re.sub(r'signingConfig\\s*=\\s*signingConfigs\\.getByName\\("debug"\\)', 'signingConfig = signingConfigs.getByName("production")', block)
+    source = source[:release_start] + block + source[end + 1:]
+    if 'signingConfig = signingConfigs.getByName("production")' not in block:
+        raise SystemExit("Production signing was not applied to release.")
 else:
-    signing = """
+    signing = '''
     signingConfigs {
         production {
             storeFile file("upload-keystore.jks")
@@ -55,10 +87,32 @@ else:
             keyPassword System.getenv("ANDROID_KEY_PASSWORD")
         }
     }
-"""
-    source = source.replace("android {", "android {\n" + signing, 1)
-    release = "release { signingConfig signingConfigs.production; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'"
-    source = source.replace("release {", release, 1)
+'''
+    if "signingConfigs {" not in source:
+        source = source.replace("android {", "android {\\n" + signing, 1)
+    source = re.sub(r'signingConfig\\s+signingConfigs\\.debug', 'signingConfig signingConfigs.production', source)
+    release_start = source.find("release {", source.find("buildTypes"))
+    if release_start < 0:
+        raise SystemExit("Could not find Android release build type.")
+    brace = source.find("{", release_start)
+    depth = 0
+    end = -1
+    for i in range(brace, len(source)):
+        if source[i] == "{":
+            depth += 1
+        elif source[i] == "}":
+            depth -= 1
+            if depth == 0:
+                end = i
+                break
+    if end < 0:
+        raise SystemExit("Could not parse Android release build type.")
+    block = source[release_start:end + 1]
+    if "signingConfig signingConfigs.production" not in block:
+        block = block.replace("release {", "release {\\n            signingConfig signingConfigs.production", 1)
+    source = source[:release_start] + block + source[end + 1:]
+    if "signingConfig signingConfigs.production" not in block:
+        raise SystemExit("Production signing was not applied to release.")
 
 target.write_text(source)
-print("Permanent production signing configured from GitHub Actions secrets.")
+print("Production signing config applied to the Android release build type.")
