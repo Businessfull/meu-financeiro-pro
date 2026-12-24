@@ -46,6 +46,44 @@ void main() {
     );
   });
 
+  test('rejects malformed envelope metadata and encoded fields', () async {
+    final valid = await BackupCrypto.encrypt({'value': 'private'}, password);
+
+    final wrongFormat = Map<String, dynamic>.from(valid)
+      ..['format'] = 'unknown-format';
+    await expectLater(
+      BackupCrypto.decrypt(wrongFormat, password),
+      throwsA(isA<FormatException>()),
+    );
+
+    final invalidSalt = Map<String, dynamic>.from(valid)..['salt'] = '%%%';
+    await expectLater(
+      BackupCrypto.decrypt(invalidSalt, password),
+      throwsA(anything),
+    );
+
+    final shortNonce = Map<String, dynamic>.from(valid)
+      ..['nonce'] = base64Encode(List<int>.filled(11, 0));
+    await expectLater(
+      BackupCrypto.decrypt(shortNonce, password),
+      throwsA(isA<FormatException>()),
+    );
+
+    final shortMac = Map<String, dynamic>.from(valid)
+      ..['mac'] = base64Encode(List<int>.filled(15, 0));
+    await expectLater(
+      BackupCrypto.decrypt(shortMac, password),
+      throwsA(isA<FormatException>()),
+    );
+
+    final emptyCiphertext = Map<String, dynamic>.from(valid)
+      ..['ciphertext'] = '';
+    await expectLater(
+      BackupCrypto.decrypt(emptyCiphertext, password),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
   test('requires a long password', () async {
     await expectLater(
       BackupCrypto.encrypt({'value': 1}, 'curta'),
