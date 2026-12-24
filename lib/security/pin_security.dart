@@ -15,14 +15,14 @@ class PinSecurity {
   );
 
   static bool isModern(String value) =>
-      value.startsWith('$_prefix$_iterations\$');
+      value.startsWith('$_prefix\$$_iterations\$');
 
   static Future<String> hash(String pin) async {
     _validate(pin);
     final salt = List<int>.generate(16, (_) => Random.secure().nextInt(256));
     final key = await _kdf.deriveKeyFromPassword(password: pin, nonce: salt);
     final derived = await key.extractBytes();
-    return '$_prefix$_iterations\$' + base64Encode(salt) + r'$' + base64Encode(derived);
+    return '$_prefix\$$_iterations\$' + base64Encode(salt) + r'$' + base64Encode(derived);
   }
 
   static Future<bool> verify(String pin, String stored) async {
