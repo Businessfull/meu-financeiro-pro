@@ -13,20 +13,6 @@ String _date(int day) {
 
 Future<void> _seedVisualDemoData() async {
   tzdata.initializeTimeZones();
-
-  // Only the CI emulator is seeded. Existing real user data is never touched.
-  // Remove a previous run's demo fixtures so the test remains repeatable.
-  final oldTransactions = await app.Store.txs();
-  for (final transaction in oldTransactions.where(
-    (item) => item.description.startsWith('[CI DEMO]'),
-  )) {
-    if (transaction.id != null) await app.Store.deleteTx(transaction.id!);
-  }
-  final oldGoals = await app.Store.goals();
-  for (final goal in oldGoals.where((item) => item.name.startsWith('[CI DEMO]'))) {
-    if (goal.id != null) await app.Store.deleteGoal(goal.id!);
-  }
-
   final today = tz.TZDateTime.now(tz.getLocation('America/Sao_Paulo')).day;
   final fixtures = <app.Tx>[
     app.Tx(type: 'Entrada', date: _date(today), category: 'Salário', description: '[CI DEMO] Salário', status: 'Recebido', amount: 4200),
@@ -39,21 +25,48 @@ Future<void> _seedVisualDemoData() async {
     app.Tx(type: 'Saída', date: _date(today), category: 'Alimentação', description: '[CI DEMO] iFood', status: 'Pendente', amount: 37.80),
     app.Tx(type: 'Saída', date: _date(today), category: 'Transporte', description: '[CI DEMO] Uber', status: 'Pago', amount: 28.50),
   ];
-  for (final transaction in fixtures) {
-    await app.Store.saveTx(transaction);
-  }
-  await app.Store.saveGoal(app.Goal(
-    name: '[CI DEMO] Reserva de emergência',
-    deadline: _date(today),
-    target: 10000,
-    saved: 3500,
-  ));
-  await app.Store.saveGoal(app.Goal(
-    name: '[CI DEMO] Viagem',
-    deadline: _date(today),
-    target: 5000,
-    saved: 1800,
-  ));
+
+  // One SQLCipher transaction avoids repeatedly opening/locking the encrypted
+  // database while the Flutter Driver is waiting for the test result.
+  final database = await app.Store.db;
+  await database.transaction((txn) async {
+    final oldTransactions = await txn.query(
+      'transactions',
+      columns: ['id'],
+      where: "description LIKE ?",
+      whereArgs: ['[CI DEMO] %'],
+    );
+    for (final row in oldTransactions) {
+      await txn.delete('transactions', where: 'id = ?', whereArgs: [row['id']]);
+    }
+    final oldGoals = await txn.query(
+      'goals',
+      columns: ['id'],
+      where: "name LIKE ?",
+      whereArgs: ['[CI DEMO] %'],
+    );
+    for (final row in oldGoals) {
+      await txn.delete('goals', where: 'id = ?', whereArgs: [row['id']]);
+    }
+    final batch = txn.batch();
+    for (final transaction in fixtures) {
+      transaction.createdAt = DateTime.now().toIso8601String();
+      batch.insert('transactions', transaction.toMap());
+    }
+    batch.insert('goals', app.Goal(
+      name: '[CI DEMO] Reserva de emergência',
+      deadline: _date(today),
+      target: 10000,
+      saved: 3500,
+    ).toMap());
+    batch.insert('goals', app.Goal(
+      name: '[CI DEMO] Viagem',
+      deadline: _date(today),
+      target: 5000,
+      saved: 1800,
+    ).toMap());
+    await batch.commit(noResult: true);
+  });
 }
 
 void main() {
