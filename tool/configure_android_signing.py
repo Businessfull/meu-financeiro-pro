@@ -72,7 +72,7 @@ if target == kts:
         raise SystemExit("Could not parse Android release build type.")
     block = source[release_start:end + 1]
     if 'signingConfigs.getByName("production")' not in block:
-        block = block.replace("release {", 'release {\\n            signingConfig = signingConfigs.getByName("production")', 1)
+        block = block.replace("release {", 'release {\n            signingConfig = signingConfigs.getByName("production")', 1)
     block = re.sub(r'signingConfig\\s*=\\s*signingConfigs\\.getByName\\("debug"\\)', 'signingConfig = signingConfigs.getByName("production")', block)
     source = source[:release_start] + block + source[end + 1:]
     if 'signingConfig = signingConfigs.getByName("production")' not in block:
@@ -89,7 +89,7 @@ else:
     }
 '''
     if "signingConfigs {" not in source:
-        source = source.replace("android {", "android {\\n" + signing, 1)
+        source = source.replace("android {", "android {\n" + signing, 1)
     source = re.sub(r'signingConfig\\s+signingConfigs\\.debug', 'signingConfig signingConfigs.production', source)
     release_start = source.find("release {", source.find("buildTypes"))
     if release_start < 0:
@@ -109,7 +109,7 @@ else:
         raise SystemExit("Could not parse Android release build type.")
     block = source[release_start:end + 1]
     if "signingConfig signingConfigs.production" not in block:
-        block = block.replace("release {", "release {\\n            signingConfig signingConfigs.production", 1)
+        block = block.replace("release {", "release {\n            signingConfig signingConfigs.production", 1)
     source = source[:release_start] + block + source[end + 1:]
     if "signingConfig signingConfigs.production" not in block:
         raise SystemExit("Production signing was not applied to release.")
