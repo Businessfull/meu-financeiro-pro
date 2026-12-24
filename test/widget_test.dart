@@ -24,7 +24,7 @@ void main() {
       expect(await PinSecurity.verify('654321', first), isFalse);
     });
     test('rejeita hash moderno malformado sem lançar exceção', () async {
-      expect(await PinSecurity.verify('123456', 'pbkdf2-sha256$600000$not-base64$bad'), isFalse);
+      expect(await PinSecurity.verify('123456', r'pbkdf2-sha256$600000$not-base64$bad'), isFalse);
     });
     test('rejeita PIN com tamanho inválido', () async {
       expect(await PinSecurity.verify('12345', List<String>.filled(64, '0').join()), isFalse);
