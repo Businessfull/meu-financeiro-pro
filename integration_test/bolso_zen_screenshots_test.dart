@@ -1,5 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:meu_financeiro/main.dart' as app;
 
@@ -22,13 +22,18 @@ void main() {
         reason: 'O dashboard não carregou no emulador Android.');
 
     await tester.pumpAndSettle();
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
+      0,
+      reason: 'A tela inicial não está selecionada ao abrir o app.',
+    );
     await binding.takeScreenshot('01-inicio');
 
-    const screens = <String, String>{
-      'Lançamentos': 'Lançamentos',
-      'Metas': 'Metas financeiras',
-      'Análises': 'Análises',
-      'Ajustes': 'Ajustes',
+    const tabs = <String, int>{
+      'Lançamentos': 1,
+      'Metas': 2,
+      'Análises': 3,
+      'Ajustes': 4,
     };
     const screenshots = <String, String>{
       'Lançamentos': '02-lancamentos',
@@ -37,7 +42,7 @@ void main() {
       'Ajustes': '05-ajustes',
     };
 
-    for (final entry in screens.entries) {
+    for (final entry in tabs.entries) {
       final destination = find.descendant(
         of: find.byType(NavigationBar),
         matching: find.text(entry.key),
@@ -46,8 +51,17 @@ void main() {
           reason: 'A aba ${entry.key} não está disponível na navegação.');
       await tester.tap(destination);
       await tester.pumpAndSettle();
-      expect(find.text(entry.value), findsWidgets,
-          reason: 'A tela ${entry.value} não foi exibida após a navegação.');
+
+      final navigation = tester.widget<NavigationBar>(
+        find.byType(NavigationBar),
+      );
+      expect(navigation.selectedIndex, entry.value,
+          reason: 'A navegação não selecionou a aba ${entry.key}.');
+
+      final stack = tester.widget<IndexedStack>(find.byType(IndexedStack));
+      expect(stack.index, entry.value,
+          reason: 'O conteúdo da tela ${entry.key} não foi ativado.');
+
       await binding.takeScreenshot(screenshots[entry.key]!);
     }
   });
