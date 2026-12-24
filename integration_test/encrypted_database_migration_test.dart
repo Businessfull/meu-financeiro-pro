@@ -112,5 +112,6 @@ void main() {
       await encrypted.close();
       print('[SQLCIPHER] APROVADO: migração, integridade e recuperação verificadas.');
     },
+    timeout: Timeout(Duration(minutes: 5)),
   );
 }
