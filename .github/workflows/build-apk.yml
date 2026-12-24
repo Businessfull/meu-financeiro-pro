@@ -59,6 +59,31 @@ jobs:
           XML
           sed -i 's/android:icon="@mipmap\/ic_launcher"/android:icon="@drawable\/bolso_zen_icon"/' android/app/src/main/AndroidManifest.xml
 
+      - name: Restaurar cache do Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('pubspec.lock', '.github/workflows/build-apk.yml') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Restaurar cache do Android NDK
+        id: ndk-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.ANDROID_HOME }}/ndk/28.2.13676358
+          key: android-ndk-28.2.13676358-${{ runner.os }}
+
+      - name: Preparar Android NDK antes do emulador
+        if: steps.ndk-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358"
+          test -d "${ANDROID_HOME}/ndk/28.2.13676358"
+
       - name: Instalar dependências
         run: flutter pub get
 
@@ -78,6 +103,7 @@ jobs:
         with:
           api-level: 34
           arch: x86_64
+          ndk: 28.2.13676358
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
