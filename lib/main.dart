@@ -34,11 +34,11 @@ Future<void> main() async {
         brightness: Brightness.light,
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFF167D68),
-          brightness: Brightness.dark,
+          brightness: Brightness.light,
           surface: const Color(0xFFFFFFFF),
         ).copyWith(
           primary: const Color(0xFF167D68),
-          onPrimary: const Color(0xFF071A18),
+          onPrimary: const Color(0xFFFFFFFF),
           secondary: const Color(0xFFE4BD73),
           error: const Color(0xFFFF7882),
           surface: const Color(0xFFFFFFFF),
@@ -54,7 +54,7 @@ Future<void> main() async {
         ).copyWith(
           titleLarge: const TextStyle(color: Color(0xFF172B25), fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -.35),
           titleMedium: const TextStyle(color: Color(0xFF172B25), fontSize: 16, fontWeight: FontWeight.w700),
-          bodyMedium: const TextStyle(color: Color(0xFFADB9C3), fontSize: 14, height: 1.35),
+          bodyMedium: const TextStyle(color: Color(0xFF52645A), fontSize: 14, height: 1.35),
           labelLarge: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
         ),
         dividerTheme: const DividerThemeData(color: Color(0xFFE2EAE5), thickness: 1, space: 1),
