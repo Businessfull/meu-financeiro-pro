@@ -184,7 +184,8 @@ class EncryptedDatabase {
         final name = (row['name'] as String? ?? '').trim();
         final type = row['type'] as String? ?? '';
         if (name.isEmpty || (type != 'Entrada' && type != 'Saída')) continue;
-        final key = '${type}::${name.toLowerCase()}';
+        final normalized = name.replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+        final key = '${type}::${normalized}';
         groups.putIfAbsent(key, () => <Map<String, Object?>>[]).add(row);
       }
 
