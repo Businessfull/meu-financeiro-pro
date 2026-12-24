@@ -82,7 +82,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           script: |
-            set -o pipefail
+            # The emulator runner executes this script with /usr/bin/sh (POSIX); pipefail is not supported.
             echo "::group::Início do teste real de migração SQLCipher (limite: 9 minutos)"
             echo "Emulador pronto; iniciando integração Flutter."
             set +e
