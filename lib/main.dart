@@ -3,7 +3,6 @@ import 'dart:ui' show FontFeature;
 import 'dart:convert';
 import 'dart:math';
 import 'dart:io';
-import 'package:crypto/crypto.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -1788,7 +1787,8 @@ class _PinGateState extends State<PinGate>{
                     }
                   },
                   child: Text(verifying ? 'Verificando...' : 'Desbloquear'),
-                ),              ],
+                ),
+              ],
             ),
           ),
         ),
