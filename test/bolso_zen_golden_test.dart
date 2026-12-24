@@ -45,11 +45,15 @@ Future<void> loadSdkFonts() async {
   }
 
   final fonts = '$root/bin/cache/artifacts/material_fonts';
+
+  // Register one face for the Roboto family. FontLoader does not accept
+  // per-face weight metadata; loading Regular, Medium and Bold into the same
+  // family can make font selection nondeterministic in golden captures.
+  // Flutter synthesizes the requested heavier weights from the regular face.
   final roboto = FontLoader('Roboto')
-    ..addFont(bytes('$fonts/Roboto-Regular.ttf'))
-    ..addFont(bytes('$fonts/Roboto-Medium.ttf'))
-    ..addFont(bytes('$fonts/Roboto-Bold.ttf'));
+    ..addFont(bytes('$fonts/Roboto-Regular.ttf'));
   await roboto.load();
+
   final icons = FontLoader('MaterialIcons')
     ..addFont(bytes('$fonts/MaterialIcons-Regular.otf'));
   await icons.load();
@@ -80,11 +84,17 @@ void main() {
       ),
     ));
     await tester.pumpAndSettle();
+
+    // Catch missing-font or failed-glyph regressions before accepting a
+    // screenshot as a valid visual reference.
+    expect(find.text('Bolso Zen'), findsOneWidget);
     const labels = ['Início', 'Lançamentos', 'Metas', 'Análises', 'Ajustes'];
     if (tab != 0) {
       await tester.tap(find.text(labels[tab]).last);
       await tester.pumpAndSettle();
     }
+    expect(find.text(labels[tab]), findsWidgets);
+
     await expectLater(
       find.byType(Scaffold).first,
       matchesGoldenFile('goldens/$file.png'),
