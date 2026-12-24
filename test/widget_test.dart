@@ -38,7 +38,7 @@ void main() {
       await expectLater(BackupCrypto.encrypt(payload, 'curta'), throwsArgumentError);
     });
     test('não cria backup maior que o limite aceito na restauração', () async {
-      final largePayload = <String, dynamic>{'data': 'x' * (BackupCrypto.maxPayloadBytes + 1)};
+      final largePayload = <String, dynamic>{'data': List<String>.filled(BackupCrypto.maxPayloadBytes + 1, 'x').join()};
       await expectLater(BackupCrypto.encrypt(largePayload, 'Senha-forte-2026!'), throwsArgumentError);
     });
   });
