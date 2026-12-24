@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - refactor/golden-tests-repository
+      - refinement/financial-integrity
 
 permissions:
   contents: read
