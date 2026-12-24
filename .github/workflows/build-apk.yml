@@ -67,11 +67,35 @@ jobs:
       - name: Testes automatizados
         run: flutter test
 
-      - name: Gerar APK ARM64 de teste
-        run: flutter build apk --release --target-platform android-arm64
+      - name: Gerar APK ARM64 de teste com retentativas de rede
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if flutter build apk --release --target-platform android-arm64; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Build falhou; aguardando para contornar limitação temporária do Maven Central (tentativa $attempt/3)."
+              sleep $((attempt * 30))
+            fi
+          done
+          exit 1
 
-      - name: Gerar Android App Bundle de teste
-        run: flutter build appbundle --release
+      - name: Gerar Android App Bundle de teste com retentativas
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if flutter build appbundle --release; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Aguardando antes de repetir a geração do AAB (tentativa $attempt/3)."
+              sleep $((attempt * 30))
+            fi
+          done
+          exit 1
 
       - name: Verificar assinatura de produção do APK e AAB
         shell: bash
@@ -136,6 +160,9 @@ jobs:
         with:
           channel: stable
           flutter-version: 3.50.4
+
+      - name: Gerar estrutura Android
+        run: flutter create --org br.com.meufinanceiro --project-name meufinanceiro --platforms=android .
 
       - name: Instalar dependências
         run: flutter pub get
