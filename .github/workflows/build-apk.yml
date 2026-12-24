@@ -180,7 +180,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
             set +e
-            flutter drive --driver=test_driver/integration_test.dart --target=integration_test/bolso_zen_screenshots_test.dart -d emulator-5554
+            flutter drive --no-dds --driver=test_driver/integration_test.dart --target=integration_test/bolso_zen_screenshots_test.dart -d emulator-5554
             test_status=$?
             mkdir -p visual_screenshots
             adb logcat -d -v threadtime > visual_screenshots/emulator-logcat.txt 2>&1 || true
