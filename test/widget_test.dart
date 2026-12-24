@@ -100,7 +100,7 @@ void main() {
         isNot(categoryIdentityKey('Entrada', 'Academia')),
       );
       expect(categoryIdentityKey('Saída', '  Netflix   Premium  '),
-          'Saída::netflix   premium');
+          'Saída::netflix premium');
     });
   });
 
