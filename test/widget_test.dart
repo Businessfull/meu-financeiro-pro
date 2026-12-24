@@ -27,7 +27,7 @@ void main() {
       expect(await PinSecurity.verify('123456', 'pbkdf2-sha256$600000$not-base64$bad'), isFalse);
     });
     test('rejeita PIN com tamanho inválido', () async {
-      expect(await PinSecurity.verify('12345', '0' * 64), isFalse);
+      expect(await PinSecurity.verify('12345', List<String>.filled(64, '0').join()), isFalse);
       await expectLater(PinSecurity.hash('12345'), throwsArgumentError);
     });
   });
