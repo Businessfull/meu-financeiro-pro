@@ -1,0 +1,68 @@
+name: Bolso Zen — baseline visual (5 telas)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bolso-zen-golden-baseline-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  golden-baseline:
+    name: Gerar PNGs determinísticos no Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.4
+
+      - name: Expor raiz do SDK para carregar Roboto e MaterialIcons
+        shell: bash
+        run: |
+          FLUTTER_ROOT="$(dirname "$(dirname "$(readlink -f "$(command -v flutter)")")")"
+          echo "FLUTTER_ROOT=$FLUTTER_ROOT" >> "$GITHUB_ENV"
+          test -s "$FLUTTER_ROOT/bin/cache/artifacts/material_fonts/Roboto-Regular.ttf"
+          test -s "$FLUTTER_ROOT/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf"
+
+      - name: Instalar dependências
+        run: flutter pub get
+
+      - name: Análise estática
+        run: flutter analyze --no-fatal-infos
+
+      - name: Gerar baseline inicial das cinco telas
+        run: flutter test --update-goldens test/bolso_zen_golden_test.dart
+
+      - name: Executar suíte automatizada completa
+        run: flutter test
+
+      - name: Preparar PNGs e diffs para inspeção
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p visual_screenshots
+          if [ -d test/goldens ]; then
+            cp -R test/goldens visual_screenshots/baseline
+          fi
+          if [ -d test/failures ]; then
+            cp -R test/failures visual_screenshots/diffs
+          fi
+          find visual_screenshots -type f -maxdepth 4 -print || true
+
+      - name: Publicar cinco PNGs e diffs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bolso-zen-5-telas-linux
+          path: visual_screenshots/
+          if-no-files-found: error
+          retention-days: 14
