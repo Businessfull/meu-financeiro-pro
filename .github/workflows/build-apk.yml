@@ -137,7 +137,7 @@ jobs:
 
       - name: Validar migração real SQLCipher em emulador Android
         uses: ReactiveCircus/android-emulator-runner@v2
-        timeout-minutes: 15
+        timeout-minutes: 25
         env:
           ANDROID_I_WANT_MY_TCG: yes
         with:
@@ -147,17 +147,18 @@ jobs:
           profile: pixel_6
           force-avd-creation: false
           disable-animations: true
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          # The cached default_boot snapshot is corrupt on TCG runners; force a clean boot.
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             # The emulator runner executes this script with /usr/bin/sh (POSIX); pipefail is not supported.
-            echo "::group::Início do teste real de migração SQLCipher (limite: 9 minutos)"
+            echo "::group::Início do teste real de migração SQLCipher (limite: 18 minutos)"
             echo "Emulador pronto; iniciando integração Flutter."
             set +e
-            timeout --signal=TERM --kill-after=30s 9m flutter test integration_test/encrypted_database_migration_test.dart -d emulator-5554 --reporter expanded
+            timeout --signal=TERM --kill-after=30s 18m flutter test integration_test/encrypted_database_migration_test.dart -d emulator-5554 --reporter expanded
             result=$?
             set -e
             if [ "$result" -eq 124 ]; then
-              echo "::error::Teste SQLCipher excedeu 9 minutos. Verifique o último marcador de fase nos logs."
+              echo "::error::Teste SQLCipher excedeu 18 minutos. Verifique o último marcador de fase nos logs."
             elif [ "$result" -ne 0 ]; then
               echo "::error::Teste SQLCipher terminou com código $result."
             fi
