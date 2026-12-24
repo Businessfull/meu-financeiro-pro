@@ -672,7 +672,7 @@ class _AppState extends State<App> {
      final data = await Store.backup();
      final encrypted = await BackupCrypto.encrypt(data, password);
      final dir = await getApplicationDocumentsDirectory();
-     final file = FileX('${dir.path}/bolso-zen-backup-${day(nowBrazil())}.bzen');
+     final file = File('${dir.path}/bolso-zen-backup-${day(nowBrazil())}.bzen');
      await file.write(jsonEncode(encrypted));
      if (!mounted) return;
      await Share.shareXFiles([XFile(file.path)], text: 'Backup criptografado do Bolso Zen');
