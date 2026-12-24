@@ -64,7 +64,7 @@ ThemeData bolsoZenTheme() => ThemeData(
           labelLarge: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
         ),
         dividerTheme: const DividerThemeData(color: Color(0xFF302E46), thickness: 1, space: 1),
-        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF10111F), foregroundColor: Color(0xFFF0F1F5), centerTitle: false, elevation: 0, scrolledUnderElevation: 0, titleTextStyle: TextStyle(color: Color(0xFFF0F1F5), fontSize: 20, fontWeight: FontWeight.w800)),
+        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF10111F), foregroundColor: Color(0xFFF0F1F5), centerTitle: false, elevation: 0, scrolledUnderElevation: 0, titleTextStyle: TextStyle(fontFamily: 'Roboto', color: Color(0xFFF0F1F5), fontSize: 20, fontWeight: FontWeight.w800)),
         cardTheme: CardThemeData(
           color: const Color(0xFF191A2B),
           elevation: 0,
@@ -101,7 +101,7 @@ ThemeData bolsoZenTheme() => ThemeData(
           )),
         ),
         inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF10111F), labelStyle: const TextStyle(color: Color(0xFFF0F1F5), fontWeight: FontWeight.w600), hintStyle: const TextStyle(color: Color(0xFFB1AEC2), fontSize: 13), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF302E46))), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF302E46))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF9B5CFF), width: 1.4)), errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red)), focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red, width: 1.5))),
-        textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: const Color(0xFFF0F1F5), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
+        textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: const Color(0xFFF0F1F5), textStyle: const TextStyle(fontFamily: 'Roboto', fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
         outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: const Color(0xFFF0F1F5), side: const BorderSide(color: Color(0xFF302E46)), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13))),
         filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(48, 48), backgroundColor: const Color(0xFF9B5CFF), foregroundColor: const Color(0xFFFFFFFF), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13))),
         iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(minimumSize: const Size(48, 48), tapTargetSize: MaterialTapTargetSize.padded, foregroundColor: const Color(0xFFF0F1F5))),
