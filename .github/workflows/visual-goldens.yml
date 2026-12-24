@@ -2,6 +2,9 @@ name: Bolso Zen — baseline visual (5 telas)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - refactor/golden-tests-repository
 
 permissions:
   contents: read
