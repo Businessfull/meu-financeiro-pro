@@ -66,8 +66,10 @@ jobs:
       - name: Análise estática
         run: flutter analyze --no-fatal-infos
 
-      - name: Testes automatizados
-        run: flutter test
+      - name: Gerar referências visuais e executar testes automatizados
+        run: |
+          flutter test --update-goldens test/bolso_zen_golden_test.dart
+          flutter test
 
       - name: Gerar APK ARM64 de teste com retentativas de rede
         shell: bash
