@@ -192,7 +192,9 @@ class EncryptedDatabase {
       for (final group in groups.values) {
         final canonical = group.first;
         final canonicalId = canonical['id'];
-        final canonicalName = (canonical['name'] as String).trim();
+        final canonicalName = (canonical['name'] as String)
+            .trim()
+            .replaceAll(RegExp(r'\\s+'), ' ');
         final type = canonical['type'] as String;
 
         for (final duplicate in group.skip(1)) {
