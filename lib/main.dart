@@ -107,7 +107,7 @@ Future<void> main() async {
 
 const navy = Color(0xFFF0F1F5),
     blue = Color(0xFF9B5CFF),
-    green = Color(0xFF9B5CFF),
+    green = Color(0xFF35D6A0),
     red = Color(0xFFFF7882);
 const pageTitleStyle = TextStyle(
   color: Color(0xFFF0F1F5), fontSize: 26, height: 1.12,
