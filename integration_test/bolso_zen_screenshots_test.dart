@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/material.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:meu_financeiro/main.dart' as app;
 
@@ -9,7 +10,6 @@ void main() {
     app.main();
     await binding.convertFlutterSurfaceToImage();
 
-    // Aguarda a inicialização real do banco criptografado e a renderização do app.
     var dashboardReady = false;
     for (var attempt = 0; attempt < 40; attempt++) {
       await tester.pump(const Duration(milliseconds: 250));
@@ -24,25 +24,31 @@ void main() {
     await tester.pumpAndSettle();
     await binding.takeScreenshot('01-inicio');
 
-    const tabs = <String, String>{
+    const screens = <String, String>{
+      'Lançamentos': 'Lançamentos',
+      'Metas': 'Metas financeiras',
+      'Análises': 'Análises',
+      'Ajustes': 'Ajustes',
+    };
+    const screenshots = <String, String>{
       'Lançamentos': '02-lancamentos',
       'Metas': '03-metas',
       'Análises': '04-analises',
       'Ajustes': '05-ajustes',
     };
 
-    for (final entry in tabs.entries) {
-      final tab = find.text(entry.key).last;
-      await tester.ensureVisible(tab);
-      await tester.tap(tab);
+    for (final entry in screens.entries) {
+      final destination = find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text(entry.key),
+      );
+      expect(destination, findsOneWidget,
+          reason: 'A aba ${entry.key} não está disponível na navegação.');
+      await tester.tap(destination);
       await tester.pumpAndSettle();
-      await binding.takeScreenshot(entry.value);
+      expect(find.text(entry.value), findsOneWidget,
+          reason: 'A tela ${entry.value} não foi exibida após a navegação.');
+      await binding.takeScreenshot(screenshots[entry.key]!);
     }
-
-    // Confirma que as cinco áreas foram efetivamente exibidas.
-    expect(find.text('Lançamentos'), findsWidgets);
-    expect(find.text('Metas financeiras'), findsOneWidget);
-    expect(find.text('Análises'), findsOneWidget);
-    expect(find.text('Ajustes'), findsOneWidget);
   });
 }
