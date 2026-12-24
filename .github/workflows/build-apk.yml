@@ -175,8 +175,18 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-boot-timeout: 600
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096 -cores 2
-          script: flutter drive --driver=test_driver/integration_test.dart --target=integration_test/bolso_zen_screenshots_test.dart -d emulator-5554
+          ram-size: 4096M
+          cores: 2
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            set +e
+            flutter drive --driver=test_driver/integration_test.dart --target=integration_test/bolso_zen_screenshots_test.dart -d emulator-5554
+            test_status=$?
+            mkdir -p visual_screenshots
+            adb logcat -d -v threadtime > visual_screenshots/emulator-logcat.txt 2>&1 || true
+            adb shell dumpsys meminfo > visual_screenshots/emulator-meminfo.txt 2>&1 || true
+            adb devices -l > visual_screenshots/adb-devices.txt 2>&1 || true
+            exit "$test_status"
 
       - name: Publicar capturas para inspeção
         if: always()
