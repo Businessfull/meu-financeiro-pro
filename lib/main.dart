@@ -507,7 +507,7 @@ class App extends StatefulWidget {
   final FinanceRepository repository;
   final bool requirePin;
   final DateTime? initialDate;
-  const App({super.key, FinanceRepository? repository, this.requirePin=true, this.initialDate}) : repository=repository ?? Store.instance;
+  App({super.key, FinanceRepository? repository, this.requirePin=true, this.initialDate}) : repository=repository ?? Store.instance;
   @override State<App> createState()=>_AppState();
 }
 class _AppState extends State<App> {
