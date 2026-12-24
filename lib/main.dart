@@ -264,6 +264,9 @@ class Store implements FinanceRepository {
       limit: 1,
     );
     if (stored.isNotEmpty) {
+      // The encrypted database is authoritative. Also remove any leftover
+      // plaintext preference from an interrupted earlier migration.
+      await (await SharedPreferences.getInstance()).remove(openingBalanceKey);
       return double.tryParse(stored.first['value'] as String) ?? 0;
     }
     // Migrate the legacy plaintext preference into the encrypted SQLCipher DB.
