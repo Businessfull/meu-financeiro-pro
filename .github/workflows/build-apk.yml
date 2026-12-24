@@ -72,11 +72,42 @@ jobs:
       - name: Gerar Android App Bundle de teste
         run: flutter build appbundle --release
 
-      - name: Publicar artefatos de teste
+      - name: Verificar assinatura de produção do APK e AAB
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="build/app/outputs/flutter-apk/app-release.apk"
+          AAB="build/app/outputs/bundle/release/app-release.aab"
+          KEYSTORE="android/app/upload-keystore.jks"
+          test -s "$APK"
+          test -s "$AAB"
+          test -s "$KEYSTORE"
+
+          EXPECTED_SHA256="$(keytool -list -v -keystore "$KEYSTORE" -alias "$ANDROID_KEY_ALIAS" -storepass "$ANDROID_KEYSTORE_PASSWORD" 2>/dev/null | awk -F': ' '/SHA256:/{print $2; exit}' | tr -d ':')"
+          test -n "$EXPECTED_SHA256"
+
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK" > /tmp/apk-signature.txt
+          APK_SHA256="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print $2; exit}' /tmp/apk-signature.txt | tr -d ':')"
+
+          unzip -p "$AAB" META-INF/BOLSOZEN.RSA > /tmp/bolsozen-aab-cert.rsa
+          AAB_SHA256="$(keytool -printcert -file /tmp/bolsozen-aab-cert.rsa 2>/dev/null | awk -F': ' '/SHA256:/{print $2; exit}' | tr -d ':')"
+          jarsigner -verify "$AAB" >/dev/null
+
+          if [ "$APK_SHA256" != "$EXPECTED_SHA256" ] || [ "$AAB_SHA256" != "$EXPECTED_SHA256" ]; then
+            echo "::error::APK/AAB certificate does not match the configured production keystore."
+            exit 1
+          fi
+          echo "APK and AAB signatures verified against the configured production certificate."
+          echo "Production certificate SHA-256: $EXPECTED_SHA256"
+
+      - name: Publicar artefatos de produção verificados
         uses: actions/upload-artifact@v4
         with:
-          name: bolso-zen-test-builds
+          name: bolso-zen-production-builds
           path: |
             build/app/outputs/flutter-apk/app-release.apk
             build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
+          retention-days: 90
