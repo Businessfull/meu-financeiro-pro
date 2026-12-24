@@ -175,7 +175,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-boot-timeout: 600
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096 -cores 2
           script: flutter drive --driver=test_driver/integration_test.dart --target=integration_test/bolso_zen_screenshots_test.dart -d emulator-5554
 
       - name: Publicar capturas para inspeção
