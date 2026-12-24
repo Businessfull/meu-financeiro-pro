@@ -383,10 +383,19 @@ class Store {
 }
 class App extends StatefulWidget {const App({super.key});@override State<App> createState()=>_AppState();}
 class _AppState extends State<App> {
- int tab=0; DateTime selected=nowBrazil(); List<Tx> txs=[];List<Goal> goals=[];double openingBalance=0;bool loading=true,locked=false;String query='';String? loadError;
+ int tab=0; DateTime selected=nowBrazil(); List<Tx> txs=[];List<Goal> goals=[];double openingBalance=0;bool loading=true,locked=true;String query='';String? loadError;
  double get currentBalance => calculateCurrentBalance(openingBalance, txs);
  @override void initState(){super.initState();_load();_checkPin();}
- Future<void> _checkPin() async { final secureHash = await secureStorage.read(key: pinHashKey); final prefs = await SharedPreferences.getInstance(); final legacyHash = prefs.getString('pin_hash'); if (secureHash == null && legacyHash != null) { await secureStorage.write(key: pinHashKey, value: legacyHash); await prefs.remove('pin_hash'); } if ((secureHash ?? legacyHash) != null && mounted) setState(() => locked = true); }
+ Future<void> _checkPin() async {
+   final secureHash = await secureStorage.read(key: pinHashKey);
+   final prefs = await SharedPreferences.getInstance();
+   final legacyHash = prefs.getString('pin_hash');
+   if (secureHash == null && legacyHash != null) {
+     await secureStorage.write(key: pinHashKey, value: legacyHash);
+     await prefs.remove('pin_hash');
+   }
+   if (mounted) setState(() => locked = (secureHash ?? legacyHash) != null);
+ }
  Future<void> _load() async {
    if (mounted) setState(() { loading = true; loadError = null; });
    try {
