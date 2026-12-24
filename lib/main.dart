@@ -828,7 +828,16 @@ Widget dashboard() {
               const SizedBox(height: 10),
               FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(brl.format(balance), style: const TextStyle(color: Colors.white, fontSize: 34, height: 1.1, fontWeight: FontWeight.w800, letterSpacing: -1, fontFeatures: tabularMoneyFeatures))),
               const SizedBox(height: 6),
-              Text(balance >= 0 ? 'Você recebeu mais do que gastou neste mês.' : 'Suas despesas superaram as entradas neste mês.', style: const TextStyle(color: Color(0xFFD0E9E3), fontSize: 12)),
+              Text(
+                balance > 0
+                    ? 'Você recebeu mais do que gastou neste mês.'
+                    : balance < 0
+                        ? 'Suas despesas superaram as entradas neste mês.'
+                        : income == 0 && expenses == 0
+                            ? 'Registre suas movimentações para acompanhar seu mês.'
+                            : 'Suas entradas e despesas estão equilibradas neste mês.',
+                style: const TextStyle(color: Color(0xFFD0E9E3), fontSize: 12),
+              ),
               const SizedBox(height: 20),
               Row(children: [
                 Expanded(child: _heroAmount('Entradas recebidas', income, Icons.south_west_rounded)),
@@ -1440,19 +1449,6 @@ Widget _insightMetric(String label, double value, Color color, IconData icon) =>
        action(Icons.backup_outlined, 'Exportar backup', 'Criar cópia criptografada .bzen', backup),
        action(Icons.restore_rounded, 'Restaurar backup', 'Importar dados de um arquivo', restore, last: true),
      ]),
-     Container(
-       padding: const EdgeInsets.all(16),
-       decoration: BoxDecoration(color: const Color(0xFF14272D), borderRadius: BorderRadius.circular(19), border: Border.all(color: const Color(0xFF29464B))),
-       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-         const Icon(Icons.verified_user_outlined, color: Color(0xFF39D6B0), size: 23),
-         const SizedBox(width: 12),
-         const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-           Text('Como seus dados são protegidos', style: TextStyle(color: Color(0xFFF3F6F8), fontWeight: FontWeight.w800, fontSize: 13)),
-           SizedBox(height: 6),
-           Text('O banco local usa SQLCipher. Os arquivos .bzen usam criptografia autenticada e senha. Guarde a senha do backup: ela não pode ser recuperada.', style: TextStyle(color: Color(0xFFB8C8C7), fontSize: 11, height: 1.5)),
-         ])),
-       ]),
-     ),
      const SizedBox(height: 18),
      const Center(child: Text('BOLSO ZEN  •  CONTROLE COM TRANQUILIDADE', style: TextStyle(color: Color(0xFF687987), fontSize: 9, letterSpacing: 1.1, fontWeight: FontWeight.w700))),
    ]);
