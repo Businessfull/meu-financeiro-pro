@@ -1090,8 +1090,7 @@ Widget _heroAmount(String label, double value, IconData icon) => Column(
     ]);
   }
 
-Widget _transactionCount(String count, String label, Color color) => Expanded(
-   child: Container(
+Widget _transactionCount(String count, String label, Color color) => Container(
      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
      decoration: BoxDecoration(color: const Color(0xFF20232D), borderRadius: BorderRadius.circular(13)),
      child: Row(children: [
@@ -1101,8 +1100,7 @@ Widget _transactionCount(String count, String label, Color color) => Expanded(
        const SizedBox(width: 5),
        Expanded(child: Text(label, style: const TextStyle(color: const Color(0xFFA4A8B5), fontSize: 12), overflow: TextOverflow.ellipsis)),
      ]),
-   ),
- );
+   );
      Future<void> _addToGoal(Goal goal) async {
    final controller = TextEditingController();
    final formKey = GlobalKey<FormState>();
