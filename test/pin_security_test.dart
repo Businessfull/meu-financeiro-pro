@@ -25,6 +25,6 @@ void main() {
   test('rejects malformed PINs and malformed stored verifiers', () async {
     await expectLater(PinSecurity.hash('12345'), throwsArgumentError);
     expect(await PinSecurity.verify('12345', 'invalid'), isFalse);
-    expect(await PinSecurity.verify('123456', 'pbkdf2-sha256$310000$bad'), isFalse);
+    expect(await PinSecurity.verify('123456', 'pbkdf2-sha256\$310000\$bad'), isFalse);
   });
 }
