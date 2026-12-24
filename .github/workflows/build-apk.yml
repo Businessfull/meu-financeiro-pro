@@ -70,6 +70,14 @@ jobs:
           flutter test --update-goldens test/bolso_zen_golden_test.dart
           flutter test
 
+      - name: Validar migração real SQLCipher em emulador Android
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          script: flutter test integration_test/encrypted_database_migration_test.dart -d emulator-5554
+
       - name: Gerar APK ARM64 de teste com retentativas de rede
         shell: bash
         run: |
