@@ -885,25 +885,98 @@ class _AppState extends State<App> {
    final isIncome = t.type == 'Entrada';
    final color = isIncome ? green : red;
    final title = t.description.trim().isEmpty ? t.category : t.description;
+   final dateLabel = DateFormat('dd/MM/yyyy').format(DateTime.parse(t.date));
    return Card(
      elevation: 0,
      color: const Color(0xFF1B2835),
-     margin: const EdgeInsets.only(bottom: 9),
-     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-     child: ListTile(
+     margin: const EdgeInsets.only(bottom: 10),
+     shape: RoundedRectangleBorder(
+       borderRadius: BorderRadius.circular(18),
+       side: const BorderSide(color: Color(0xFF2B3B49)),
+     ),
+     clipBehavior: Clip.antiAlias,
+     child: InkWell(
        onTap: () => addTx(t),
-       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-       leading: Container(
-         width: 44, height: 44,
-         decoration: BoxDecoration(color: color.withOpacity(.10), borderRadius: BorderRadius.circular(14)),
-         child: Icon(isIncome ? Icons.south_west_rounded : Icons.north_east_rounded, color: color),
+       child: Padding(
+         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+         child: Row(
+           children: [
+             Container(
+               width: 46,
+               height: 46,
+               decoration: BoxDecoration(
+                 color: color.withValues(alpha: .12),
+                 borderRadius: BorderRadius.circular(15),
+               ),
+               child: Icon(
+                 isIncome ? Icons.south_west_rounded : Icons.north_east_rounded,
+                 color: color,
+                 size: 21,
+               ),
+             ),
+             const SizedBox(width: 12),
+             Expanded(
+               child: Column(
+                 crossAxisAlignment: CrossAxisAlignment.start,
+                 children: [
+                   Text(
+                     title,
+                     maxLines: 1,
+                     overflow: TextOverflow.ellipsis,
+                     style: const TextStyle(
+                       color: Color(0xFFF0F3F6),
+                       fontWeight: FontWeight.w750,
+                       fontSize: 14,
+                     ),
+                   ),
+                   const SizedBox(height: 5),
+                   Text(
+                     '${t.category} · $dateLabel',
+                     maxLines: 1,
+                     overflow: TextOverflow.ellipsis,
+                     style: const TextStyle(
+                       color: Color(0xFF9AA8B5),
+                       fontSize: 11,
+                       fontWeight: FontWeight.w500,
+                     ),
+                   ),
+                   const SizedBox(height: 7),
+                   Container(
+                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                     decoration: BoxDecoration(
+                       color: const Color(0xFF101820),
+                       borderRadius: BorderRadius.circular(20),
+                     ),
+                     child: Text(
+                       t.status,
+                       style: const TextStyle(
+                         color: Color(0xFFB9C5CF),
+                         fontSize: 10,
+                         fontWeight: FontWeight.w700,
+                       ),
+                     ),
+                   ),
+                 ],
+               ),
+             ),
+             const SizedBox(width: 8),
+             Flexible(
+               flex: 0,
+               child: Text(
+                 '${isIncome ? '+' : '−'}${brl.format(t.amount)}',
+                 textAlign: TextAlign.end,
+                 maxLines: 1,
+                 style: TextStyle(
+                   fontWeight: FontWeight.w800,
+                   color: color,
+                   fontSize: 13,
+                   fontFeatures: tabularMoneyFeatures,
+                 ),
+               ),
+             ),
+           ],
+         ),
        ),
-       title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: const Color(0xFFF0F3F6))),
-       subtitle: Padding(
-         padding: const EdgeInsets.only(top: 4),
-         child: Text('${t.category} · ${DateFormat('dd/MM/yyyy').format(DateTime.parse(t.date))} · ${t.status}${t.createdAt == null ? '' : ' · Registrado ${formatBrazilTimestamp(t.createdAt!)}'}', maxLines: 1, overflow: TextOverflow.ellipsis),
-       ),
-       trailing: Text('${isIncome ? '+' : '−'} ${brl.format(t.amount)}', style: TextStyle(fontWeight: FontWeight.w800, color: color, fontSize: 13, fontFeatures: tabularMoneyFeatures)),
      ),
    );
  }
