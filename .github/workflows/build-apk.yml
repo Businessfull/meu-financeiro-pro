@@ -89,7 +89,7 @@ jobs:
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
           test -x "$APKSIGNER"
           "$APKSIGNER" verify --verbose --print-certs "$APK" > /tmp/apk-signature.txt
-          APK_SHA256="$(grep -Eo '([0-9A-Fa-f]{2}:){31}[0-9A-Fa-f]{2}' /tmp/apk-signature.txt | head -1 | tr -d ':')"
+          APK_SHA256="$(awk -F': ' '/certificate SHA-256 digest:/{print $NF; exit}' /tmp/apk-signature.txt | tr -d ':')"
 
           unzip -p "$AAB" META-INF/BOLSOZEN.RSA > /tmp/bolsozen-aab-cert.rsa
           AAB_SHA256="$(keytool -printcert -file /tmp/bolsozen-aab-cert.rsa 2>/dev/null | awk -F': ' '/SHA256:/{print $2; exit}' | tr -d ':')"
