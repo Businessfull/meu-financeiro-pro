@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:meu_financeiro/main.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
@@ -58,6 +59,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
+    await initializeDateFormatting('pt_BR');
     tzdata.initializeTimeZones();
     await loadSdkFonts();
   });
