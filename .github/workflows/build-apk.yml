@@ -85,8 +85,10 @@ jobs:
             set -o pipefail
             echo "::group::Início do teste real de migração SQLCipher (limite: 9 minutos)"
             echo "Emulador pronto; iniciando integração Flutter."
+            set +e
             timeout --signal=TERM --kill-after=30s 9m flutter test integration_test/encrypted_database_migration_test.dart -d emulator-5554 --reporter expanded
             result=$?
+            set -e
             if [ "$result" -eq 124 ]; then
               echo "::error::Teste SQLCipher excedeu 9 minutos. Verifique o último marcador de fase nos logs."
             elif [ "$result" -ne 0 ]; then
