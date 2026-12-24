@@ -291,7 +291,7 @@ class Store implements FinanceRepository {
   static Future<void> saveGoal(Goal g) async {final d=await db;if(g.id==null){g.id=await d.insert('goals',g.toMap());}else{await d.update('goals',g.toMap(),where:'id=?',whereArgs:[g.id]);}}
   static Future<void> deleteGoal(int id) async { await (await db).delete('goals',where:'id=?',whereArgs:[id]); }
   static Future<bool> addCategory(String name, String type) async {
-    final normalizedName = name.trim().replaceAll(RegExp(r'\\s+'), ' ');
+    final normalizedName = name.trim().replaceAll(RegExp(r'\s+'), ' ');
     if (normalizedName.isEmpty || (type != 'Entrada' && type != 'Saída')) {
       return false;
     }
