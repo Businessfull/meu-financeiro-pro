@@ -69,8 +69,25 @@ Future<void> main() async {
           ),
         ),
         dialogTheme: DialogThemeData(backgroundColor: const Color(0xFF182530), surfaceTintColor: const Color(0xFF182530), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)), insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12)),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFF43BFA1),
+            foregroundColor: const Color(0xFF071A18),
+            minimumSize: const Size(48, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+            textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, letterSpacing: -.1),
+          ),
+        ),
+        floatingActionButtonTheme: FloatingActionButtonThemeData(
+          backgroundColor: const Color(0xFF43BFA1),
+          foregroundColor: const Color(0xFF071A18),
+          elevation: 2,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
+        ),
         navigationBarTheme: NavigationBarThemeData(
-          height: 78,
+          height: 76,
+          elevation: 0,
           backgroundColor: const Color(0xFF111B26),
           indicatorColor: const Color(0xFF1D403B),
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
@@ -87,7 +104,7 @@ Future<void> main() async {
             size: 23,
           )),
         ),
-        inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF14212B), labelStyle: const TextStyle(color: Color(0xFFF0F3F6), fontWeight: FontWeight.w600), hintStyle: const TextStyle(color: Color(0xFFA4B0BA), fontSize: 13), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF30404B))), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF30404B))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: blue, width: 1.7)), errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red)), focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red, width: 1.5))),
+        inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF14212B), labelStyle: const TextStyle(color: Color(0xFFF0F3F6), fontWeight: FontWeight.w600), hintStyle: const TextStyle(color: Color(0xFFA4B0BA), fontSize: 13), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF30404B))), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF30404B))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF43BFA1), width: 1.4)), errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red)), focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red, width: 1.5))),
         textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: const Color(0xFFF0F3F6), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
         outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: const Color(0xFFF0F3F6), side: const BorderSide(color: Color(0xFF3A4A56)), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13))),
         filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(48, 48), backgroundColor: const Color(0xFF43BFA1), foregroundColor: const Color(0xFF071A18), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13))),
@@ -815,10 +832,14 @@ Widget dashboard() {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFF183A39), Color(0xFF205A55), Color(0xFF203F4B)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: const Color(0xFF315E58)),
-              boxShadow: const [BoxShadow(color: Color(0x3310B99A), blurRadius: 26, offset: Offset(0, 12))],
+              gradient: const LinearGradient(
+                colors: [Color(0xFF173B38), Color(0xFF18333B)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: const Color(0xFF2B4A47)),
+
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
@@ -1170,7 +1191,7 @@ Widget _transactionCount(String count, String label, Color color) => Expanded(
       const SizedBox(height: 18),
       Container(
         padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF173D3A), Color(0xFF183044)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(24), border: Border.all(color: const Color(0xFF31534E))),
+        decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF173B38), Color(0xFF182D38)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFF2B4A47))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('PROGRESSO GERAL', style: TextStyle(color: Color(0xFFB8D8CE), fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
