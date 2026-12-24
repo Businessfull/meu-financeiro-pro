@@ -89,6 +89,21 @@ void main() {
     });
   });
 
+  group('identidade de categorias', () {
+    test('ignora espaços extras e diferenças de maiúsculas sem misturar tipos', () {
+      expect(
+        categoryIdentityKey('Saída', '  Academia  '),
+        categoryIdentityKey('Saída', 'academia'),
+      );
+      expect(
+        categoryIdentityKey('Saída', 'Academia'),
+        isNot(categoryIdentityKey('Entrada', 'Academia')),
+      );
+      expect(categoryIdentityKey('Saída', '  Netflix   Premium  '),
+          'Saída::netflix   premium');
+    });
+  });
+
   group('validações financeiras', () {
     test('formata entrada monetária automaticamente', () {
       expect(moneyInputText(1200), '1.200,00');
