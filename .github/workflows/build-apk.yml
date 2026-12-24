@@ -115,3 +115,37 @@ jobs:
             build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 90
+
+
+  visual-validation:
+    name: Captura visual das cinco telas
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Instalar dependências
+        run: flutter pub get
+
+      - name: Executar app em emulador Android e capturar telas
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: flutter drive --driver=test_driver/integration_test.dart --target=integration_test/bolso_zen_screenshots_test.dart -d emulator-5554
+
+      - name: Publicar capturas para inspeção
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bolso-zen-visual-screenshots
+          path: visual_screenshots/
+          if-no-files-found: warn
+          retention-days: 14
