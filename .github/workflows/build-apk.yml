@@ -172,7 +172,7 @@ jobs:
       - name: Executar app em emulador Android e capturar telas
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: 34
           arch: x86_64
           profile: pixel_6
           disable-animations: true
