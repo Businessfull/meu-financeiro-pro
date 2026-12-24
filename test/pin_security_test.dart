@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:meu_financeiro/security/pin_security.dart';
 
@@ -13,8 +16,10 @@ void main() {
   });
 
   test('supports migration from legacy SHA-256 PIN hashes', () async {
-    const legacy = 'e10adc3949ba59abbe56e057f20f883e';
-    expect(await PinSecurity.verify('123456', legacy), isFalse);
+    final legacy = sha256.convert(utf8.encode('123456')).toString();
+    expect(PinSecurity.isModern(legacy), isFalse);
+    expect(await PinSecurity.verify('123456', legacy), isTrue);
+    expect(await PinSecurity.verify('654321', legacy), isFalse);
   });
 
   test('rejects malformed PINs and malformed stored verifiers', () async {
