@@ -155,6 +155,10 @@ double calculateCurrentBalance(double openingBalance, Iterable<Tx> transactions)
   final paid = transactions.where((tx) => tx.type == 'Saída' && tx.status == 'Pago').fold<double>(0, (total, tx) => total + tx.amount);
   return openingBalance + received - paid;
 }
+
+/// Stable identity for a category, independent of accidental spaces or casing.
+String categoryIdentityKey(String type, String name) =>
+    '${type.trim()}::${name.trim().toLowerCase()}';
 String moneyInputText(num value) => NumberFormat('#,##0.00', 'pt_BR').format(value);
 
 double? parseMoney(String value) {
@@ -287,25 +291,30 @@ class Store implements FinanceRepository {
   static Future<void> saveGoal(Goal g) async {final d=await db;if(g.id==null){g.id=await d.insert('goals',g.toMap());}else{await d.update('goals',g.toMap(),where:'id=?',whereArgs:[g.id]);}}
   static Future<void> deleteGoal(int id) async { await (await db).delete('goals',where:'id=?',whereArgs:[id]); }
   static Future<bool> addCategory(String name, String type) async {
-    final normalizedName = name.trim();
-    if (normalizedName.isEmpty) return false;
+    final normalizedName = name.trim().replaceAll(RegExp(r'\\s+'), ' ');
+    if (normalizedName.isEmpty || (type != 'Entrada' && type != 'Saída')) {
+      return false;
+    }
     final database = await db;
-    final existing = await database.query(
-      'categories',
-      columns: ['name'],
-      where: 'type = ?',
-      whereArgs: [type],
-    );
-    final alreadyExists = existing.any(
-      (row) => (row['name'] as String).trim().toLowerCase() ==
-          normalizedName.toLowerCase(),
-    );
-    if (alreadyExists) return false;
-    await database.insert('categories', {
-      'name': normalizedName,
-      'type': type,
+    // Keep the duplicate check and insert atomic so two rapid taps cannot race.
+    return database.transaction<bool>((transaction) async {
+      final existing = await transaction.query(
+        'categories',
+        columns: ['name'],
+        where: 'type = ?',
+        whereArgs: [type],
+      );
+      final key = categoryIdentityKey(type, normalizedName);
+      final alreadyExists = existing.any(
+        (row) => categoryIdentityKey(type, row['name'] as String) == key,
+      );
+      if (alreadyExists) return false;
+      await transaction.insert('categories', {
+        'name': normalizedName,
+        'type': type,
+      });
+      return true;
     });
-    return true;
   }
   static Future<List<String>> categories(String t) async => (await (await db).query('categories',columns:['name'],where:'type=?',whereArgs:[t],orderBy:'name')).map((e)=>e['name'] as String).toList();
   static Future<Map<String,dynamic>> backup() async {final d=await db;return {'format':'meu-financeiro-backup-v1','createdAt':nowBrazil().toIso8601String(),'initialBalance':await openingBalance(),'transactions':await d.query('transactions'),'goals':await d.query('goals'),'categories':await d.query('categories')};}
