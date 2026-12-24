@@ -62,8 +62,12 @@ void main() {
   testWidgets('captura visual das cinco telas com dados de demonstração', (tester) async {
     await app.main();
     await binding.convertFlutterSurfaceToImage();
+    await tester.pumpAndSettle(const Duration(seconds: 2));
     await _seedVisualDemoData();
-    final dynamic appState = tester.state(find.byType(app.App));
+    final appFinder = find.byType(app.App);
+    expect(appFinder, findsOneWidget,
+        reason: 'A tela principal não foi montada após a inicialização.');
+    final dynamic appState = tester.state(appFinder);
     await appState.refresh();
 
     var dashboardReady = false;
