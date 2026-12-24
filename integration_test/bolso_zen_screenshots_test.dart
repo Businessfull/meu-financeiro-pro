@@ -60,9 +60,11 @@ void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('captura visual das cinco telas com dados de demonstração', (tester) async {
-    await _seedVisualDemoData();
-    app.main();
+    await app.main();
     await binding.convertFlutterSurfaceToImage();
+    await _seedVisualDemoData();
+    final dynamic appState = tester.state(find.byType(app.App));
+    await appState.refresh();
 
     var dashboardReady = false;
     for (var attempt = 0; attempt < 40; attempt++) {
