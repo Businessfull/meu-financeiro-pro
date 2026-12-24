@@ -31,74 +31,74 @@ Future<void> main() async {
       supportedLocales: const [Locale('pt', 'BR')],
       theme: ThemeData(
         useMaterial3: true,
-        brightness: Brightness.light,
+        brightness: Brightness.dark,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF167D68),
-          brightness: Brightness.light,
-          surface: const Color(0xFFFFFFFF),
+          seedColor: const Color(0xFF8B5CF6),
+          brightness: Brightness.dark,
+          surface: const Color(0xFF20232D),
         ).copyWith(
-          primary: const Color(0xFF167D68),
+          primary: const Color(0xFF8B5CF6),
           onPrimary: const Color(0xFFFFFFFF),
-          secondary: const Color(0xFFE4BD73),
+          secondary: const Color(0xFFB69AFF),
           error: const Color(0xFFFF7882),
-          surface: const Color(0xFFFFFFFF),
-          onSurface: const Color(0xFF172B25),
-          outline: const Color(0xFFCBD7D0),
+          surface: const Color(0xFF20232D),
+          onSurface: const Color(0xFFF0F1F5),
+          outline: const Color(0xFF343744),
         ),
-        scaffoldBackgroundColor: const Color(0xFFF4F6F3),
+        scaffoldBackgroundColor: const Color(0xFF111318),
         visualDensity: VisualDensity.standard,
         splashFactory: InkSparkle.splashFactory,
-        textTheme: ThemeData.light().textTheme.apply(
-          bodyColor: const Color(0xFF172B25),
-          displayColor: const Color(0xFF172B25),
+        textTheme: ThemeData.dark().textTheme.apply(
+          bodyColor: const Color(0xFFF0F1F5),
+          displayColor: const Color(0xFFF0F1F5),
         ).copyWith(
-          titleLarge: const TextStyle(color: Color(0xFF172B25), fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -.35),
-          titleMedium: const TextStyle(color: Color(0xFF172B25), fontSize: 16, fontWeight: FontWeight.w700),
-          bodyMedium: const TextStyle(color: Color(0xFF52645A), fontSize: 14, height: 1.35),
+          titleLarge: const TextStyle(color: Color(0xFFF0F1F5), fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -.35),
+          titleMedium: const TextStyle(color: Color(0xFFF0F1F5), fontSize: 16, fontWeight: FontWeight.w700),
+          bodyMedium: const TextStyle(color: Color(0xFFB7BAC6), fontSize: 14, height: 1.35),
           labelLarge: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
         ),
-        dividerTheme: const DividerThemeData(color: Color(0xFFE2EAE5), thickness: 1, space: 1),
-        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFFEAF0EC), foregroundColor: Color(0xFF172B25), centerTitle: false, elevation: 0, scrolledUnderElevation: 0, titleTextStyle: TextStyle(color: Color(0xFF172B25), fontSize: 20, fontWeight: FontWeight.w800)),
+        dividerTheme: const DividerThemeData(color: Color(0xFF343744), thickness: 1, space: 1),
+        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF111318), foregroundColor: Color(0xFFF0F1F5), centerTitle: false, elevation: 0, scrolledUnderElevation: 0, titleTextStyle: TextStyle(color: Color(0xFFF0F1F5), fontSize: 20, fontWeight: FontWeight.w800)),
         cardTheme: CardThemeData(
-          color: const Color(0xFFFFFFFF),
+          color: const Color(0xFF20232D),
           elevation: 0,
           margin: const EdgeInsets.only(bottom: 12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: Color(0xFFE2EAE5)),
+            side: const BorderSide(color: Color(0xFF343744)),
           ),
         ),
-        dialogTheme: DialogThemeData(backgroundColor: const Color(0xFFFFFFFF), surfaceTintColor: const Color(0xFFFFFFFF), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)), insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12)),
+        dialogTheme: DialogThemeData(backgroundColor: const Color(0xFF20232D), surfaceTintColor: const Color(0xFF20232D), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)), insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12)),
         floatingActionButtonTheme: FloatingActionButtonThemeData(
-          backgroundColor: const Color(0xFF167D68),
-          foregroundColor: const Color(0xFF071A18),
+          backgroundColor: const Color(0xFF8B5CF6),
+          foregroundColor: const Color(0xFFFFFFFF),
           elevation: 2,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
         ),
         navigationBarTheme: NavigationBarThemeData(
           height: 76,
           elevation: 0,
-          backgroundColor: const Color(0xFFFFFFFF),
+          backgroundColor: const Color(0xFF20232D),
           indicatorColor: const Color(0xFFDCECE4),
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
             color: states.contains(WidgetState.selected)
-                ? const Color(0xFF167D68) : const Color(0xFF74847B),
+                ? const Color(0xFF8B5CF6) : const Color(0xFF9296A5),
             fontSize: 11,
             fontWeight: states.contains(WidgetState.selected)
                 ? FontWeight.w700 : FontWeight.w500,
           )),
           iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
             color: states.contains(WidgetState.selected)
-                ? const Color(0xFF167D68) : const Color(0xFF74847B),
+                ? const Color(0xFF8B5CF6) : const Color(0xFF9296A5),
             size: 23,
           )),
         ),
-        inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFFF7F9F7), labelStyle: const TextStyle(color: Color(0xFF172B25), fontWeight: FontWeight.w600), hintStyle: const TextStyle(color: Color(0xFF687A70), fontSize: 13), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFCBD7D0))), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFCBD7D0))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF167D68), width: 1.4)), errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red)), focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red, width: 1.5))),
-        textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: const Color(0xFF172B25), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
-        outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: const Color(0xFF172B25), side: const BorderSide(color: Color(0xFFCBD7D0)), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13))),
-        filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(48, 48), backgroundColor: const Color(0xFF167D68), foregroundColor: const Color(0xFF071A18), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13))),
-        iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(minimumSize: const Size(48, 48), tapTargetSize: MaterialTapTargetSize.padded, foregroundColor: const Color(0xFF172B25))),
+        inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF181B24), labelStyle: const TextStyle(color: Color(0xFFF0F1F5), fontWeight: FontWeight.w600), hintStyle: const TextStyle(color: Color(0xFFA4A8B5), fontSize: 13), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF343744))), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF343744))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF8B5CF6), width: 1.4)), errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red)), focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red, width: 1.5))),
+        textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: const Color(0xFFF0F1F5), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
+        outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: const Color(0xFFF0F1F5), side: const BorderSide(color: Color(0xFF343744)), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13))),
+        filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(48, 48), backgroundColor: const Color(0xFF8B5CF6), foregroundColor: const Color(0xFFFFFFFF), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13))),
+        iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(minimumSize: const Size(48, 48), tapTargetSize: MaterialTapTargetSize.padded, foregroundColor: const Color(0xFFF0F1F5))),
       ),
       home: const App(),
     ),
@@ -106,15 +106,15 @@ Future<void> main() async {
 }
 
 const navy = Color(0xFF14243A),
-    blue = Color(0xFF167D68),
-    green = Color(0xFF167D68),
+    blue = Color(0xFF8B5CF6),
+    green = Color(0xFF8B5CF6),
     red = Color(0xFFFF7882);
 const pageTitleStyle = TextStyle(
-  color: Color(0xFF172B25), fontSize: 26, height: 1.12,
+  color: Color(0xFFF0F1F5), fontSize: 26, height: 1.12,
   fontWeight: FontWeight.w800, letterSpacing: -0.7,
 );
 const pageSubtitleStyle = TextStyle(
-  color: Color(0xFF687A70), fontSize: 13, height: 1.45,
+  color: Color(0xFFA4A8B5), fontSize: 13, height: 1.45,
   fontWeight: FontWeight.w500,
 );
 const secureStorage = FlutterSecureStorage();
@@ -746,7 +746,7 @@ class _AppState extends State<App> {
       bottomNavigationBar: NavigationBar(
         height: 78,
         elevation: 8,
-        backgroundColor: const Color(0xFFFFFFFF),
+        backgroundColor: const Color(0xFF20232D),
         indicatorColor: const Color(0xFFDCECE4),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         selectedIndex: tab,
@@ -783,13 +783,13 @@ class _AppState extends State<App> {
       Widget _emptyPanel({required IconData icon, required String title, required String subtitle, required String action, required VoidCallback onPressed}) => Container(
     width: double.infinity,
     padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 26),
-    decoration: BoxDecoration(color: const Color(0xFFFFFFFF), borderRadius: BorderRadius.circular(21), border: Border.all(color: const Color(0xFFE2EAE5))),
+    decoration: BoxDecoration(color: const Color(0xFF20232D), borderRadius: BorderRadius.circular(21), border: Border.all(color: const Color(0xFF343744))),
     child: Column(children: [
-      Container(width: 54, height: 54, decoration: BoxDecoration(color: const Color(0xFFE5F1EB), borderRadius: BorderRadius.circular(18)), child: Icon(icon, color: const Color(0xFF167D68), size: 26)),
+      Container(width: 54, height: 54, decoration: BoxDecoration(color: const Color(0xFFE5F1EB), borderRadius: BorderRadius.circular(18)), child: Icon(icon, color: const Color(0xFF8B5CF6), size: 26)),
       const SizedBox(height: 13),
-      Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF172B25), fontSize: 15, fontWeight: FontWeight.w800)),
+      Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFF0F1F5), fontSize: 15, fontWeight: FontWeight.w800)),
       const SizedBox(height: 6),
-      Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF687A70), fontSize: 12, height: 1.4)),
+      Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFA4A8B5), fontSize: 12, height: 1.4)),
       const SizedBox(height: 15),
       FilledButton.icon(onPressed: onPressed, icon: const Icon(Icons.add_rounded, size: 18), label: Text(action)),
     ]),
@@ -812,11 +812,11 @@ Widget dashboard() {
         children: [
           Row(children: [
             const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('BEM-VINDO AO BOLSO ZEN', style: TextStyle(color: Color(0xFF74847B), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.35)),
+              Text('BEM-VINDO AO BOLSO ZEN', style: TextStyle(color: Color(0xFF9296A5), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.35)),
               SizedBox(height: 5),
-              Text('Seu financeiro', style: TextStyle(color: Color(0xFF172B25), fontSize: 25, fontWeight: FontWeight.w800, letterSpacing: -.7)),
+              Text('Seu financeiro', style: TextStyle(color: Color(0xFFF0F1F5), fontSize: 25, fontWeight: FontWeight.w800, letterSpacing: -.7)),
             ])),
-            Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0xFFEAF2EE), borderRadius: BorderRadius.circular(15), border: Border.all(color: const Color(0xFF2A3D48))), child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF167D68))),
+            Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0xFFEAF2EE), borderRadius: BorderRadius.circular(15), border: Border.all(color: const Color(0xFF2A3D48))), child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF8B5CF6))),
           ]),
           const SizedBox(height: 20),
           Container(
@@ -860,13 +860,13 @@ Widget dashboard() {
           ),
           const SizedBox(height: 14),
           Row(children: [
-            Expanded(child: _dashboardMetric('Saldo total', currentBalance, const Color(0xFF167D68), Icons.account_balance_outlined)),
+            Expanded(child: _dashboardMetric('Saldo total', currentBalance, const Color(0xFF8B5CF6), Icons.account_balance_outlined)),
             const SizedBox(width: 10),
             Expanded(child: _dashboardMetric('A pagar', pending, const Color(0xFFE4BD73), Icons.schedule_rounded)),
           ]),
           const SizedBox(height: 22),
           Row(children: [
-            const Expanded(child: Text('Movimentações recentes', style: TextStyle(color: Color(0xFF172B25), fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -.25))),
+            const Expanded(child: Text('Movimentações recentes', style: TextStyle(color: Color(0xFFF0F1F5), fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -.25))),
             TextButton(onPressed: () => setState(() => tab = 1), child: const Text('Ver todas')),
           ]),
           if (recent.isEmpty)
@@ -875,16 +875,16 @@ Widget dashboard() {
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: const Color(0xFFF7F9F7), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFE2EAE5))),
+            decoration: BoxDecoration(color: const Color(0xFF181B24), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF343744))),
             child: Row(children: [
-              Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0xFFE5F1EB), borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.insights_rounded, color: Color(0xFF167D68))),
+              Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0xFFE5F1EB), borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.insights_rounded, color: Color(0xFF8B5CF6))),
               const SizedBox(width: 12),
               const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Uma visão mais clara', style: TextStyle(color: Color(0xFF172B25), fontWeight: FontWeight.w800, fontSize: 13)),
+                Text('Uma visão mais clara', style: TextStyle(color: Color(0xFFF0F1F5), fontWeight: FontWeight.w800, fontSize: 13)),
                 SizedBox(height: 3),
-                Text('Acompanhe categorias e tendências na área de Análises.', style: TextStyle(color: Color(0xFF687A70), fontSize: 11, height: 1.35)),
+                Text('Acompanhe categorias e tendências na área de Análises.', style: TextStyle(color: Color(0xFFA4A8B5), fontSize: 11, height: 1.35)),
               ])),
-              IconButton(tooltip: 'Abrir análises', onPressed: () => setState(() => tab = 3), icon: const Icon(Icons.arrow_forward_rounded, color: Color(0xFF167D68))),
+              IconButton(tooltip: 'Abrir análises', onPressed: () => setState(() => tab = 3), icon: const Icon(Icons.arrow_forward_rounded, color: Color(0xFF8B5CF6))),
             ]),
           ),
         ],
@@ -910,7 +910,7 @@ Widget _heroAmount(String label, double value, IconData icon) => Column(
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFFFF),
+        color: const Color(0xFF20232D),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
@@ -918,7 +918,7 @@ Widget _heroAmount(String label, double value, IconData icon) => Column(
         children: [
           Icon(icon, color: color, size: 20),
           const SizedBox(height: 10),
-          Text(label, style: const TextStyle(color: const Color(0xFF687A70))),
+          Text(label, style: const TextStyle(color: const Color(0xFFA4A8B5))),
           const SizedBox(height: 4),
           FittedBox(
             alignment: Alignment.centerLeft,
@@ -945,11 +945,11 @@ Widget _heroAmount(String label, double value, IconData icon) => Column(
    final dateLabel = DateFormat('dd/MM/yyyy').format(DateTime.parse(t.date));
    return Card(
      elevation: 0,
-     color: const Color(0xFFFFFFFF),
+     color: const Color(0xFF20232D),
      margin: const EdgeInsets.only(bottom: 10),
      shape: RoundedRectangleBorder(
        borderRadius: BorderRadius.circular(18),
-       side: const BorderSide(color: Color(0xFFE2EAE5)),
+       side: const BorderSide(color: Color(0xFF343744)),
      ),
      clipBehavior: Clip.antiAlias,
      child: InkWell(
@@ -981,7 +981,7 @@ Widget _heroAmount(String label, double value, IconData icon) => Column(
                      maxLines: 1,
                      overflow: TextOverflow.ellipsis,
                      style: const TextStyle(
-                       color: Color(0xFF172B25),
+                       color: Color(0xFFF0F1F5),
                        fontWeight: FontWeight.w700,
                        fontSize: 14,
                      ),
@@ -992,7 +992,7 @@ Widget _heroAmount(String label, double value, IconData icon) => Column(
                      maxLines: 1,
                      overflow: TextOverflow.ellipsis,
                      style: const TextStyle(
-                       color: Color(0xFF687A70),
+                       color: Color(0xFFA4A8B5),
                        fontSize: 11,
                        fontWeight: FontWeight.w500,
                      ),
@@ -1001,7 +1001,7 @@ Widget _heroAmount(String label, double value, IconData icon) => Column(
                    Container(
                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                      decoration: BoxDecoration(
-                       color: const Color(0xFFEAF0EC),
+                       color: const Color(0xFF111318),
                        borderRadius: BorderRadius.circular(20),
                      ),
                      child: Text(
@@ -1048,7 +1048,7 @@ Widget _heroAmount(String label, double value, IconData icon) => Column(
         TextField(
           decoration: InputDecoration(
             hintText: 'Buscar lançamento ou categoria',
-            prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF167D68)),
+            prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF8B5CF6)),
             suffixIcon: query.isEmpty ? null : IconButton(tooltip: 'Limpar busca', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => query = '')),
           ),
           onChanged: (v) => setState(() => query = v),
@@ -1093,13 +1093,13 @@ Widget _heroAmount(String label, double value, IconData icon) => Column(
 Widget _transactionCount(String count, String label, Color color) => Expanded(
    child: Container(
      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-     decoration: BoxDecoration(color: const Color(0xFFFFFFFF), borderRadius: BorderRadius.circular(13)),
+     decoration: BoxDecoration(color: const Color(0xFF20232D), borderRadius: BorderRadius.circular(13)),
      child: Row(children: [
        Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
        const SizedBox(width: 7),
        Text(count, style: TextStyle(color: color, fontWeight: FontWeight.w800)),
        const SizedBox(width: 5),
-       Expanded(child: Text(label, style: const TextStyle(color: const Color(0xFF687A70), fontSize: 12), overflow: TextOverflow.ellipsis)),
+       Expanded(child: Text(label, style: const TextStyle(color: const Color(0xFFA4A8B5), fontSize: 12), overflow: TextOverflow.ellipsis)),
      ]),
    ),
  );
@@ -1185,25 +1185,25 @@ Widget _transactionCount(String count, String label, Color color) => Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           const Text('PROGRESSO GERAL', style: TextStyle(color: Color(0xFF526E61), fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
-          FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: Text(brl.format(savedTotal), style: const TextStyle(color: Color(0xFF172B25), fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -.6, fontFeatures: tabularMoneyFeatures))),
+          FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: Text(brl.format(savedTotal), style: const TextStyle(color: Color(0xFFF0F1F5), fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -.6, fontFeatures: tabularMoneyFeatures))),
           const SizedBox(height: 4),
           Text('de ${brl.format(targetTotal)} definidos como objetivo', style: const TextStyle(color: Color(0xFF526E61), fontSize: 12)),
           const SizedBox(height: 16),
-          ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progressAll, minHeight: 10, backgroundColor: const Color(0xFFD5E5DD), color: const Color(0xFF167D68))),
+          ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progressAll, minHeight: 10, backgroundColor: const Color(0xFFD5E5DD), color: const Color(0xFF8B5CF6))),
           const SizedBox(height: 13),
           Row(children: [
             _goalSummary('${goals.length}', 'metas'),
             const SizedBox(width: 18),
             _goalSummary('$completed', 'concluídas'),
             const Spacer(),
-            Text('${(progressAll * 100).toStringAsFixed(0)}%', style: const TextStyle(color: Color(0xFF172B25), fontWeight: FontWeight.w800, fontSize: 16)),
+            Text('${(progressAll * 100).toStringAsFixed(0)}%', style: const TextStyle(color: Color(0xFFF0F1F5), fontWeight: FontWeight.w800, fontSize: 16)),
           ]),
         ]),
       ),
       const SizedBox(height: 22),
       Row(children: [
-        const Expanded(child: Text('Suas metas', style: TextStyle(color: Color(0xFF172B25), fontSize: 17, fontWeight: FontWeight.w800))),
-        Text('${goals.length} cadastrada(s)', style: const TextStyle(color: Color(0xFF74847B), fontSize: 11)),
+        const Expanded(child: Text('Suas metas', style: TextStyle(color: Color(0xFFF0F1F5), fontSize: 17, fontWeight: FontWeight.w800))),
+        Text('${goals.length} cadastrada(s)', style: const TextStyle(color: Color(0xFF9296A5), fontSize: 11)),
       ]),
       const SizedBox(height: 12),
       if (goals.isEmpty)
@@ -1215,12 +1215,12 @@ Widget _transactionCount(String count, String label, Color color) => Expanded(
         return Container(
           margin: const EdgeInsets.only(bottom: 12),
           padding: const EdgeInsets.all(17),
-          decoration: BoxDecoration(color: const Color(0xFFFFFFFF), borderRadius: BorderRadius.circular(21), border: Border.all(color: const Color(0xFFE2EAE5))),
+          decoration: BoxDecoration(color: const Color(0xFF20232D), borderRadius: BorderRadius.circular(21), border: Border.all(color: const Color(0xFF343744))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFFE5F1EB), borderRadius: BorderRadius.circular(14)), child: Icon(done ? Icons.check_circle_rounded : Icons.flag_rounded, color: const Color(0xFF167D68))),
+              Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFFE5F1EB), borderRadius: BorderRadius.circular(14)), child: Icon(done ? Icons.check_circle_rounded : Icons.flag_rounded, color: const Color(0xFF8B5CF6))),
               const SizedBox(width: 11),
-              Expanded(child: Text(goal.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: Color(0xFF172B25)))),
+              Expanded(child: Text(goal.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: Color(0xFFF0F1F5)))),
               PopupMenuButton<String>(tooltip: 'Opções da meta', onSelected: (action) async {
                 if (action == 'edit') { await addGoal(goal); return; }
                 final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(title: const Text('Excluir meta?'), content: Text('A meta "${goal.name}" será removida permanentemente.'), actions: [
@@ -1232,17 +1232,17 @@ Widget _transactionCount(String count, String label, Color color) => Expanded(
             ]),
             const SizedBox(height: 17),
             Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-              Expanded(child: Text(brl.format(goal.saved), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: Color(0xFF167D68), fontFeatures: tabularMoneyFeatures))),
-              Text('${(progress * 100).toStringAsFixed(0)}%', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF172B25), fontSize: 14)),
+              Expanded(child: Text(brl.format(goal.saved), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: Color(0xFF8B5CF6), fontFeatures: tabularMoneyFeatures))),
+              Text('${(progress * 100).toStringAsFixed(0)}%', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFF0F1F5), fontSize: 14)),
             ]),
             const SizedBox(height: 9),
-            ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 9, backgroundColor: const Color(0xFFCBD7D0), color: const Color(0xFF167D68))),
+            ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 9, backgroundColor: const Color(0xFF343744), color: const Color(0xFF8B5CF6))),
             const SizedBox(height: 9),
             Row(children: [
-              Expanded(child: Text(done ? 'Objetivo alcançado' : 'Faltam ${brl.format(remaining)}', style: const TextStyle(color: Color(0xFF687A70), fontSize: 11))),
-              Text('Meta: ${brl.format(goal.target)}', style: const TextStyle(color: Color(0xFF687A70), fontSize: 11)),
+              Expanded(child: Text(done ? 'Objetivo alcançado' : 'Faltam ${brl.format(remaining)}', style: const TextStyle(color: Color(0xFFA4A8B5), fontSize: 11))),
+              Text('Meta: ${brl.format(goal.target)}', style: const TextStyle(color: Color(0xFFA4A8B5), fontSize: 11)),
             ]),
-            if (goal.deadline.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 9), child: Text('Prazo: ${dateInputText(goal.deadline)}', style: const TextStyle(color: Color(0xFF687A70), fontSize: 11))),
+            if (goal.deadline.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 9), child: Text('Prazo: ${dateInputText(goal.deadline)}', style: const TextStyle(color: Color(0xFFA4A8B5), fontSize: 11))),
             const SizedBox(height: 13),
             SizedBox(width: double.infinity, child: FilledButton.tonalIcon(onPressed: done ? null : () => _addToGoal(goal), icon: const Icon(Icons.savings_outlined), label: Text(done ? 'Objetivo alcançado' : 'Adicionar valor'))),
           ]),
@@ -1252,7 +1252,7 @@ Widget _transactionCount(String count, String label, Color color) => Expanded(
   }
 
   Widget _goalSummary(String value, String label) => Row(mainAxisSize: MainAxisSize.min, children: [
-    Text(value, style: const TextStyle(color: Color(0xFF172B25), fontWeight: FontWeight.w800, fontSize: 14)),
+    Text(value, style: const TextStyle(color: Color(0xFFF0F1F5), fontWeight: FontWeight.w800, fontSize: 14)),
     const SizedBox(width: 5),
     Text(label, style: const TextStyle(color: Color(0xFF526E61), fontSize: 11)),
   ]);
@@ -1279,10 +1279,10 @@ Widget _transactionCount(String count, String label, Color color) => Expanded(
        const SizedBox(height: 18),
        Container(
          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-         decoration: BoxDecoration(color: const Color(0xFFFFFFFF), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE2EAE5))),
+         decoration: BoxDecoration(color: const Color(0xFF20232D), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFF343744))),
          child: Row(children: [
            IconButton(tooltip: 'Mês anterior', onPressed: () => setState(() => selected = DateTime(selected.year, selected.month - 1)), icon: const Icon(Icons.chevron_left_rounded)),
-           Expanded(child: Text(monthLabel, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF172B25), fontSize: 14))),
+           Expanded(child: Text(monthLabel, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFF0F1F5), fontSize: 14))),
            IconButton(tooltip: 'Próximo mês', onPressed: () => setState(() => selected = DateTime(selected.year, selected.month + 1)), icon: const Icon(Icons.chevron_right_rounded)),
          ]),
        ),
@@ -1295,44 +1295,44 @@ Widget _transactionCount(String count, String label, Color color) => Expanded(
        const SizedBox(height: 12),
        Container(
          padding: const EdgeInsets.all(18),
-         decoration: BoxDecoration(color: const Color(0xFFFFFFFF), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFE2EAE5))),
+         decoration: BoxDecoration(color: const Color(0xFF20232D), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF343744))),
          child: Row(children: [
            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-             const Text('RESULTADO LÍQUIDO', style: TextStyle(color: Color(0xFF74847B), fontSize: 10, letterSpacing: 1, fontWeight: FontWeight.w800)),
+             const Text('RESULTADO LÍQUIDO', style: TextStyle(color: Color(0xFF9296A5), fontSize: 10, letterSpacing: 1, fontWeight: FontWeight.w800)),
              const SizedBox(height: 6),
-             FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: Text(brl.format(net), style: TextStyle(color: net >= 0 ? const Color(0xFF167D68) : red, fontSize: 24, fontWeight: FontWeight.w800, fontFeatures: tabularMoneyFeatures))),
+             FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: Text(brl.format(net), style: TextStyle(color: net >= 0 ? const Color(0xFF8B5CF6) : red, fontSize: 24, fontWeight: FontWeight.w800, fontFeatures: tabularMoneyFeatures))),
              const SizedBox(height: 4),
-             Text('Despesas pendentes: ${brl.format(pending)}', style: const TextStyle(color: Color(0xFF687A70), fontSize: 11)),
+             Text('Despesas pendentes: ${brl.format(pending)}', style: const TextStyle(color: Color(0xFFA4A8B5), fontSize: 11)),
            ])),
-           Container(width: 46, height: 46, decoration: BoxDecoration(color: const Color(0xFFE5F1EB), borderRadius: BorderRadius.circular(15)), child: Icon(net >= 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded, color: net >= 0 ? const Color(0xFF167D68) : red, size: 25)),
+           Container(width: 46, height: 46, decoration: BoxDecoration(color: const Color(0xFFE5F1EB), borderRadius: BorderRadius.circular(15)), child: Icon(net >= 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded, color: net >= 0 ? const Color(0xFF8B5CF6) : red, size: 25)),
          ]),
        ),
        const SizedBox(height: 12),
        _insightMetric('Projeção de gastos do mês', forecast, const Color(0xFFE4BD73), Icons.auto_graph_rounded),
        const SizedBox(height: 22),
-       const Text('Para onde vai seu dinheiro', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: Color(0xFF172B25))),
+       const Text('Para onde vai seu dinheiro', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: Color(0xFFF0F1F5))),
        const SizedBox(height: 4),
-       const Text('Distribuição por categoria das despesas pagas.', style: TextStyle(color: Color(0xFF687A70), fontSize: 12)),
+       const Text('Distribuição por categoria das despesas pagas.', style: TextStyle(color: Color(0xFFA4A8B5), fontSize: 12)),
        const SizedBox(height: 12),
        if (categories.isEmpty)
          _emptyPanel(icon: Icons.pie_chart_outline_rounded, title: 'Ainda não há dados suficientes', subtitle: 'Quando você registrar despesas pagas, a distribuição aparecerá aqui.', action: 'Registrar despesa', onPressed: () => addTx())
        else Container(
          padding: const EdgeInsets.all(17),
-         decoration: BoxDecoration(color: const Color(0xFFFFFFFF), borderRadius: BorderRadius.circular(21), border: Border.all(color: const Color(0xFFE2EAE5))),
+         decoration: BoxDecoration(color: const Color(0xFF20232D), borderRadius: BorderRadius.circular(21), border: Border.all(color: const Color(0xFF343744))),
          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-           Text(brl.format(total), style: const TextStyle(color: Color(0xFF172B25), fontSize: 23, fontWeight: FontWeight.w800, fontFeatures: tabularMoneyFeatures)),
-           const Text('TOTAL DE DESPESAS PAGAS', style: TextStyle(color: Color(0xFF74847B), fontSize: 9, letterSpacing: .9, fontWeight: FontWeight.w800)),
+           Text(brl.format(total), style: const TextStyle(color: Color(0xFFF0F1F5), fontSize: 23, fontWeight: FontWeight.w800, fontFeatures: tabularMoneyFeatures)),
+           const Text('TOTAL DE DESPESAS PAGAS', style: TextStyle(color: Color(0xFF9296A5), fontSize: 9, letterSpacing: .9, fontWeight: FontWeight.w800)),
            const SizedBox(height: 18),
            ...categories.asMap().entries.map((entry) {
              final item = entry.value;
              final fraction = total <= 0 ? 0.0 : (item.value / total).clamp(0.0, 1.0);
-             final colors = [const Color(0xFF167D68), const Color(0xFF6DA8FF), const Color(0xFFE4BD73), const Color(0xFFB69CFF), const Color(0xFFFF8E9B), const Color(0xFF67C6D2)];
+             final colors = [const Color(0xFF8B5CF6), const Color(0xFF6DA8FF), const Color(0xFFE4BD73), const Color(0xFFB69CFF), const Color(0xFFFF8E9B), const Color(0xFF67C6D2)];
              final color = colors[entry.key % colors.length];
              return Padding(padding: const EdgeInsets.only(bottom: 16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                Row(children: [
                  Container(width: 9, height: 9, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
                  const SizedBox(width: 8),
-                 Expanded(child: Text(item.key, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF172B25), fontSize: 12))),
+                 Expanded(child: Text(item.key, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFF0F1F5), fontSize: 12))),
                  Text('${(fraction * 100).toStringAsFixed(0)}%', style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 12)),
                  const SizedBox(width: 10),
                  Text(brl.format(item.value), style: const TextStyle(color: Color(0xFF35483F), fontWeight: FontWeight.w700, fontSize: 12, fontFeatures: tabularMoneyFeatures)),
@@ -1349,7 +1349,7 @@ Widget _transactionCount(String count, String label, Color color) => Expanded(
 Widget _insightMetric(String label, double value, Color color, IconData icon) => Card(child: ListTile(
     minVerticalPadding: 12,
     leading: Container(width: 42, height: 42, decoration: BoxDecoration(color: color.withOpacity(.10), borderRadius: BorderRadius.circular(13)), child: Icon(icon, color: color)),
-    title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600, color: const Color(0xFF172B25))),
+    title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600, color: const Color(0xFFF0F1F5))),
     trailing: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 145), child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(brl.format(value), style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 16, fontFeatures: tabularMoneyFeatures)))),
   ));
 
@@ -1405,21 +1405,21 @@ Widget _insightMetric(String label, double value, Color color, IconData icon) =>
        Padding(padding: const EdgeInsets.only(left: 3, bottom: 9), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
          Text(title.toUpperCase(), style: const TextStyle(color: Color(0xFF63756B), fontSize: 10, letterSpacing: 1.15, fontWeight: FontWeight.w800)),
          const SizedBox(height: 3),
-         Text(caption, style: const TextStyle(color: Color(0xFF74847B), fontSize: 11)),
+         Text(caption, style: const TextStyle(color: Color(0xFF9296A5), fontSize: 11)),
        ])),
-       Container(decoration: BoxDecoration(color: const Color(0xFFFFFFFF), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFE2EAE5))), child: Column(children: items)),
+       Container(decoration: BoxDecoration(color: const Color(0xFF20232D), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF343744))), child: Column(children: items)),
      ]),
    );
-   Widget action(IconData icon, String title, String subtitle, VoidCallback onTap, {bool last = false, Color color = const Color(0xFF167D68)}) => Column(children: [
+   Widget action(IconData icon, String title, String subtitle, VoidCallback onTap, {bool last = false, Color color = const Color(0xFF8B5CF6)}) => Column(children: [
      Material(
-       color: const Color(0xFFFFFFFF),
+       color: const Color(0xFF20232D),
        child: ListTile(
        minVerticalPadding: 11,
        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
        leading: Container(width: 44, height: 44, decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)), child: Icon(icon, color: color, size: 21)),
-       title: Text(title, style: const TextStyle(color: Color(0xFF172B25), fontWeight: FontWeight.w700, fontSize: 13)),
-       subtitle: Padding(padding: const EdgeInsets.only(top: 4), child: Text(subtitle, style: const TextStyle(color: Color(0xFF687A70), fontSize: 11, height: 1.3))),
-       trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Color(0xFF74847B)),
+       title: Text(title, style: const TextStyle(color: Color(0xFFF0F1F5), fontWeight: FontWeight.w700, fontSize: 13)),
+       subtitle: Padding(padding: const EdgeInsets.only(top: 4), child: Text(subtitle, style: const TextStyle(color: Color(0xFFA4A8B5), fontSize: 11, height: 1.3))),
+       trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Color(0xFF9296A5)),
        onTap: onTap,
      ),
      ),
@@ -1433,10 +1433,10 @@ Widget _insightMetric(String label, double value, Color color, IconData icon) =>
        padding: const EdgeInsets.all(17),
        decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFFE2F0E9), Color(0xFFE7EFED)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFFC8DDD3))),
        child: Row(children: [
-         Container(width: 46, height: 46, decoration: BoxDecoration(color: Colors.white.withValues(alpha: .10), borderRadius: BorderRadius.circular(15)), child: const Icon(Icons.shield_rounded, color: Color(0xFF167D68))),
+         Container(width: 46, height: 46, decoration: BoxDecoration(color: Colors.white.withValues(alpha: .10), borderRadius: BorderRadius.circular(15)), child: const Icon(Icons.shield_rounded, color: Color(0xFF8B5CF6))),
          const SizedBox(width: 13),
          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-           Text('Bolso Zen protegido', style: TextStyle(color: Color(0xFF172B25), fontWeight: FontWeight.w800, fontSize: 14)),
+           Text('Bolso Zen protegido', style: TextStyle(color: Color(0xFFF0F1F5), fontWeight: FontWeight.w800, fontSize: 14)),
            SizedBox(height: 4),
            Text('Seus dados financeiros ficam armazenados com proteção local.', style: TextStyle(color: Color(0xFF526E61), fontSize: 11, height: 1.35)),
          ])),
@@ -1548,16 +1548,16 @@ class _TxDialogState extends State<TxDialog> {
 
   InputDecoration field(String label, IconData icon, {String? hint}) =>
       InputDecoration(labelText: label, hintText: hint, prefixIcon: Icon(icon),
-        filled: true, fillColor: const Color(0xFFF7F9F7),
+        filled: true, fillColor: const Color(0xFF181B24),
         contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 16),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFFCBD7D0))),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFFCBD7D0))),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFF343744))),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFF343744))),
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: blue, width: 1.8)));
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: const Color(0xFFFFFFFF),
-    surfaceTintColor: const Color(0xFFFFFFFF),
+    backgroundColor: const Color(0xFF20232D),
+    surfaceTintColor: const Color(0xFF20232D),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
     titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 8),
     contentPadding: const EdgeInsets.fromLTRB(22, 8, 22, 8),
@@ -1567,9 +1567,9 @@ class _TxDialogState extends State<TxDialog> {
         child: Icon(widget.old == null ? Icons.add_card_rounded : Icons.edit_note_rounded, color: blue)),
       const SizedBox(width: 12),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(widget.old == null ? 'Novo lançamento' : 'Editar lançamento', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: const Color(0xFF172B25))),
+        Text(widget.old == null ? 'Novo lançamento' : 'Editar lançamento', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: const Color(0xFFF0F1F5))),
         const SizedBox(height: 2),
-        const Text('Preencha os detalhes da movimentação', style: TextStyle(fontSize: 12, color: Color(0xFF687A70), fontWeight: FontWeight.w500)),
+        const Text('Preencha os detalhes da movimentação', style: TextStyle(fontSize: 12, color: Color(0xFFA4A8B5), fontWeight: FontWeight.w500)),
       ])),
     ]),
     content: SizedBox(width: dialogContentWidth(MediaQuery.sizeOf(context).width), child: SingleChildScrollView(child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1631,7 +1631,7 @@ class _TxDialogState extends State<TxDialog> {
         if (!mounted) return;
         Navigator.pop(context, Tx(id: draftId ?? widget.old?.id, type: type, date: parseDateInputToIso(dateController.text)!, category: category, description: description.text.trim(), amount: parseMoney(amount.text)!, status: status, notes: notes.text.trim(), createdAt: widget.old?.createdAt));
       },
-        style: FilledButton.styleFrom(backgroundColor: const Color(0xFF167D68), foregroundColor: const Color(0xFF071A18), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)),
+        style: FilledButton.styleFrom(backgroundColor: const Color(0xFF8B5CF6), foregroundColor: const Color(0xFFFFFFFF), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)),
         icon: const Icon(Icons.check_rounded, size: 18), label: const Text('Salvar lançamento')),
     ],
   );
@@ -1688,8 +1688,8 @@ class _GoalDialogState extends State<GoalDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: const Color(0xFFFFFFFF),
-    surfaceTintColor: const Color(0xFFFFFFFF),
+    backgroundColor: const Color(0xFF20232D),
+    surfaceTintColor: const Color(0xFF20232D),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
     title: Row(children: [
       Container(
@@ -1699,7 +1699,7 @@ class _GoalDialogState extends State<GoalDialog> {
         child: const Icon(Icons.flag_rounded, color: green),
       ),
       const SizedBox(width: 12),
-      Expanded(child: Text(widget.old == null ? 'Nova meta' : 'Editar meta', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: const Color(0xFF172B25)))),
+      Expanded(child: Text(widget.old == null ? 'Nova meta' : 'Editar meta', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: const Color(0xFFF0F1F5)))),
     ]),
     content: SizedBox(
       width: min(MediaQuery.of(context).size.width - 80, 520),
@@ -1778,19 +1778,19 @@ class _PinGateState extends State<PinGate>{
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFFEAF0EC),
+        backgroundColor: const Color(0xFF111318),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(28),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.lock_outline, color: const Color(0xFF167D68), size: 48),
+                const Icon(Icons.lock_outline, color: const Color(0xFF8B5CF6), size: 48),
                 const SizedBox(height: 20),
                 const Text(
                   'Bolso Zen',
                   style: TextStyle(
-                    color: const Color(0xFF172B25),
+                    color: const Color(0xFFF0F1F5),
                     fontSize: 25,
                     fontWeight: FontWeight.bold,
                   ),
@@ -1808,7 +1808,7 @@ class _PinGateState extends State<PinGate>{
                     if (error != null) setState(() => error = null);
                   },
                   obscureText: true,
-                  style: const TextStyle(color: const Color(0xFF172B25)),
+                  style: const TextStyle(color: const Color(0xFFF0F1F5)),
                   decoration: InputDecoration(
                     errorText: error,
                     counterStyle: const TextStyle(color: Colors.white70),
