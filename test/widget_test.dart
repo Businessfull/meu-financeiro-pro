@@ -29,6 +29,16 @@ void main() {
     });
   });
 
+  group('identidade visual de estabelecimentos', () {
+    test('reconhece marcas populares e mantém identidade por categoria', () {
+      expect(merchantIdentity('Netflix mensal', 'Assinaturas').mark, 'N');
+      expect(merchantIdentity('Spotify Premium', 'Assinaturas').color, const Color(0xFF1DB954));
+      expect(merchantIdentity('Uber Eats', 'Alimentação').mark, 'UE');
+      expect(merchantIdentity('Compra no mercado', 'Supermercado').icon, Icons.shopping_cart_rounded);
+      expect(merchantIdentity('Pagamento recebido', 'Salário').color, const Color(0xFF35D6A0));
+    });
+  });
+
   group('validações financeiras', () {
     test('formata entrada monetária automaticamente', () {
       expect(moneyInputText(1200), '1.200,00');
