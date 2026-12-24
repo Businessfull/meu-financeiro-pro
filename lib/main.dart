@@ -30,7 +30,7 @@ Future<void> main() async {
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: const [Locale('pt', 'BR')],
       theme: bolsoZenTheme(),
-      home: const App(),
+      home: App(),
     ),
   );
 }
@@ -105,7 +105,7 @@ ThemeData bolsoZenTheme() => ThemeData(
         outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: const Color(0xFFF0F1F5), side: const BorderSide(color: Color(0xFF302E46)), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13))),
         filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(48, 48), backgroundColor: const Color(0xFF9B5CFF), foregroundColor: const Color(0xFFFFFFFF), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13))),
         iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(minimumSize: const Size(48, 48), tapTargetSize: MaterialTapTargetSize.padded, foregroundColor: const Color(0xFFF0F1F5))),
-      ),;
+      );
 
 const navy = Color(0xFFF0F1F5),
     blue = Color(0xFF9B5CFF),
