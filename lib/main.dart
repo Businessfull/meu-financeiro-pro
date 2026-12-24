@@ -444,17 +444,17 @@ class Store implements FinanceRepository {
           (type != 'Entrada' && type != 'Saída')) {
         throw Exception('Categoria inválida no backup.');
       }
-      if (!categoryKeys.add('${type.toString()}::${name.trim().toLowerCase()}')) {
+      if (!categoryKeys.add(categoryIdentityKey(type.toString(), name))) {
         throw Exception('O backup contém categorias repetidas.');
       }
       categories.add(row);
     }
 
     final availableCategories = categories
-        .map((row) => '${row['type']}::${(row['name'] as String).trim().toLowerCase()}')
+        .map((row) => categoryIdentityKey(row['type'] as String, row['name'] as String))
         .toSet();
     for (final row in transactions) {
-      final key = '${row['type']}::${(row['category'] as String).trim().toLowerCase()}';
+      final key = categoryIdentityKey(row['type'] as String, row['category'] as String);
       if (!availableCategories.contains(key)) {
         throw Exception('Um lançamento usa uma categoria ausente no backup.');
       }
