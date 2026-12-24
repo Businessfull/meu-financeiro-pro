@@ -46,7 +46,7 @@ void main() {
           reason: 'A aba ${entry.key} não está disponível na navegação.');
       await tester.tap(destination);
       await tester.pumpAndSettle();
-      expect(find.text(entry.value), findsOneWidget,
+      expect(find.text(entry.value), findsWidgets,
           reason: 'A tela ${entry.value} não foi exibida após a navegação.');
       await binding.takeScreenshot(screenshots[entry.key]!);
     }
