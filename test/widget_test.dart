@@ -14,11 +14,11 @@ void main() {
 
   group('responsividade', () {
     test('usa margens compactas em celulares pequenos', () {
-      expect(pageHorizontalPadding(320), 14);
-      expect(pageHorizontalPadding(359), 14);
-      expect(pageHorizontalPadding(360), 18);
-      expect(pageHorizontalPadding(412), 18);
-      expect(pageHorizontalPadding(600), 24);
+      expect(pageHorizontalPadding(320), 16);
+      expect(pageHorizontalPadding(359), 16);
+      expect(pageHorizontalPadding(360), 20);
+      expect(pageHorizontalPadding(412), 20);
+      expect(pageHorizontalPadding(600), 28);
     });
 
     test('limita largura dos formulários sem ultrapassar a tela', () {
