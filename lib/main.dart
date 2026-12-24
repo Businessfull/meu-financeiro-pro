@@ -925,7 +925,7 @@ class _AppState extends State<App> {
                      overflow: TextOverflow.ellipsis,
                      style: const TextStyle(
                        color: Color(0xFFF0F3F6),
-                       fontWeight: FontWeight.w750,
+                       fontWeight: FontWeight.w700,
                        fontSize: 14,
                      ),
                    ),
