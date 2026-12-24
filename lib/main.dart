@@ -45,7 +45,7 @@ Future<void> main() async {
           onSurface: const Color(0xFFF0F1F5),
           outline: const Color(0xFF343744),
         ),
-        scaffoldBackgroundColor: const Color(0xFF111318),
+        scaffoldBackgroundColor: const Color(0xFF181B24),
         visualDensity: VisualDensity.standard,
         splashFactory: InkSparkle.splashFactory,
         textTheme: ThemeData.dark().textTheme.apply(
@@ -58,7 +58,7 @@ Future<void> main() async {
           labelLarge: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
         ),
         dividerTheme: const DividerThemeData(color: Color(0xFF343744), thickness: 1, space: 1),
-        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF111318), foregroundColor: Color(0xFFF0F1F5), centerTitle: false, elevation: 0, scrolledUnderElevation: 0, titleTextStyle: TextStyle(color: Color(0xFFF0F1F5), fontSize: 20, fontWeight: FontWeight.w800)),
+        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF181B24), foregroundColor: Color(0xFFF0F1F5), centerTitle: false, elevation: 0, scrolledUnderElevation: 0, titleTextStyle: TextStyle(color: Color(0xFFF0F1F5), fontSize: 20, fontWeight: FontWeight.w800)),
         cardTheme: CardThemeData(
           color: const Color(0xFF20232D),
           elevation: 0,
@@ -816,24 +816,24 @@ Widget dashboard() {
               SizedBox(height: 5),
               Text('Seu financeiro', style: TextStyle(color: Color(0xFFF0F1F5), fontSize: 25, fontWeight: FontWeight.w800, letterSpacing: -.7)),
             ])),
-            Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0xFF302641), borderRadius: BorderRadius.circular(15), border: Border.all(color: const Color(0xFF2A3D48))), child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF8B5CF6))),
+            Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0xFF302641), borderRadius: BorderRadius.circular(15), border: Border.all(color: const Color(0xFF343744))), child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF8B5CF6))),
           ]),
           const SizedBox(height: 20),
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFFE2F0E9), Color(0xFFE5EFED)],
+                colors: [Color(0xFF292238), Color(0xFF211D2D)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFC8DDD3)),
+              border: Border.all(color: const Color(0xFF45365F)),
 
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                const Expanded(child: Text('RESULTADO DO MÊS', style: TextStyle(color: Color(0xFF526E61), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.25))),
+                const Expanded(child: Text('RESULTADO DO MÊS', style: TextStyle(color: Color(0xFFB7BAC6), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.25))),
                 Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(30)), child: Text(monthLabel, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700))),
               ]),
               const SizedBox(height: 10),
@@ -847,7 +847,7 @@ Widget dashboard() {
                         : income == 0 && expenses == 0
                             ? 'Registre suas movimentações para acompanhar seu mês.'
                             : 'Suas entradas e despesas estão equilibradas neste mês.',
-                style: const TextStyle(color: Color(0xFF526E61), fontSize: 12),
+                style: const TextStyle(color: Color(0xFFB7BAC6), fontSize: 12),
               ),
               const SizedBox(height: 20),
               Row(children: [
@@ -895,7 +895,7 @@ Widget dashboard() {
 Widget _heroAmount(String label, double value, IconData icon) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Row(children: [Icon(icon, size: 15, color: const Color(0xFF526E61)), const SizedBox(width: 6), Text(label, style: const TextStyle(color: Color(0xFF526E61), fontSize: 12, fontWeight: FontWeight.w600))]),
+      Row(children: [Icon(icon, size: 15, color: const Color(0xFFB7BAC6)), const SizedBox(width: 6), Text(label, style: const TextStyle(color: Color(0xFFB7BAC6), fontSize: 12, fontWeight: FontWeight.w600))]),
       const SizedBox(height: 5),
       FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(brl.format(value), style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800, fontFeatures: tabularMoneyFeatures))),
     ],
@@ -1001,13 +1001,13 @@ Widget _heroAmount(String label, double value, IconData icon) => Column(
                    Container(
                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                      decoration: BoxDecoration(
-                       color: const Color(0xFF111318),
+                       color: const Color(0xFF181B24),
                        borderRadius: BorderRadius.circular(20),
                      ),
                      child: Text(
                        t.status,
                        style: const TextStyle(
-                         color: Color(0xFFB9C5CF),
+                         color: Color(0xFFB7BAC6),
                          fontSize: 10,
                          fontWeight: FontWeight.w700,
                        ),
@@ -1181,13 +1181,13 @@ Widget _transactionCount(String count, String label, Color color) => Expanded(
       const SizedBox(height: 18),
       Container(
         padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFFE2F0E9), Color(0xFFE5EFED)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFFC8DDD3))),
+        decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF292238), Color(0xFF211D2D)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFF45365F))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('PROGRESSO GERAL', style: TextStyle(color: Color(0xFF526E61), fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
+          const Text('PROGRESSO GERAL', style: TextStyle(color: Color(0xFFB7BAC6), fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: Text(brl.format(savedTotal), style: const TextStyle(color: Color(0xFFF0F1F5), fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -.6, fontFeatures: tabularMoneyFeatures))),
           const SizedBox(height: 4),
-          Text('de ${brl.format(targetTotal)} definidos como objetivo', style: const TextStyle(color: Color(0xFF526E61), fontSize: 12)),
+          Text('de ${brl.format(targetTotal)} definidos como objetivo', style: const TextStyle(color: Color(0xFFB7BAC6), fontSize: 12)),
           const SizedBox(height: 16),
           ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progressAll, minHeight: 10, backgroundColor: const Color(0xFF343744), color: const Color(0xFF8B5CF6))),
           const SizedBox(height: 13),
@@ -1254,7 +1254,7 @@ Widget _transactionCount(String count, String label, Color color) => Expanded(
   Widget _goalSummary(String value, String label) => Row(mainAxisSize: MainAxisSize.min, children: [
     Text(value, style: const TextStyle(color: Color(0xFFF0F1F5), fontWeight: FontWeight.w800, fontSize: 14)),
     const SizedBox(width: 5),
-    Text(label, style: const TextStyle(color: Color(0xFF526E61), fontSize: 11)),
+    Text(label, style: const TextStyle(color: Color(0xFFB7BAC6), fontSize: 11)),
   ]);
 
    Widget insights() {
@@ -1335,10 +1335,10 @@ Widget _transactionCount(String count, String label, Color color) => Expanded(
                  Expanded(child: Text(item.key, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFF0F1F5), fontSize: 12))),
                  Text('${(fraction * 100).toStringAsFixed(0)}%', style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 12)),
                  const SizedBox(width: 10),
-                 Text(brl.format(item.value), style: const TextStyle(color: Color(0xFF35483F), fontWeight: FontWeight.w700, fontSize: 12, fontFeatures: tabularMoneyFeatures)),
+                 Text(brl.format(item.value), style: const TextStyle(color: Color(0xFFB7BAC6), fontWeight: FontWeight.w700, fontSize: 12, fontFeatures: tabularMoneyFeatures)),
                ]),
                const SizedBox(height: 8),
-               ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: fraction, minHeight: 8, backgroundColor: const Color(0xFF263641), color: color)),
+               ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: fraction, minHeight: 8, backgroundColor: const Color(0xFF343744), color: color)),
              ]));
            }),
          ]),
@@ -1403,7 +1403,7 @@ Widget _insightMetric(String label, double value, Color color, IconData icon) =>
      padding: const EdgeInsets.only(bottom: 18),
      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
        Padding(padding: const EdgeInsets.only(left: 3, bottom: 9), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-         Text(title.toUpperCase(), style: const TextStyle(color: Color(0xFF63756B), fontSize: 10, letterSpacing: 1.15, fontWeight: FontWeight.w800)),
+         Text(title.toUpperCase(), style: const TextStyle(color: Color(0xFFA4A8B5), fontSize: 10, letterSpacing: 1.15, fontWeight: FontWeight.w800)),
          const SizedBox(height: 3),
          Text(caption, style: const TextStyle(color: Color(0xFF9296A5), fontSize: 11)),
        ])),
@@ -1431,14 +1431,14 @@ Widget _insightMetric(String label, double value, Color color, IconData icon) =>
      const SizedBox(height: 20),
      Container(
        padding: const EdgeInsets.all(17),
-       decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFFE2F0E9), Color(0xFFE7EFED)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFFC8DDD3))),
+       decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF292238), Color(0xFF211D2D)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFF45365F))),
        child: Row(children: [
          Container(width: 46, height: 46, decoration: BoxDecoration(color: Colors.white.withValues(alpha: .10), borderRadius: BorderRadius.circular(15)), child: const Icon(Icons.shield_rounded, color: Color(0xFF8B5CF6))),
          const SizedBox(width: 13),
          const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
            Text('Bolso Zen protegido', style: TextStyle(color: Color(0xFFF0F1F5), fontWeight: FontWeight.w800, fontSize: 14)),
            SizedBox(height: 4),
-           Text('Seus dados financeiros ficam armazenados com proteção local.', style: TextStyle(color: Color(0xFF526E61), fontSize: 11, height: 1.35)),
+           Text('Seus dados financeiros ficam armazenados com proteção local.', style: TextStyle(color: Color(0xFFB7BAC6), fontSize: 11, height: 1.35)),
          ])),
        ]),
      ),
@@ -1778,7 +1778,7 @@ class _PinGateState extends State<PinGate>{
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFF111318),
+        backgroundColor: const Color(0xFF181B24),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(28),
