@@ -8,6 +8,7 @@ on:
       - security/hardening
       - design/bolso-zen-visual-refresh
       - refactor/golden-tests-repository
+      - refinement/financial-integrity
 
 permissions:
   contents: read
