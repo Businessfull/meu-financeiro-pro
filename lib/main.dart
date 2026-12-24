@@ -1457,7 +1457,6 @@ Widget _insightMetric(String label, double value, Color color, IconData icon) =>
      const Center(child: Text('BOLSO ZEN  •  CONTROLE COM TRANQUILIDADE', style: TextStyle(color: Color(0xFF687987), fontSize: 9, letterSpacing: 1.1, fontWeight: FontWeight.w700))),
    ]);
   }
- }
 }
 
 class TxDialog extends StatefulWidget {
