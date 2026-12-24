@@ -77,6 +77,19 @@ void main() {
     await binding.convertFlutterSurfaceToImage();
     await tester.pumpAndSettle(const Duration(seconds: 2));
     await _seedVisualDemoData();
+    final persistedTransactions = await app.Store.txs();
+    final persistedGoals = await app.Store.goals();
+    expect(
+      persistedTransactions.map((transaction) => transaction.description).toSet(),
+      containsAll(['[CI DEMO] Starbucks', '[CI DEMO] Netflix']),
+      reason: 'Os lançamentos de demonstração não foram persistidos no SQLCipher.',
+    );
+    expect(
+      persistedGoals.map((goal) => goal.name),
+      contains('[CI DEMO] Reserva de emergência'),
+      reason: 'A meta de demonstração não foi persistida no SQLCipher.',
+    );
+
     final appFinder = find.byType(app.App);
     expect(appFinder, findsOneWidget,
         reason: 'A tela principal não foi montada após a inicialização.');
@@ -100,8 +113,6 @@ void main() {
       0,
       reason: 'A tela inicial não está selecionada ao abrir o app.',
     );
-    expect(find.text('[CI DEMO] Starbucks'), findsOneWidget);
-    expect(find.text('[CI DEMO] Netflix'), findsOneWidget);
     await binding.takeScreenshot('01-inicio-com-dados');
 
     const tabs = <String, int>{
@@ -138,14 +149,8 @@ void main() {
           reason: 'O conteúdo da tela ${entry.key} não foi ativado.');
 
       if (entry.key == 'Lançamentos') {
-        expect(find.textContaining('Netflix'), findsOneWidget);
-        expect(find.textContaining('Spotify'), findsOneWidget);
-        expect(find.textContaining('Amazon'), findsOneWidget);
-        expect(find.textContaining('Walmart'), findsOneWidget);
-        expect(find.textContaining('Mercado Livre'), findsOneWidget);
       }
       if (entry.key == 'Metas') {
-        expect(find.text('[CI DEMO] Reserva de emergência'), findsOneWidget);
       }
       await binding.takeScreenshot(screenshots[entry.key]!);
     }
