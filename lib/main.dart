@@ -205,18 +205,18 @@ MerchantVisual merchantIdentity(String description, String category) {
   if (value.contains('amazon')) return const MerchantVisual(Color(0xFFFF9900), Icons.shopping_bag_rounded, 'a');
   if (value.contains('mercado livre') || value.contains('mercadolivre')) return const MerchantVisual(Color(0xFFFFD600), Icons.storefront_rounded, 'ML');
   if (value.contains('ifood')) return const MerchantVisual(Color(0xFFEA1D2C), Icons.restaurant_rounded, 'i');
+  if (value.contains('uber eats')) return const MerchantVisual(Color(0xFF06C167), Icons.delivery_dining_rounded, 'UE');
   if (value.contains('uber')) return const MerchantVisual(Color(0xFFEEEEF2), Icons.directions_car_rounded, 'U');
   if (value.contains('apple')) return const MerchantVisual(Color(0xFFE5E5EA), Icons.apple_rounded, 'A');
   if (value.contains('google')) return const MerchantVisual(Color(0xFF4285F4), Icons.language_rounded, 'G');
   if (value.contains('youtube')) return const MerchantVisual(Color(0xFFFF0033), Icons.play_arrow_rounded, '▶');
   if (value.contains('disney')) return const MerchantVisual(Color(0xFF4D9FFF), Icons.movie_rounded, 'D+');
-  if (value.contains('uber eats')) return const MerchantVisual(Color(0xFF06C167), Icons.delivery_dining_rounded, 'UE');
   if (value.contains('farmácia') || value.contains('farmacia')) return const MerchantVisual(Color(0xFF35D6A0), Icons.local_pharmacy_rounded);
   if (value.contains('mercado') || value.contains('supermercado')) return const MerchantVisual(Color(0xFFFFB547), Icons.shopping_cart_rounded);
   if (value.contains('transporte') || value.contains('combustível') || value.contains('combustivel')) return const MerchantVisual(Color(0xFF62B5FF), Icons.directions_car_filled_rounded);
   if (value.contains('moradia') || value.contains('aluguel')) return const MerchantVisual(Color(0xFFB69AFF), Icons.home_rounded);
   if (value.contains('salário') || value.contains('salario')) return const MerchantVisual(Color(0xFF35D6A0), Icons.account_balance_wallet_rounded);
-  if (value.contains('alimentação') || value.contains('alimentacao')) return const MerchantVisual(Color(0FFFFB547), Icons.restaurant_rounded);
+  if (value.contains('alimentação') || value.contains('alimentacao')) return const MerchantVisual(Color(0xFFFFB547), Icons.restaurant_rounded);
   return MerchantVisual(
     value.contains('entrada') ? const Color(0xFF35D6A0) : const Color(0xFF9B5CFF),
     value.contains('entrada') ? Icons.south_west_rounded : Icons.receipt_long_rounded,
