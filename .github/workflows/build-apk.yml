@@ -34,6 +34,7 @@ jobs:
         with:
           channel: stable
           flutter-version: 3.50.4
+          cache: true
 
       - name: Gerar estrutura Android
         run: flutter create --org br.com.meufinanceiro --project-name meufinanceiro --platforms=android .
@@ -80,12 +81,21 @@ jobs:
         if: steps.ndk-cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
-          # sdkmanager exits after consuming the license stream; allow yes to receive SIGPIPE.
-          set +o pipefail
-          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
-          set -o pipefail
-          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --install "ndk;28.2.13676358"
-          test -d "${ANDROID_HOME}/ndk/28.2.13676358"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="$SDK_ROOT"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          # sdkmanager closes stdin after accepting all licenses; yes may exit with SIGPIPE (141).
+          set +e
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          license_status=$?
+          set -e
+          if [ "$license_status" -ne 0 ] && [ "$license_status" -ne 141 ]; then
+            echo "::error::Android SDK license acceptance failed (exit $license_status)."
+            exit "$license_status"
+          fi
+          "$SDKMANAGER" --install "ndk;28.2.13676358"
+          test -d "$SDK_ROOT/ndk/28.2.13676358"
 
       - name: Instalar dependências
         run: flutter pub get
@@ -98,9 +108,30 @@ jobs:
           flutter test --update-goldens test/bolso_zen_golden_test.dart
           flutter test
 
+      - name: Restaurar cache do Android Virtual Device
+        id: avd-cache
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-api34-x86_64-pixel6-v1
+
+      - name: Criar AVD e snapshot reutilizável
+        if: steps.avd-cache.outputs.cache-hit != 'true'
+        uses: ReactiveCircus/android-emulator-runner@v2
+        timeout-minutes: 15
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: echo "Snapshot Android criado para cache."
+
       - name: Validar migração real SQLCipher em emulador Android
         uses: ReactiveCircus/android-emulator-runner@v2
-        timeout-minutes: 12
+        timeout-minutes: 15
         env:
           ANDROID_I_WANT_MY_TCG: yes
         with:
@@ -108,8 +139,9 @@ jobs:
           arch: x86_64
           ndk: 28.2.13676358
           profile: pixel_6
+          force-avd-creation: false
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             # The emulator runner executes this script with /usr/bin/sh (POSIX); pipefail is not supported.
             echo "::group::Início do teste real de migração SQLCipher (limite: 9 minutos)"
