@@ -65,6 +65,8 @@ class EncryptedDatabase {
       await database.rawQuery('PRAGMA cipher_version');
     }
     await _ensureDefaultCategories(database);
+    await _deduplicateCategories(database);
+    await _ensureCategoryUniqueness(database);
     await _ensurePerformanceIndexes(database);
     if (await backupFile.exists()) {
       await backupFile.delete();
@@ -169,6 +171,70 @@ class EncryptedDatabase {
     );
     await database.execute(
       'CREATE TABLE app_settings(key TEXT PRIMARY KEY,value TEXT NOT NULL)',
+    );
+  }
+
+  /// Merges legacy duplicate categories without losing transaction history.
+  /// The oldest category ID is retained and all matching transactions are relinked.
+  static Future<void> _deduplicateCategories(cipher.Database database) async {
+    await database.transaction((transaction) async {
+      final rows = await transaction.query('categories', orderBy: 'id ASC');
+      final groups = <String, List<Map<String, Object?>>>{};
+      for (final row in rows) {
+        final name = (row['name'] as String? ?? '').trim();
+        final type = row['type'] as String? ?? '';
+        if (name.isEmpty || (type != 'Entrada' && type != 'Saída')) continue;
+        final key = '${type}::${name.toLowerCase()}';
+        groups.putIfAbsent(key, () => <Map<String, Object?>>[]).add(row);
+      }
+
+      for (final group in groups.values) {
+        final canonical = group.first;
+        final canonicalId = canonical['id'];
+        final canonicalName = (canonical['name'] as String).trim();
+        final type = canonical['type'] as String;
+
+        for (final duplicate in group.skip(1)) {
+          final duplicateName = duplicate['name'] as String;
+          await transaction.update(
+            'transactions',
+            {'category': canonicalName},
+            where: 'type = ? AND category = ?',
+            whereArgs: [type, duplicateName],
+          );
+          await transaction.delete(
+            'categories',
+            where: 'id = ?',
+            whereArgs: [duplicate['id']],
+          );
+        }
+
+        final originalName = canonical['name'] as String;
+        if (originalName != canonicalName) {
+          await transaction.update(
+            'transactions',
+            {'category': canonicalName},
+            where: 'type = ? AND category = ?',
+            whereArgs: [type, originalName],
+          );
+          await transaction.update(
+            'categories',
+            {'name': canonicalName},
+            where: 'id = ?',
+            whereArgs: [canonicalId],
+          );
+        }
+      }
+    });
+  }
+
+  /// Database-level protection complements the atomic application check.
+  static Future<void> _ensureCategoryUniqueness(
+    cipher.Database database,
+  ) async {
+    await database.execute(
+      'CREATE UNIQUE INDEX IF NOT EXISTS idx_categories_name_type_nocase '
+      'ON categories(name COLLATE NOCASE, type)',
     );
   }
 
