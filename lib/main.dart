@@ -32,21 +32,23 @@ Future<void> main() async {
       theme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
-        colorScheme: const ColorScheme(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF39D6B0),
           brightness: Brightness.dark,
-          primary: Color(0xFF19B894),
-          onPrimary: Color(0xFF071A18),
-          secondary: Color(0xFFD9B66F),
-          onSecondary: Color(0xFF101820),
-          error: Color(0xFFFF6B78),
-          onError: Color(0xFF101820),
-          surface: Color(0xFF1B2835),
-          onSurface: Color(0xFFF0F3F6),
+          surface: const Color(0xFF151F2B),
+        ).copyWith(
+          primary: const Color(0xFF39D6B0),
+          onPrimary: const Color(0xFF071A18),
+          secondary: const Color(0xFFE4BD73),
+          error: const Color(0xFFFF7882),
+          surface: const Color(0xFF151F2B),
+          onSurface: const Color(0xFFF3F6F8),
+          outline: const Color(0xFF354454),
         ),
-        scaffoldBackgroundColor: const Color(0xFF101820),
+        scaffoldBackgroundColor: const Color(0xFF0C141D),
         visualDensity: VisualDensity.standard,
         splashFactory: InkSparkle.splashFactory,
-        textTheme: ThemeData.light().textTheme.apply(
+        textTheme: ThemeData.dark().textTheme.apply(
           bodyColor: const Color(0xFFF0F3F6),
           displayColor: const Color(0xFFF0F3F6),
         ).copyWith(
@@ -57,9 +59,34 @@ Future<void> main() async {
         ),
         dividerTheme: const DividerThemeData(color: Color(0xFF31404D), thickness: 1, space: 1),
         appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF101820), foregroundColor: Color(0xFFF0F3F6), centerTitle: false, elevation: 0, scrolledUnderElevation: 0, titleTextStyle: TextStyle(color: Color(0xFFF0F3F6), fontSize: 20, fontWeight: FontWeight.w800)),
-        cardTheme: CardThemeData(color: const Color(0xFF1B2835), elevation: 1, shadowColor: const Color(0x66000000), margin: const EdgeInsets.only(bottom: 10), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFF31404D)))),
+        cardTheme: CardThemeData(
+          color: const Color(0xFF151F2B),
+          elevation: 0,
+          margin: const EdgeInsets.only(bottom: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: Color(0xFF293847)),
+          ),
+        ),
         dialogTheme: DialogThemeData(backgroundColor: const Color(0xFF1B2835), surfaceTintColor: const Color(0xFF1B2835), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)), insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12)),
-        navigationBarTheme: NavigationBarThemeData(height: 76, backgroundColor: const Color(0xFF16222D), indicatorColor: const Color(0xFF21483F), labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(color: states.contains(WidgetState.selected) ? const Color(0xFF19B894) : const Color(0xFF9AA8B5), fontSize: 11, fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600)), iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(color: states.contains(WidgetState.selected) ? blue : const Color(0xFF9AA8B5), size: 23))),
+        navigationBarTheme: NavigationBarThemeData(
+          height: 78,
+          backgroundColor: const Color(0xFF111B26),
+          indicatorColor: const Color(0xFF1D403B),
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+            color: states.contains(WidgetState.selected)
+                ? const Color(0xFF39D6B0) : const Color(0xFF91A0AE),
+            fontSize: 11,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w700 : FontWeight.w500,
+          )),
+          iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? const Color(0xFF39D6B0) : const Color(0xFF91A0AE),
+            size: 23,
+          )),
+        ),
         inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF16222D), labelStyle: const TextStyle(color: Color(0xFFF0F3F6), fontWeight: FontWeight.w600), hintStyle: const TextStyle(color: Color(0xFF9AA8B5), fontSize: 13), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF344452))), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF344452))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: blue, width: 1.7)), errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red)), focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red, width: 1.5))),
         textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: const Color(0xFFF0F3F6), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
         outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: const Color(0xFFF0F3F6), side: const BorderSide(color: Color(0xFF40515F)), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13))),
@@ -71,11 +98,23 @@ Future<void> main() async {
   );
 }
 
-const navy = Color(0xFF14243A), blue = Color(0xFF087E83), green = Color(0xFF13A66A), red = Color(0xFFD84B55);
+const navy = Color(0xFF14243A),
+    blue = Color(0xFF39D6B0),
+    green = Color(0xFF39C98F),
+    red = Color(0xFFFF7882);
+const pageTitleStyle = TextStyle(
+  color: Color(0xFFF3F6F8), fontSize: 26, height: 1.12,
+  fontWeight: FontWeight.w800, letterSpacing: -0.7,
+);
+const pageSubtitleStyle = TextStyle(
+  color: Color(0xFF9AA8B5), fontSize: 13, height: 1.45,
+  fontWeight: FontWeight.w500,
+);
 const secureStorage = FlutterSecureStorage();
 const tabularMoneyFeatures = [FontFeature.tabularFigures()];
 const pinHashKey = 'pin_hash_v2';
-double pageHorizontalPadding(double width) => width < 360 ? 14 : width < 600 ? 18 : 24;
+double pageHorizontalPadding(double width) =>
+    width < 360 ? 16 : width < 600 ? 20 : 28;
 double dialogContentWidth(double width) => min(width - 48, 520);
 final brl = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
 DateTime nowBrazil() => tz.TZDateTime.now(tz.getLocation('America/Sao_Paulo'));
@@ -381,6 +420,35 @@ class Store {
     });
   }
 }
+class PageHeader extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final Widget? trailing;
+
+  const PageHeader({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    this.trailing,
+  });
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.center,
+    children: [
+      Expanded(child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: pageTitleStyle),
+          const SizedBox(height: 5),
+          Text(subtitle, style: pageSubtitleStyle),
+        ],
+      )),
+      if (trailing != null) ...[const SizedBox(width: 12), trailing!],
+    ],
+  );
+}
+
 class App extends StatefulWidget {const App({super.key});@override State<App> createState()=>_AppState();}
 class _AppState extends State<App> {
  int tab=0; DateTime selected=nowBrazil(); List<Tx> txs=[];List<Goal> goals=[];double openingBalance=0;bool loading=true,locked=true;String query='';String? loadError;
@@ -722,8 +790,11 @@ class _AppState extends State<App> {
           const Padding(
             padding: EdgeInsets.only(bottom: 16),
             child: Text(
-              'Seu dinheiro, sob controle.',
-              style: TextStyle(color: Color(0xFF66758A), fontSize: 14, fontWeight: FontWeight.w500),
+              'SEU DINHEIRO, NO SEU RITMO',
+              style: TextStyle(
+                color: Color(0xFF9AA8B5), fontSize: 11,
+                fontWeight: FontWeight.w800, letterSpacing: 1.25,
+              ),
             ),
           ),
           Container(
@@ -999,9 +1070,10 @@ class _AppState extends State<App> {
        Padding(
          padding: const EdgeInsets.fromLTRB(18, 20, 18, 12),
          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-           const Text('Lançamentos', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: const Color(0xFFF0F3F6))),
-           const SizedBox(height: 4),
-           Text('${filtered.length} movimentação(ões) encontradas', style: const TextStyle(color: const Color(0xFF9AA8B5))),
+           PageHeader(
+              title: 'Lançamentos',
+              subtitle: '${filtered.length} movimentação(ões) encontradas',
+            ),
            const SizedBox(height: 16),
            Container(
              decoration: BoxDecoration(color: const Color(0xFF1B2835), borderRadius: BorderRadius.circular(15)),
@@ -1169,13 +1241,15 @@ class _AppState extends State<App> {
   final targetTotal = goals.fold<double>(0, (sum, item) => sum + item.target);
   final completed = goals.where((item) => item.saved >= item.target).length;
   return ListView(padding: EdgeInsets.fromLTRB(horizontal, 20, horizontal, 32), children: [
-    Row(children: [
-      const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('Metas financeiras', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: Color(0xFFF0F3F6))),
-        SizedBox(height: 4), Text('Transforme planos em conquistas.', style: TextStyle(color: Color(0xFF9AA8B5))),
-      ])),
-      FilledButton.icon(onPressed: () => addGoal(), icon: const Icon(Icons.add_rounded), label: const Text('Nova')),
-    ]),
+    PageHeader(
+       title: 'Metas financeiras',
+       subtitle: 'Transforme planos em conquistas.',
+       trailing: FilledButton.icon(
+         onPressed: () => addGoal(),
+         icon: const Icon(Icons.add_rounded, size: 18),
+         label: const Text('Nova meta'),
+       ),
+     ),
     const SizedBox(height: 18),
     Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF183B3B), Color(0xFF1B2835)]), borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFF31534E))), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       const Text('TOTAL GUARDADO', style: TextStyle(color: Color(0xFFB8D8CE), fontSize: 11, letterSpacing: 1.1, fontWeight: FontWeight.w800)),
@@ -1244,8 +1318,10 @@ class _AppState extends State<App> {
     final net = income - expenses;
     final horizontal = pageHorizontalPadding(MediaQuery.sizeOf(context).width);
     return ListView(padding: EdgeInsets.fromLTRB(horizontal, 20, horizontal, 32), children: [
-      const Text('Análises', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: Color(0xFFF0F3F6))),
-      const SizedBox(height: 4), const Text('Entenda para onde seu dinheiro está indo.', style: TextStyle(color: Color(0xFF9AA8B5))),
+      const PageHeader(
+        title: 'Análises',
+        subtitle: 'Entenda para onde seu dinheiro está indo.',
+      ),
       const SizedBox(height: 16),
       Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: const Color(0xFF1B2835), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFF31404D))), child: Row(children: [
         IconButton(tooltip: 'Mês anterior', onPressed: () => setState(() => selected = DateTime(selected.year, selected.month - 1)), icon: const Icon(Icons.chevron_left_rounded)),
@@ -1354,8 +1430,11 @@ class _AppState extends State<App> {
     if (!last) const Divider(height: 1, indent: 70),
   ]);
   return ListView(padding: EdgeInsets.fromLTRB(horizontal, 20, horizontal, 32), children: [
-    const Text('Ajustes', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: Color(0xFFF0F3F6))),
-    const SizedBox(height: 4), const Text('Configure seu controle financeiro e sua proteção.', style: TextStyle(color: Color(0xFF9AA8B5))), const SizedBox(height: 18),
+    const PageHeader(
+       title: 'Ajustes',
+       subtitle: 'Configure seu controle financeiro e sua proteção.',
+     ),
+     const SizedBox(height: 18),
     section('Financeiro', [
       action(Icons.account_balance_wallet_outlined, 'Saldo inicial', 'Atual: ${brl.format(openingBalance)}', editOpeningBalance),
       action(Icons.category_outlined, 'Categorias', 'Organize entradas e despesas', manageCategories, last: true),
