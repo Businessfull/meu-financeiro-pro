@@ -8,9 +8,9 @@ import 'package:meu_financeiro/security/encrypted_database.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets(
+  test(
     'migrates a real plaintext SQLite database to SQLCipher and recovers a verified staging swap',
-    (tester) async {
+    () async {
       final directory = await cipher.getDatabasesPath();
       final path = p.join(directory, 'meu_financeiro.db');
       final mainFile = File(path);
