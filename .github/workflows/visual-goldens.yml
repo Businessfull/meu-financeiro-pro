@@ -6,6 +6,12 @@ on:
     branches:
       - refactor/golden-tests-repository
       - refinement/financial-integrity
+    paths:
+      - 'lib/**'
+      - 'test/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - '.github/workflows/visual-goldens.yml'
 
 permissions:
   contents: read
