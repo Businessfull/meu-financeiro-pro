@@ -38,25 +38,25 @@ void main() {
     expect(await stagingFile.exists(), isFalse);
   });
 
-  test('promotes encrypted staging if process stops after moving plaintext aside', () async {
+  test('restores plaintext backup instead of trusting incomplete staging', () async {
     await backupFile.writeAsString('legacy-plaintext-db');
-    await stagingFile.writeAsString('encrypted-staging-db');
+    await stagingFile.writeAsString('possibly-partial-encrypted-staging-db');
 
     await recover();
 
-    expect(await mainFile.readAsString(), 'encrypted-staging-db');
-    expect(await backupFile.readAsString(), 'legacy-plaintext-db');
-    expect(await stagingFile.exists(), isFalse);
+    expect(await mainFile.readAsString(), 'legacy-plaintext-db');
+    expect(await backupFile.exists(), isFalse);
+    expect(await stagingFile.readAsString(), 'possibly-partial-encrypted-staging-db');
   });
 
-  test('promotes staging when both recovery candidates exist', () async {
+  test('preserves plaintext backup when both recovery candidates exist', () async {
     await backupFile.writeAsString('legacy-plaintext-db');
-    await stagingFile.writeAsString('verified-encrypted-staging-db');
+    await stagingFile.writeAsString('unverified-encrypted-staging-db');
 
     await recover();
 
-    expect(await mainFile.readAsString(), 'verified-encrypted-staging-db');
-    expect(await backupFile.readAsString(), 'legacy-plaintext-db');
+    expect(await mainFile.readAsString(), 'legacy-plaintext-db');
+    expect(await stagingFile.readAsString(), 'unverified-encrypted-staging-db');
   });
 
   test('never overwrites an existing main database', () async {
