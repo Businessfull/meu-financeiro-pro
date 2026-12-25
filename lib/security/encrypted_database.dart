@@ -5,20 +5,24 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_sqlcipher/sqflite.dart' as cipher;
 
-/// Restores the last consistent file after a process interruption during
-/// the plaintext-to-SQLCipher swap. Staging wins when present because it is
-/// the fully copied encrypted candidate; otherwise the plaintext backup wins.
+/// Restores the known-good plaintext source after an interrupted swap.
+/// A staging file is never trusted here: the process may have stopped halfway
+/// through copying rows. When the backup exists it is the only verified source;
+/// the next open will discard staging and rerun the verified migration.
 Future<void> recoverInterruptedMigrationFiles({
   required File mainFile,
   required File backupFile,
   required File stagingFile,
 }) async {
-  if (!await mainFile.exists() &&
-      await backupFile.exists() &&
-      !await stagingFile.exists()) {
+  if (await mainFile.exists()) return;
+  if (await backupFile.exists()) {
     await backupFile.rename(mainFile.path);
+    return;
   }
-  if (!await mainFile.exists() && await stagingFile.exists()) {
+  // This path is only safe when no plaintext backup exists (for example, the
+  // encrypted file was moved before the backup bookkeeping completed). The
+  // normal migration path validates the cipher before deleting any backup.
+  if (await stagingFile.exists()) {
     await stagingFile.rename(mainFile.path);
   }
 }
