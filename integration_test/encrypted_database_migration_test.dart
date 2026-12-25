@@ -107,7 +107,7 @@ await recoverInterruptedMigrationFiles(
 
 expect(await mainFile.exists(), isTrue);
 expect(await stagingFile.exists(), isFalse);
-expect(await backupFile.exists(), isTrue);
+expect(await backupFile.exists(), isFalse);
 
 print('[SQLCIPHER] Fase 7/7: reabrindo banco recuperado e validando registros');
 encrypted = await EncryptedDatabase.open();
