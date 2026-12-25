@@ -131,7 +131,7 @@ void main() {
               'type': 'Entrada',
             }),
           );
-          await _stage('Fechar banco SQLite legado', () => activeDatabase!.close());
+          await _stage('Fechar banco SQLite legado', () => activeDatabase.close());
           activeDatabase = null;
 
           debugPrint('[SQLCIPHER] Fase 3/7: verificando cabeçalho SQLite');
@@ -168,7 +168,7 @@ void main() {
           expect(goals, hasLength(1));
           expect(goals.single['name'], 'Reserva legada');
           expect(
-            await backupFile!.exists(),
+            await backupFile.exists(),
             isFalse,
             reason: 'O backup temporário deve ser removido após a migração verificada.',
           );
@@ -177,7 +177,7 @@ void main() {
             () => activeDatabase!.rawQuery('PRAGMA cipher_version'),
           );
           expect(cipherVersion, isNotEmpty, reason: 'SQLCipher não informou sua versão.');
-          await _stage('Fechar banco migrado', () => activeDatabase!.close());
+          await _stage('Fechar banco migrado', () => activeDatabase.close());
           activeDatabase = null;
 
           debugPrint('[SQLCIPHER] Fase 5/7: verificando arquivo criptografado');
@@ -211,14 +211,14 @@ void main() {
               stagingFile: stagingFile!,
             ),
           );
-          expect(await mainFile!.exists(), isTrue);
+          expect(await mainFile.exists(), isTrue);
           expect(
-            await stagingFile!.exists(),
+            await stagingFile.exists(),
             isFalse,
             reason: 'O staging não confiável deveria ser descartado.',
           );
           expect(
-            await backupFile!.exists(),
+            await backupFile.exists(),
             isFalse,
             reason: 'O backup deveria ter sido restaurado.',
           );
@@ -244,8 +244,8 @@ void main() {
           );
           expect(recoveredGoals, hasLength(1));
           expect(recoveredGoals.single['saved'], 1250.0);
-          expect(await backupFile!.exists(), isFalse);
-          await _stage('Fechar banco recuperado', () => activeDatabase!.close());
+          expect(await backupFile.exists(), isFalse);
+          await _stage('Fechar banco recuperado', () => activeDatabase.close());
           activeDatabase = null;
           debugPrint(
             '[SQLCIPHER] APROVADO: migração, criptografia, integridade e recuperação verificadas.',
@@ -253,7 +253,7 @@ void main() {
         } finally {
           if (activeDatabase != null) {
             try {
-              await activeDatabase!.close();
+              await activeDatabase.close();
             } catch (error) {
               debugPrint('[SQLCIPHER] Aviso ao fechar banco no finally: $error');
             }
