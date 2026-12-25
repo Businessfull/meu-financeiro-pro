@@ -119,6 +119,6 @@ await encrypted.close();
 print('[SQLCIPHER] APROVADO: migração, integridade e recuperação verificadas.');
 
     },
-    timeout: const package_test.Timeout(Duration(minutes: 5)),
+    timeout: const Timeout(Duration(minutes: 5)),
   );
 }
