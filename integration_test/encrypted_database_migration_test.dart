@@ -253,7 +253,7 @@ void main() {
         } finally {
           if (activeDatabase != null) {
             try {
-              await activeDatabase!.close();
+              await activeDatabase.close();
             } catch (error) {
               debugPrint('[SQLCIPHER] Aviso ao fechar banco no finally: $error');
             }
