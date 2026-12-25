@@ -28,6 +28,7 @@ dev_dependencies:
     sdk: flutter
   integration_test:
     sdk: flutter
+  test: ^1.26.3
   flutter_lints: any
 
 flutter:
