@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:path/path.dart' as p;
@@ -149,6 +150,23 @@ void main() {
           );
 
           debugPrint('[SQLCIPHER] Fase 4/7: executando migração SQLCipher');
+          // Isolate the platform secure-storage channel from database migration.
+          // The production key is created only when absent; the test uses a
+          // deterministic disposable key in its clean emulator database.
+          const secureStorage = FlutterSecureStorage();
+          var migrationKey = await _stage(
+            'Ler chave SQLCipher no Android Keystore',
+            () => secureStorage.read(key: 'bolso_zen_sqlcipher_key_v1'),
+          );
+          if (migrationKey == null) {
+            await _stage(
+              'Gravar chave SQLCipher de teste no Android Keystore',
+              () => secureStorage.write(
+                key: 'bolso_zen_sqlcipher_key_v1',
+                value: 'a4f2c9d8176b3e0a5c8d1f4b7e9a2c6d0f3b5e8a1c4d7f9b2e6a0c3d5f8b1e4a',
+              ),
+            );
+          }
           activeDatabase = await _stage(
             'EncryptedDatabase.open — migração de produção',
             () => EncryptedDatabase.open(),
