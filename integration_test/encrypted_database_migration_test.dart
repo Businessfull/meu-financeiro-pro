@@ -12,10 +12,16 @@ void main() {
   testWidgets(
     'migrates a real plaintext SQLite database to SQLCipher and recovers a verified staging swap',
     (tester) async {
+      print('[SQLCIPHER] Teste iniciado: entrando no corpo de testWidgets.');
       // Native platform-channel and filesystem work must run outside the
       // widget test FakeAsync zone; otherwise SQLCipher can stall before the
       // first database-path response on Android emulators.
+      Object? callbackError;
+      StackTrace? callbackStack;
+      print('[SQLCIPHER] Antes de tester.runAsync.');
       await tester.runAsync(() async {
+      print('[SQLCIPHER] Callback runAsync iniciado.');
+      try {
       print('[SQLCIPHER] Fase 1/7: preparando arquivos temporários');
       final directory = await cipher.getDatabasesPath();
       final path = p.join(directory, 'meu_financeiro.db');
@@ -115,7 +121,22 @@ void main() {
       expect(await backupFile.exists(), isFalse);
       await encrypted.close();
       print('[SQLCIPHER] APROVADO: migração, integridade e recuperação verificadas.');
+      } catch (error, stack) {
+        callbackError = error;
+        callbackStack = stack;
+        print('[SQLCIPHER] ERRO dentro do callback: $error');
+        print(stack);
+        rethrow;
+      }
       });
+      print('[SQLCIPHER] tester.runAsync retornou.');
+      final bindingException = tester.takeException();
+      if (callbackError != null) {
+        Error.throwWithStackTrace(callbackError!, callbackStack!);
+      }
+      if (bindingException != null) {
+        throw StateError('Exceção capturada pelo binding: $bindingException');
+      }
     },
     timeout: Timeout(Duration(minutes: 5)),
   );
