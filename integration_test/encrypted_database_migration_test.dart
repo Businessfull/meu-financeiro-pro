@@ -53,7 +53,11 @@ void main() {
   testWidgets(
     'migrates a real plaintext SQLite database to SQLCipher and recovers a verified staging swap',
     (tester) async {
-      await tester.runAsync(() async {
+      // Run platform-channel calls in the integration test's normal async zone.
+      // tester.runAsync is reserved for work that must escape the test fake-async
+      // zone (for example, isolate work); wrapping plugin MethodChannels here can
+      // prevent their replies from being delivered and makes the first DB call hang.
+      {
         cipher.Database? activeDatabase;
         String? databasePath;
         File? mainFile;
@@ -283,7 +287,7 @@ void main() {
             );
           }
         }
-      });
+      }
     },
     timeout: const Timeout(_testTimeout),
   );
