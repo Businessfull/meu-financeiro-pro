@@ -16,7 +16,12 @@ Future<void> recoverInterruptedMigrationFiles({
 }) async {
   if (await mainFile.exists()) return;
   if (await backupFile.exists()) {
+    // The plaintext backup is the only verified source. Restore it and
+    // discard the untrusted staging copy so the next open reruns migration.
     await backupFile.rename(mainFile.path);
+    if (await stagingFile.exists()) {
+      await stagingFile.delete();
+    }
     return;
   }
   // This path is only safe when no plaintext backup exists (for example, the
