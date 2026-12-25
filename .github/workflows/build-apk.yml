@@ -152,15 +152,24 @@ jobs:
           script: |
             # The emulator runner executes this script with /usr/bin/sh (POSIX); pipefail is not supported.
             echo "::group::Início do teste real de migração SQLCipher (limite: 18 minutos)"
-            echo "Emulador pronto; iniciando integração Flutter."
+            echo "Emulador pronto; iniciando integração Flutter com diagnóstico detalhado."
             set +e
-            timeout --signal=TERM --kill-after=30s 18m flutter test integration_test/encrypted_database_migration_test.dart -d emulator-5554 --reporter expanded
+            timeout --signal=TERM --kill-after=15s 6m flutter test --verbose integration_test/encrypted_database_migration_test.dart -d emulator-5554 --reporter expanded
             result=$?
             set -e
             if [ "$result" -eq 124 ]; then
-              echo "::error::Teste SQLCipher excedeu 18 minutos. Verifique o último marcador de fase nos logs."
+              echo "::error::Teste SQLCipher excedeu o limite diagnóstico de 6 minutos."
+              echo "::group::Estado dos processos Flutter/Android no timeout"
+              ps -ef | grep -E '[f]lutter|[d]art|[g]radle|[a]db|[e]mulator' || true
+              echo "::endgroup::"
+              echo "::group::Últimas mensagens do Android logcat"
+              adb -s emulator-5554 logcat -d -t 300 || true
+              echo "::endgroup::"
             elif [ "$result" -ne 0 ]; then
               echo "::error::Teste SQLCipher terminou com código $result."
+              echo "::group::Últimas mensagens do Android logcat"
+              adb -s emulator-5554 logcat -d -t 300 || true
+              echo "::endgroup::"
             fi
             echo "::endgroup::"
             exit "$result"
