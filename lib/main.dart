@@ -599,17 +599,17 @@ class _AppState extends State<App> {
    }
  }
  Future<void> editOpeningBalance() async {
-   final controller = TextEditingController(text: moneyInputText(openingBalance));
+   final controller = TextEditingController(text: moneyInputText(currentBalance));
    String? error;
    final value = await showDialog<double>(
      context: context,
      builder: (dialogContext) => StatefulBuilder(
        builder: (dialogContext, setDialogState) => AlertDialog(
-         title: const Text('Saldo inicial da conta'),
+         title: const Text('Atualizar saldo disponível'),
          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-           const Text('Informe quanto você tinha na conta antes de começar a registrar movimentações. A partir desse valor, o app soma as entradas recebidas e subtrai as despesas pagas cadastradas.'),
+           const Text('Informe quanto dinheiro existe de fato na conta agora. Os lançamentos futuros serão somados ou descontados desse saldo.'),
            const SizedBox(height: 14),
-           TextField(controller: controller, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Valor inicial (R\$)', hintText: '0,00', errorText: error)),
+           TextField(controller: controller, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Saldo atual (R\$)', hintText: '0,00', errorText: error)),
          ]),
          actions: [
            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
@@ -625,12 +625,15 @@ class _AppState extends State<App> {
    controller.dispose();
    if (value == null || !mounted) return;
    try {
-     await Store.setOpeningBalance(value);
+     final received = sum(txs, 'Entrada', status: 'Recebido');
+     final paid = sum(txs, 'Saída', status: 'Pago');
+     final newOpeningBalance = value - received + paid;
+     await Store.setOpeningBalance(newOpeningBalance);
      if (!mounted) return;
-     setState(() => openingBalance = value);
-     msg(context, 'Saldo inicial atualizado.');
+     setState(() => openingBalance = newOpeningBalance);
+     msg(context, 'Saldo disponível atualizado.');
    } catch (error, stackTrace) {
-     debugPrint('Falha ao atualizar saldo inicial: $error');
+     debugPrint('Falha ao atualizar saldo disponível: $error');
      debugPrintStack(stackTrace: stackTrace);
      if (mounted) msg(context, 'Não foi possível atualizar o saldo.');
    }
@@ -865,7 +868,6 @@ Widget dashboard() {
     final income = sum(list, 'Entrada', status: 'Recebido');
     final expenses = sum(list, 'Saída', status: 'Pago');
     final pending = sum(list, 'Saída', status: 'Pendente');
-    final balance = income - expenses;
     final horizontal = pageHorizontalPadding(MediaQuery.sizeOf(context).width);
     final monthLabel = DateFormat('MMMM yyyy', 'pt_BR').format(selected);
     final recent = list.take(4).toList();
@@ -875,17 +877,10 @@ Widget dashboard() {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(horizontal, 18, horizontal, 116),
         children: [
-          Row(children: [
-            const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('BEM-VINDO AO BOLSO ZEN', style: TextStyle(color: Color(0xFF9290A8), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.35)),
-              SizedBox(height: 5),
-              Text('Seu financeiro', style: TextStyle(color: Color(0xFFF0F1F5), fontSize: 25, fontWeight: FontWeight.w800, letterSpacing: -.7)),
-            ])),
-            Container(width: 44, height: 44, decoration: BoxDecoration(color: const Color(0xFF34234F), borderRadius: BorderRadius.circular(15), border: Border.all(color: const Color(0xFF302E46))), child: const Icon(Icons.account_balance_wallet_rounded, color: Color(0xFF9B5CFF))),
-          ]),
-          const SizedBox(height: 20),
+          const PageHeader(title: 'Seu financeiro', subtitle: 'O dinheiro que você tem, com clareza.'),
+          const SizedBox(height: 18),
           Container(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(21),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
                 colors: [Color(0xFF30204B), Color(0xFF21172F), Color(0xFF321D45)],
@@ -894,40 +889,42 @@ Widget dashboard() {
               ),
               borderRadius: BorderRadius.circular(24),
               border: Border.all(color: const Color(0xFF49366B)),
-
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                const Expanded(child: Text('RESULTADO DO MÊS', style: TextStyle(color: Color(0xFFC6C1D2), fontSize: 10, fontWeight: FontWeight.w800, letterSpacing: 1.25))),
-                Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: Colors.white.withValues(alpha: .12), borderRadius: BorderRadius.circular(30)), child: Text(monthLabel, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700))),
+                const Expanded(child: Text('SALDO DISPONÍVEL', style: TextStyle(color: Color(0xFFC6C1D2), fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2))),
+                IconButton(
+                  tooltip: 'Atualizar saldo da conta',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: editOpeningBalance,
+                  icon: const Icon(Icons.edit_outlined, color: Color(0xFFC39BFF), size: 19),
+                ),
               ]),
-              const SizedBox(height: 10),
-              FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(brl.format(balance), style: const TextStyle(color: Colors.white, fontSize: 34, height: 1.1, fontWeight: FontWeight.w800, letterSpacing: -1, fontFeatures: tabularMoneyFeatures))),
-              const SizedBox(height: 6),
-              Text(
-                balance > 0
-                    ? 'Você recebeu mais do que gastou neste mês.'
-                    : balance < 0
-                        ? 'Suas despesas superaram as entradas neste mês.'
-                        : income == 0 && expenses == 0
-                            ? 'Registre suas movimentações para acompanhar seu mês.'
-                            : 'Suas entradas e despesas estão equilibradas neste mês.',
-                style: const TextStyle(color: Color(0xFFC6C1D2), fontSize: 12),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(brl.format(currentBalance), style: const TextStyle(color: Colors.white, fontSize: 36, height: 1.12, fontWeight: FontWeight.w800, letterSpacing: -1, fontFeatures: tabularMoneyFeatures)),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 7),
+              const Text('Valor real disponível na sua conta', style: TextStyle(color: Color(0xFFC6C1D2), fontSize: 12)),
+              const SizedBox(height: 18),
+              Container(height: 1, color: Colors.white24),
+              const SizedBox(height: 15),
               Row(children: [
-                Expanded(child: _heroAmount('Entradas recebidas', income, Icons.south_west_rounded)),
-                Container(width: 1, height: 40, color: Colors.white24),
-                const SizedBox(width: 16),
-                Expanded(child: _heroAmount('Despesas pagas', expenses, Icons.north_east_rounded)),
+                Expanded(child: _heroAmount('Entradas no mês', income, Icons.south_west_rounded)),
+                Container(width: 1, height: 38, color: Colors.white24),
+                const SizedBox(width: 14),
+                Expanded(child: _heroAmount('Saídas no mês', expenses, Icons.north_east_rounded)),
               ]),
+              const SizedBox(height: 8),
+              Text(monthLabel, style: const TextStyle(color: Color(0xFFB1AEC2), fontSize: 10, fontWeight: FontWeight.w600)),
             ]),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Row(children: [
-            Expanded(child: _dashboardMetric('Saldo total', currentBalance, const Color(0xFF9B5CFF), Icons.account_balance_outlined)),
-            const SizedBox(width: 10),
             Expanded(child: _dashboardMetric('A pagar', pending, const Color(0xFFC39BFF), Icons.schedule_rounded)),
+            const SizedBox(width: 10),
+            Expanded(child: _dashboardMetric('Resultado do mês', income - expenses, income - expenses >= 0 ? green : red, Icons.auto_graph_rounded)),
           ]),
           const SizedBox(height: 22),
           Row(children: [
@@ -935,7 +932,7 @@ Widget dashboard() {
             TextButton(onPressed: () => setState(() => tab = 1), child: const Text('Ver todas')),
           ]),
           if (recent.isEmpty)
-            _emptyPanel(icon: Icons.receipt_long_rounded, title: 'Seu controle começa aqui', subtitle: 'Adicione sua primeira entrada ou despesa para acompanhar seu dinheiro.', action: 'Novo lançamento', onPressed: () => addTx())
+            _emptyPanel(icon: Icons.receipt_long_rounded, title: 'Seu controle começa aqui', subtitle: 'Registre uma entrada ou saída para manter seu saldo atualizado.', action: 'Novo lançamento', onPressed: () => addTx())
           else ...recent.map(txTile),
           const SizedBox(height: 8),
           Container(
@@ -1478,7 +1475,7 @@ Widget _insightMetric(String label, double value, Color color, IconData icon) =>
      ),
      const SizedBox(height: 22),
      section('Organização financeira', 'Ajuste as informações usadas nos seus cálculos.', [
-       action(Icons.account_balance_wallet_outlined, 'Saldo inicial', 'Atual: ${brl.format(openingBalance)}', editOpeningBalance),
+       action(Icons.account_balance_wallet_outlined, 'Saldo disponível', 'Na conta: ${brl.format(currentBalance)}', editOpeningBalance),
        action(Icons.category_outlined, 'Categorias', 'Organize entradas e despesas', manageCategories, last: true),
      ]),
      section('Privacidade e segurança', 'Proteja e mantenha uma cópia dos seus dados.', [
@@ -1498,8 +1495,7 @@ Widget _insightMetric(String label, double value, Color color, IconData icon) =>
        action(Icons.backup_outlined, 'Exportar backup', 'Criar cópia criptografada .bzen', backup),
        action(Icons.restore_rounded, 'Restaurar backup', 'Importar dados de um arquivo', restore, last: true),
      ]),
-     const SizedBox(height: 18),
-     const Center(child: Text('BOLSO ZEN  •  CONTROLE COM TRANQUILIDADE', style: TextStyle(color: Color(0xFF687987), fontSize: 9, letterSpacing: 1.1, fontWeight: FontWeight.w700))),
+     const SizedBox(height: 8),
    ]);
   }
 }
