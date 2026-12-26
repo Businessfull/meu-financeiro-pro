@@ -804,13 +804,6 @@ class _AppState extends State<App> {
                 settings(),
               ],
             ),
-      floatingActionButton: tab == 1
-          ? FloatingActionButton.extended(
-              onPressed: () => addTx(),
-              icon: const Icon(Icons.add),
-              label: const Text('Lançamento'),
-            )
-          : null,
       bottomNavigationBar: NavigationBar(
         height: 78,
         elevation: 8,
