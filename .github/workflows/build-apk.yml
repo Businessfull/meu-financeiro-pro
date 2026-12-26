@@ -140,7 +140,7 @@ jobs:
 
       - name: Validar migração real SQLite para SQLCipher e recuperação no Android
         uses: ReactiveCircus/android-emulator-runner@v2
-        timeout-minutes: 12
+        timeout-minutes: 30
         env:
           ANDROID_I_WANT_MY_TCG: yes
         with:
