@@ -122,6 +122,26 @@ void main() {
   );
 
   test(
+    'does not promote unverified staging when the plaintext backup is missing',
+    () async {
+      await stagingFile.writeAsString('possibly-partial-encrypted-db');
+
+      await expectLater(
+        recover(),
+        throwsA(isA<StateError>()),
+      );
+
+      expect(await mainFile.exists(), isFalse);
+      expect(await backupFile.exists(), isFalse);
+      expect(await stagingFile.exists(), isTrue);
+      expect(
+        await stagingFile.readAsString(),
+        'possibly-partial-encrypted-db',
+      );
+    },
+  );
+
+  test(
     'does nothing when no migration files exist',
     () async {
       await recover();
