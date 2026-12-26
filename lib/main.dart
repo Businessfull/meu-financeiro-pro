@@ -863,7 +863,6 @@ Widget dashboard() {
     final pending = sum(list, 'Saída', status: 'Pendente');
     final horizontal = pageHorizontalPadding(MediaQuery.sizeOf(context).width);
     final monthLabel = DateFormat('MMMM yyyy', 'pt_BR').format(selected);
-    final recent = list.take(4).toList();
     return RefreshIndicator(
       onRefresh: refresh,
       child: ListView(
