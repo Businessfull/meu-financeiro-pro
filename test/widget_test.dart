@@ -5,6 +5,8 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:meu_financeiro/main.dart';
+import 'package:meu_financeiro/security/backup_crypto.dart';
+import 'package:meu_financeiro/security/pin_security.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 
 void main() {
@@ -12,13 +14,59 @@ void main() {
     tzdata.initializeTimeZones();
   });
 
+  group('segurança do PIN', () {
+    test('gera hash PBKDF2 com salt aleatório e valida PIN correto', () async {
+      final first = await PinSecurity.hash('123456');
+      final second = await PinSecurity.hash('123456');
+      expect(PinSecurity.isModern(first), isTrue);
+      expect(first, isNot(second));
+      expect(await PinSecurity.verify('123456', first), isTrue);
+      expect(await PinSecurity.verify('654321', first), isFalse);
+    });
+    test('rejeita hash moderno malformado sem lançar exceção', () async {
+      expect(await PinSecurity.verify('123456', r'pbkdf2-sha256$600000$not-base64$bad'), isFalse);
+    });
+    test('rejeita PIN com tamanho inválido', () async {
+      expect(await PinSecurity.verify('12345', List<String>.filled(64, '0').join()), isFalse);
+      await expectLater(PinSecurity.hash('12345'), throwsArgumentError);
+    });
+  });
+  group('criptografia de backup', () {
+    final payload = <String, dynamic>{
+      'format': 'meu-financeiro-backup-v1',
+      'transactions': <dynamic>[], 'goals': <dynamic>[], 'categories': <dynamic>[],
+    };
+    test('criptografa e restaura o conteúdo sem alterar os dados', () async {
+      final envelope = await BackupCrypto.encrypt(payload, 'Senha-forte-2026!');
+      expect(envelope['format'], BackupCrypto.format);
+      expect(await BackupCrypto.decrypt(envelope, 'Senha-forte-2026!'), payload);
+    });
+    test('rejeita senha incorreta', () async {
+      final envelope = await BackupCrypto.encrypt(payload, 'Senha-forte-2026!');
+      await expectLater(BackupCrypto.decrypt(envelope, 'Outra-senha-2026!'), throwsA(anything));
+    });
+    test('rejeita conteúdo adulterado', () async {
+      final envelope = await BackupCrypto.encrypt(payload, 'Senha-forte-2026!');
+      final changed = Map<String, dynamic>.from(envelope);
+      final ciphertext = changed['ciphertext'] as String;
+      changed['ciphertext'] = ciphertext.substring(0, ciphertext.length - 4) + 'AAAA';
+      await expectLater(BackupCrypto.decrypt(changed, 'Senha-forte-2026!'), throwsA(anything));
+    });
+    test('rejeita senha curta antes de criptografar', () async {
+      await expectLater(BackupCrypto.encrypt(payload, 'curta'), throwsArgumentError);
+    });
+    test('não cria backup maior que o limite aceito na restauração', () async {
+      final largePayload = <String, dynamic>{'data': List<String>.filled(BackupCrypto.maxPayloadBytes + 1, 'x').join()};
+      await expectLater(BackupCrypto.encrypt(largePayload, 'Senha-forte-2026!'), throwsArgumentError);
+    });
+  });
   group('responsividade', () {
     test('usa margens compactas em celulares pequenos', () {
-      expect(pageHorizontalPadding(320), 14);
-      expect(pageHorizontalPadding(359), 14);
-      expect(pageHorizontalPadding(360), 18);
-      expect(pageHorizontalPadding(412), 18);
-      expect(pageHorizontalPadding(600), 24);
+      expect(pageHorizontalPadding(320), 16);
+      expect(pageHorizontalPadding(359), 16);
+      expect(pageHorizontalPadding(360), 20);
+      expect(pageHorizontalPadding(412), 20);
+      expect(pageHorizontalPadding(600), 28);
     });
 
     test('limita largura dos formulários sem ultrapassar a tela', () {
@@ -26,6 +74,33 @@ void main() {
       expect(dialogContentWidth(360), 312);
       expect(dialogContentWidth(600), 520);
       expect(dialogContentWidth(900), 520);
+    });
+  });
+
+  group('identidade visual de estabelecimentos', () {
+    test('reconhece marcas populares e mantém identidade por categoria', () {
+      expect(merchantIdentity('Netflix mensal', 'Assinaturas').mark, 'N');
+      expect(merchantIdentity('Spotify Premium', 'Assinaturas').color, const Color(0xFF1DB954));
+      expect(merchantIdentity('Uber Eats', 'Alimentação').mark, 'UE');
+      expect(merchantIdentity('Compra no mercado', 'Supermercado').icon, Icons.shopping_cart_rounded);
+      expect(merchantIdentity('Pagamento recebido', 'Salário').color, const Color(0xFF35D6A0));
+      expect(green, const Color(0xFF35D6A0));
+      expect(blue, const Color(0xFF9B5CFF));
+    });
+  });
+
+  group('identidade de categorias', () {
+    test('ignora espaços extras e diferenças de maiúsculas sem misturar tipos', () {
+      expect(
+        categoryIdentityKey('Saída', '  Academia  '),
+        categoryIdentityKey('Saída', 'academia'),
+      );
+      expect(
+        categoryIdentityKey('Saída', 'Academia'),
+        isNot(categoryIdentityKey('Entrada', 'Academia')),
+      );
+      expect(categoryIdentityKey('Saída', '  Netflix   Premium  '),
+          'Saída::netflix premium');
     });
   });
 

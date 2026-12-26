@@ -1,20 +1,22 @@
 import 'dart:async';
+import 'dart:ui' show FontFeature;
 import 'dart:convert';
 import 'dart:math';
 import 'dart:io';
-import 'package:crypto/crypto.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_sqlcipher/sqflite.dart' as cipher;
+import 'security/encrypted_database.dart';
+import 'security/backup_crypto.dart';
+import 'security/pin_security.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -27,44 +29,101 @@ Future<void> main() async {
       debugShowCheckedModeBanner: false,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: const [Locale('pt', 'BR')],
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: blue,
-          brightness: Brightness.light,
-        ),
-        scaffoldBackgroundColor: const Color(0xFFF3F6FB),
-        visualDensity: VisualDensity.standard,
-        splashFactory: InkSparkle.splashFactory,
-        textTheme: ThemeData.light().textTheme.apply(
-          bodyColor: navy,
-          displayColor: navy,
-        ).copyWith(
-          titleLarge: const TextStyle(color: navy, fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -.35),
-          titleMedium: const TextStyle(color: navy, fontSize: 16, fontWeight: FontWeight.w700),
-          bodyMedium: const TextStyle(color: Color(0xFF526176), fontSize: 14, height: 1.35),
-          labelLarge: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-        ),
-        dividerTheme: const DividerThemeData(color: Color(0xFFE8EDF5), thickness: 1, space: 1),
-        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFFF4F6FA), foregroundColor: navy, centerTitle: false, elevation: 0, scrolledUnderElevation: 0, titleTextStyle: TextStyle(color: navy, fontSize: 20, fontWeight: FontWeight.w800)),
-        cardTheme: CardThemeData(color: Colors.white, elevation: 0, margin: const EdgeInsets.only(bottom: 10), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFFE8EDF5)))),
-        dialogTheme: DialogThemeData(backgroundColor: Colors.white, surfaceTintColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)), insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12)),
-        navigationBarTheme: NavigationBarThemeData(height: 76, backgroundColor: Colors.white, indicatorColor: const Color(0xFFDCE6FF), labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(color: states.contains(WidgetState.selected) ? blue : const Color(0xFF68758A), fontSize: 11, fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600)), iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(color: states.contains(WidgetState.selected) ? blue : const Color(0xFF68758A), size: 23))),
-        inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFFF7F9FC), labelStyle: const TextStyle(color: navy, fontWeight: FontWeight.w600), hintStyle: const TextStyle(color: Color(0xFF8995A7), fontSize: 13), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE1E7F0))), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE1E7F0))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: blue, width: 1.7)), errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red)), focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red, width: 1.5))),
-        textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: navy, textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
-        outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: navy, side: const BorderSide(color: Color(0xFFD9E0EA)), textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13))),
-        filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(48, 48), backgroundColor: blue, foregroundColor: Colors.white, textStyle: const TextStyle(fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13))),
-        iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(minimumSize: const Size(48, 48), tapTargetSize: MaterialTapTargetSize.padded, foregroundColor: navy)),
-      ),
-      home: const App(),
+      theme: bolsoZenTheme(),
+      home: App(),
     ),
   );
 }
 
-const navy = Color(0xFF14243A), blue = Color(0xFF087E83), green = Color(0xFF13A66A), red = Color(0xFFD84B55);
+ThemeData bolsoZenTheme() => ThemeData(
+        useMaterial3: true,
+        brightness: Brightness.dark,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF9B5CFF),
+          brightness: Brightness.dark,
+          surface: const Color(0xFF191A2B),
+        ).copyWith(
+          primary: const Color(0xFF9B5CFF),
+          onPrimary: const Color(0xFFFFFFFF),
+          secondary: const Color(0xFFC39BFF),
+          error: const Color(0xFFFF7882),
+          surface: const Color(0xFF191A2B),
+          onSurface: const Color(0xFFF0F1F5),
+          outline: const Color(0xFF302E46),
+        ),
+        scaffoldBackgroundColor: const Color(0xFF10111F),
+        visualDensity: VisualDensity.standard,
+        splashFactory: InkSparkle.splashFactory,
+        textTheme: ThemeData.dark().textTheme.apply(
+          bodyColor: const Color(0xFFF0F1F5),
+          displayColor: const Color(0xFFF0F1F5),
+        ).copyWith(
+          titleLarge: const TextStyle(color: Color(0xFFF0F1F5), fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -.35),
+          titleMedium: const TextStyle(color: Color(0xFFF0F1F5), fontSize: 16, fontWeight: FontWeight.w700),
+          bodyMedium: const TextStyle(color: Color(0xFFC6C1D2), fontSize: 14, height: 1.35),
+          labelLarge: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        ),
+        dividerTheme: const DividerThemeData(color: Color(0xFF302E46), thickness: 1, space: 1),
+        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF10111F), foregroundColor: Color(0xFFF0F1F5), centerTitle: false, elevation: 0, scrolledUnderElevation: 0, titleTextStyle: TextStyle(fontFamily: 'Roboto', color: Color(0xFFF0F1F5), fontSize: 20, fontWeight: FontWeight.w800)),
+        cardTheme: CardThemeData(
+          color: const Color(0xFF191A2B),
+          elevation: 0,
+          margin: const EdgeInsets.only(bottom: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: Color(0xFF302E46)),
+          ),
+        ),
+        dialogTheme: DialogThemeData(backgroundColor: const Color(0xFF191A2B), surfaceTintColor: const Color(0xFF191A2B), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)), insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12)),
+        floatingActionButtonTheme: FloatingActionButtonThemeData(
+          backgroundColor: const Color(0xFF9B5CFF),
+          foregroundColor: const Color(0xFFFFFFFF),
+          elevation: 2,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
+        ),
+        navigationBarTheme: NavigationBarThemeData(
+          height: 76,
+          elevation: 0,
+          backgroundColor: const Color(0xFF191A2B),
+          indicatorColor: const Color(0xFF382653),
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+            color: states.contains(WidgetState.selected)
+                ? const Color(0xFF9B5CFF) : const Color(0xFF9290A8),
+            fontSize: 11,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w700 : FontWeight.w500,
+          )),
+          iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? const Color(0xFF9B5CFF) : const Color(0xFF9290A8),
+            size: 23,
+          )),
+        ),
+        inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: const Color(0xFF10111F), labelStyle: const TextStyle(color: Color(0xFFF0F1F5), fontWeight: FontWeight.w600), hintStyle: const TextStyle(color: Color(0xFFB1AEC2), fontSize: 13), contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF302E46))), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF302E46))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF9B5CFF), width: 1.4)), errorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red)), focusedErrorBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: red, width: 1.5))),
+        textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: const Color(0xFFF0F1F5), textStyle: const TextStyle(fontFamily: 'Roboto', fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)))),
+        outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48), foregroundColor: const Color(0xFFF0F1F5), side: const BorderSide(color: Color(0xFF302E46)), textStyle: const TextStyle(fontFamily: 'Roboto', fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13))),
+        filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(minimumSize: const Size(48, 48), backgroundColor: const Color(0xFF9B5CFF), foregroundColor: const Color(0xFFFFFFFF), textStyle: const TextStyle(fontFamily: 'Roboto', fontWeight: FontWeight.w700), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13))),
+        iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(minimumSize: const Size(48, 48), tapTargetSize: MaterialTapTargetSize.padded, foregroundColor: const Color(0xFFF0F1F5))),
+      );
+
+const navy = Color(0xFFF0F1F5),
+    blue = Color(0xFF9B5CFF),
+    green = Color(0xFF35D6A0),
+    red = Color(0xFFFF7882);
+const pageTitleStyle = TextStyle(
+  color: Color(0xFFF0F1F5), fontSize: 26, height: 1.12,
+  fontWeight: FontWeight.w800, letterSpacing: -0.7,
+);
+const pageSubtitleStyle = TextStyle(
+  color: Color(0xFFB1AEC2), fontSize: 13, height: 1.45,
+  fontWeight: FontWeight.w500,
+);
 const secureStorage = FlutterSecureStorage();
+const tabularMoneyFeatures = [FontFeature.tabularFigures()];
 const pinHashKey = 'pin_hash_v2';
-double pageHorizontalPadding(double width) => width < 360 ? 14 : width < 600 ? 18 : 24;
+double pageHorizontalPadding(double width) =>
+    width < 360 ? 16 : width < 600 ? 20 : 28;
 double dialogContentWidth(double width) => min(width - 48, 520);
 final brl = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
 DateTime nowBrazil() => tz.TZDateTime.now(tz.getLocation('America/Sao_Paulo'));
@@ -96,6 +155,10 @@ double calculateCurrentBalance(double openingBalance, Iterable<Tx> transactions)
   final paid = transactions.where((tx) => tx.type == 'Saída' && tx.status == 'Pago').fold<double>(0, (total, tx) => total + tx.amount);
   return openingBalance + received - paid;
 }
+
+/// Stable identity for a category, independent of accidental spaces or casing.
+String categoryIdentityKey(String type, String name) =>
+    '${type.trim()}::${name.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase()}';
 String moneyInputText(num value) => NumberFormat('#,##0.00', 'pt_BR').format(value);
 
 double? parseMoney(String value) {
@@ -132,31 +195,97 @@ class Tx {
   Map<String,Object?> toMap()=>{'id':id,'type':type,'date':date,'category':category,'description':description,'status':status,'amount':amount,'method':method,'notes':notes,'created_at':createdAt};
   factory Tx.fromMap(Map<String,Object?> m)=>Tx(id:m['id'] as int?,type:m['type'] as String,date:m['date'] as String,category:m['category'] as String,description:m['description'] as String,status:m['status'] as String,amount:(m['amount'] as num).toDouble(),method:(m['method']??'') as String,notes:(m['notes']??'') as String,createdAt:m['created_at'] as String?);
 }
+class MerchantVisual {
+  final Color color;
+  final IconData icon;
+  final String? mark;
+  const MerchantVisual(this.color, this.icon, [this.mark]);
+}
+
+MerchantVisual merchantIdentity(String description, String category) {
+  final value = '$description $category'.toLowerCase();
+  if (value.contains('netflix')) return const MerchantVisual(Color(0xFFE50914), Icons.play_arrow_rounded, 'N');
+  if (value.contains('spotify')) return const MerchantVisual(Color(0xFF1DB954), Icons.music_note_rounded, 'S');
+  if (value.contains('starbucks')) return const MerchantVisual(Color(0xFF00704A), Icons.coffee_rounded, 'S');
+  if (value.contains('walmart')) return const MerchantVisual(Color(0xFF0071CE), Icons.storefront_rounded, 'W');
+  if (value.contains('amazon')) return const MerchantVisual(Color(0xFFFF9900), Icons.shopping_bag_rounded, 'a');
+  if (value.contains('mercado livre') || value.contains('mercadolivre')) return const MerchantVisual(Color(0xFFFFD600), Icons.storefront_rounded, 'ML');
+  if (value.contains('ifood')) return const MerchantVisual(Color(0xFFEA1D2C), Icons.restaurant_rounded, 'i');
+  if (value.contains('uber eats')) return const MerchantVisual(Color(0xFF06C167), Icons.delivery_dining_rounded, 'UE');
+  if (value.contains('uber')) return const MerchantVisual(Color(0xFFEEEEF2), Icons.directions_car_rounded, 'U');
+  if (value.contains('apple')) return const MerchantVisual(Color(0xFFE5E5EA), Icons.apple_rounded, 'A');
+  if (value.contains('google')) return const MerchantVisual(Color(0xFF4285F4), Icons.language_rounded, 'G');
+  if (value.contains('youtube')) return const MerchantVisual(Color(0xFFFF0033), Icons.play_arrow_rounded, '▶');
+  if (value.contains('disney')) return const MerchantVisual(Color(0xFF4D9FFF), Icons.movie_rounded, 'D+');
+  if (value.contains('farmácia') || value.contains('farmacia')) return const MerchantVisual(Color(0xFF35D6A0), Icons.local_pharmacy_rounded);
+  if (value.contains('mercado') || value.contains('supermercado')) return const MerchantVisual(Color(0xFFFFB547), Icons.shopping_cart_rounded);
+  if (value.contains('transporte') || value.contains('combustível') || value.contains('combustivel')) return const MerchantVisual(Color(0xFF62B5FF), Icons.directions_car_filled_rounded);
+  if (value.contains('moradia') || value.contains('aluguel')) return const MerchantVisual(Color(0xFFB69AFF), Icons.home_rounded);
+  if (value.contains('salário') || value.contains('salario')) return const MerchantVisual(Color(0xFF35D6A0), Icons.account_balance_wallet_rounded);
+  if (value.contains('alimentação') || value.contains('alimentacao')) return const MerchantVisual(Color(0xFFFFB547), Icons.restaurant_rounded);
+  return MerchantVisual(
+    value.contains('entrada') ? const Color(0xFF35D6A0) : const Color(0xFF9B5CFF),
+    value.contains('entrada') ? Icons.south_west_rounded : Icons.receipt_long_rounded,
+  );
+}
+
 class Goal {
   int? id; String name, deadline; double target, saved;
   Goal({this.id,required this.name,required this.deadline,required this.target,required this.saved});
     Map<String,Object?> toMap()=>{'id':id,'name':name,'deadline':deadline,'target':target,'saved':saved};
   factory Goal.fromMap(Map<String,Object?> m)=>Goal(id:m['id'] as int?,name:m['name'] as String,deadline:m['deadline'] as String,target:(m['target'] as num).toDouble(),saved:(m['saved'] as num).toDouble());
 }
-class Store {
-  static Database? _db;
-  static Future<Database> get db async {
-    if(_db!=null)return _db!;
-    final dir=await getDatabasesPath();
-    _db=await openDatabase(p.join(dir,'meu_financeiro.db'),version:2,onUpgrade:(d,oldVersion,newVersion) async { if(oldVersion<2) await d.execute('ALTER TABLE transactions ADD COLUMN created_at TEXT'); },onCreate:(d,v) async {
-      await d.execute('CREATE TABLE transactions(id INTEGER PRIMARY KEY AUTOINCREMENT,type TEXT NOT NULL,date TEXT NOT NULL,category TEXT NOT NULL,description TEXT NOT NULL,status TEXT NOT NULL,amount REAL NOT NULL,method TEXT,notes TEXT,created_at TEXT)');
-      await d.execute('CREATE TABLE goals(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,deadline TEXT,target REAL NOT NULL,saved REAL NOT NULL DEFAULT 0)');
-      await d.execute('CREATE TABLE categories(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,type TEXT NOT NULL,UNIQUE(name,type))');
-      for(final c in defaults){await d.insert('categories',{'name':c.$1,'type':c.$2},conflictAlgorithm:ConflictAlgorithm.ignore);}
-    });
+abstract interface class FinanceRepository {
+  Future<List<Tx>> loadTransactions();
+  Future<List<Goal>> loadGoals();
+  Future<double> loadOpeningBalance();
+}
+
+class Store implements FinanceRepository {
+  Store._();
+  static final Store instance = Store._();
+  @override Future<List<Tx>> loadTransactions() => txs();
+  @override Future<List<Goal>> loadGoals() => goals();
+  @override Future<double> loadOpeningBalance() => openingBalance();
+  static cipher.Database? _db;
+  static Future<cipher.Database> get db async {
+    if (_db != null) return _db!;
+    _db = await EncryptedDatabase.open();
     return _db!;
   }
-  static const defaults=[('Benefício','Entrada'),('Salário','Entrada'),('Trabalho / serviço','Entrada'),('Publicidade / divulgação','Entrada'),('Parceria','Entrada'),('Venda','Entrada'),('Reembolso','Entrada'),('Outras entradas','Entrada'),('Moradia','Saída'),('Alimentação','Saída'),('Família','Saída'),('Transporte','Saída'),('Saúde','Saída'),('Academia','Saída'),('Assinaturas','Saída'),('Lazer','Saída'),('Compras pessoais','Saída'),('Educação','Saída'),('Outras despesas','Saída')];
   static const openingBalanceKey = 'opening_balance';
-  static Future<double> openingBalance() async => (await SharedPreferences.getInstance()).getDouble(openingBalanceKey) ?? 0;
+  static Future<double> openingBalance() async {
+    final database = await db;
+    final stored = await database.query(
+      'app_settings',
+      columns: ['value'],
+      where: 'key = ?',
+      whereArgs: [openingBalanceKey],
+      limit: 1,
+    );
+    if (stored.isNotEmpty) {
+      // The encrypted database is authoritative. Also remove any leftover
+      // plaintext preference from an interrupted earlier migration.
+      await (await SharedPreferences.getInstance()).remove(openingBalanceKey);
+      return double.tryParse(stored.first['value'] as String) ?? 0;
+    }
+    // Migrate the legacy plaintext preference into the encrypted SQLCipher DB.
+    final preferences = await SharedPreferences.getInstance();
+    final legacyValue = preferences.getDouble(openingBalanceKey) ?? 0;
+    await database.rawInsert(
+      'INSERT OR REPLACE INTO app_settings(key, value) VALUES (?, ?)',
+      [openingBalanceKey, legacyValue.toString()],
+    );
+    await preferences.remove(openingBalanceKey);
+    return legacyValue;
+  }
   static Future<void> setOpeningBalance(double value) async {
     if (!value.isFinite || value < 0) throw ArgumentError.value(value, 'value', 'O saldo inicial deve ser válido e não negativo.');
-    await (await SharedPreferences.getInstance()).setDouble(openingBalanceKey, value);
+    await (await db).rawInsert(
+      'INSERT OR REPLACE INTO app_settings(key, value) VALUES (?, ?)',
+      [openingBalanceKey, value.toString()],
+    );
+    await (await SharedPreferences.getInstance()).remove(openingBalanceKey);
   }
   static Future<List<Tx>> txs() async => (await (await db).query('transactions',orderBy:'date DESC,id DESC')).map(Tx.fromMap).toList();
   static Future<List<Goal>> goals() async => (await (await db).query('goals',orderBy:'id DESC')).map(Goal.fromMap).toList();
@@ -165,25 +294,30 @@ class Store {
   static Future<void> saveGoal(Goal g) async {final d=await db;if(g.id==null){g.id=await d.insert('goals',g.toMap());}else{await d.update('goals',g.toMap(),where:'id=?',whereArgs:[g.id]);}}
   static Future<void> deleteGoal(int id) async { await (await db).delete('goals',where:'id=?',whereArgs:[id]); }
   static Future<bool> addCategory(String name, String type) async {
-    final normalizedName = name.trim();
-    if (normalizedName.isEmpty) return false;
+    final normalizedName = name.trim().replaceAll(RegExp(r'\s+'), ' ');
+    if (normalizedName.isEmpty || (type != 'Entrada' && type != 'Saída')) {
+      return false;
+    }
     final database = await db;
-    final existing = await database.query(
-      'categories',
-      columns: ['name'],
-      where: 'type = ?',
-      whereArgs: [type],
-    );
-    final alreadyExists = existing.any(
-      (row) => (row['name'] as String).trim().toLowerCase() ==
-          normalizedName.toLowerCase(),
-    );
-    if (alreadyExists) return false;
-    await database.insert('categories', {
-      'name': normalizedName,
-      'type': type,
+    // Keep the duplicate check and insert atomic so two rapid taps cannot race.
+    return database.transaction<bool>((transaction) async {
+      final existing = await transaction.query(
+        'categories',
+        columns: ['name'],
+        where: 'type = ?',
+        whereArgs: [type],
+      );
+      final key = categoryIdentityKey(type, normalizedName);
+      final alreadyExists = existing.any(
+        (row) => categoryIdentityKey(type, row['name'] as String) == key,
+      );
+      if (alreadyExists) return false;
+      await transaction.insert('categories', {
+        'name': normalizedName,
+        'type': type,
+      });
+      return true;
     });
-    return true;
   }
   static Future<List<String>> categories(String t) async => (await (await db).query('categories',columns:['name'],where:'type=?',whereArgs:[t],orderBy:'name')).map((e)=>e['name'] as String).toList();
   static Future<Map<String,dynamic>> backup() async {final d=await db;return {'format':'meu-financeiro-backup-v1','createdAt':nowBrazil().toIso8601String(),'initialBalance':await openingBalance(),'transactions':await d.query('transactions'),'goals':await d.query('goals'),'categories':await d.query('categories')};}
@@ -313,63 +447,101 @@ class Store {
           (type != 'Entrada' && type != 'Saída')) {
         throw Exception('Categoria inválida no backup.');
       }
-      if (!categoryKeys.add('${type.toString()}::${name.trim().toLowerCase()}')) {
+      if (!categoryKeys.add(categoryIdentityKey(type.toString(), name))) {
         throw Exception('O backup contém categorias repetidas.');
       }
       categories.add(row);
     }
 
     final availableCategories = categories
-        .map((row) => '${row['type']}::${(row['name'] as String).trim().toLowerCase()}')
+        .map((row) => categoryIdentityKey(row['type'] as String, row['name'] as String))
         .toSet();
     for (final row in transactions) {
-      final key = '${row['type']}::${(row['category'] as String).trim().toLowerCase()}';
+      final key = categoryIdentityKey(row['type'] as String, row['category'] as String);
       if (!availableCategories.contains(key)) {
         throw Exception('Um lançamento usa uma categoria ausente no backup.');
       }
     }
 
     final d = await db;
-    final preferences = await SharedPreferences.getInstance();
-    final previousInitialBalance = preferences.getDouble(openingBalanceKey) ?? 0;
-
-    // Atualiza a preferência antes da transação e restaura o valor anterior
-    // se qualquer operação SQLite falhar. Assim, o saldo e as tabelas não
-    // ficam divergentes quando a restauração é interrompida.
-    await preferences.setDouble(openingBalanceKey, initialBalance.toDouble());
-    try {
-      await d.transaction((txn) async {
-        for (final table in tables) {
-          await txn.delete(table);
-        }
-        for (final row in transactions) {
-          await txn.insert('transactions', row);
-        }
-        for (final row in goals) {
-          await txn.insert('goals', row);
-        }
-        for (final row in categories) {
-          await txn.insert('categories', row);
-        }
-      });
-    } catch (_) {
-      await preferences.setDouble(openingBalanceKey, previousInitialBalance);
-      rethrow;
-    }
+    // Ensure any legacy plaintext preference is migrated before the atomic restore.
+    await openingBalance();
+    await d.transaction((txn) async {
+      for (final table in tables) {
+        await txn.delete(table);
+      }
+      for (final row in transactions) {
+        await txn.insert('transactions', row);
+      }
+      for (final row in goals) {
+        await txn.insert('goals', row);
+      }
+      for (final row in categories) {
+        await txn.insert('categories', row);
+      }
+      await txn.rawInsert(
+        'INSERT OR REPLACE INTO app_settings(key, value) VALUES (?, ?)',
+        [openingBalanceKey, initialBalance.toDouble().toString()],
+      );
+    });
   }
 }
-class App extends StatefulWidget {const App({super.key});@override State<App> createState()=>_AppState();}
+class PageHeader extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final Widget? trailing;
+
+  const PageHeader({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    this.trailing,
+  });
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.center,
+    children: [
+      Expanded(child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: pageTitleStyle),
+          const SizedBox(height: 5),
+          Text(subtitle, style: pageSubtitleStyle),
+        ],
+      )),
+      if (trailing != null) ...[const SizedBox(width: 12), trailing!],
+    ],
+  );
+}
+
+class App extends StatefulWidget {
+  final FinanceRepository repository;
+  final bool requirePin;
+  final DateTime? initialDate;
+  App({super.key, FinanceRepository? repository, this.requirePin=true, this.initialDate}) : repository=repository ?? Store.instance;
+  @override State<App> createState()=>_AppState();
+}
 class _AppState extends State<App> {
- int tab=0; DateTime selected=nowBrazil(); List<Tx> txs=[];List<Goal> goals=[];double openingBalance=0;bool loading=true,locked=false;String query='';String? loadError;
+ int tab=0; late DateTime selected; List<Tx> txs=[];List<Goal> goals=[];double openingBalance=0;bool loading=true,locked=true;String query='';String? loadError;
  double get currentBalance => calculateCurrentBalance(openingBalance, txs);
- @override void initState(){super.initState();_load();_checkPin();}
- Future<void> _checkPin() async { final secureHash = await secureStorage.read(key: pinHashKey); final prefs = await SharedPreferences.getInstance(); final legacyHash = prefs.getString('pin_hash'); if (secureHash == null && legacyHash != null) { await secureStorage.write(key: pinHashKey, value: legacyHash); await prefs.remove('pin_hash'); } if ((secureHash ?? legacyHash) != null && mounted) setState(() => locked = true); }
+ @override void initState(){super.initState();selected=widget.initialDate ?? nowBrazil();_load();if(widget.requirePin){_checkPin();}else{locked=false;}}
+ Future<void> _checkPin() async {
+   final secureHash = await secureStorage.read(key: pinHashKey);
+   final prefs = await SharedPreferences.getInstance();
+   final legacyHash = prefs.getString('pin_hash');
+   if (secureHash == null && legacyHash != null) {
+     await secureStorage.write(key: pinHashKey, value: legacyHash);
+     await prefs.remove('pin_hash');
+   }
+   if (mounted) setState(() => locked = (secureHash ?? legacyHash) != null);
+ }
  Future<void> _load() async {
    if (mounted) setState(() { loading = true; loadError = null; });
    try {
-     final loadedTxs = await Store.txs();
-     final loadedGoals = await Store.goals();
-     final loadedOpeningBalance = await Store.openingBalance();
+     final loadedTxs = await widget.repository.loadTransactions();
+     final loadedGoals = await widget.repository.loadGoals();
+     final loadedOpeningBalance = await widget.repository.loadOpeningBalance();
      if (!mounted) return;
      setState(() {
        txs = loadedTxs;
@@ -427,17 +599,17 @@ class _AppState extends State<App> {
    }
  }
  Future<void> editOpeningBalance() async {
-   final controller = TextEditingController(text: moneyInputText(openingBalance));
+   final controller = TextEditingController(text: moneyInputText(currentBalance));
    String? error;
    final value = await showDialog<double>(
      context: context,
      builder: (dialogContext) => StatefulBuilder(
        builder: (dialogContext, setDialogState) => AlertDialog(
-         title: const Text('Saldo inicial da conta'),
+         title: const Text('Atualizar saldo disponível'),
          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-           const Text('Informe quanto você tinha na conta antes de começar a registrar movimentações. A partir desse valor, o app soma as entradas recebidas e subtrai as despesas pagas cadastradas.'),
+           const Text('Informe quanto dinheiro existe de fato na conta agora. Os lançamentos futuros serão somados ou descontados desse saldo.'),
            const SizedBox(height: 14),
-           TextField(controller: controller, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Valor inicial (R\$)', hintText: '0,00', errorText: error)),
+           TextField(controller: controller, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Saldo atual (R\$)', hintText: '0,00', errorText: error)),
          ]),
          actions: [
            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
@@ -453,30 +625,76 @@ class _AppState extends State<App> {
    controller.dispose();
    if (value == null || !mounted) return;
    try {
-     await Store.setOpeningBalance(value);
+     final received = sum(txs, 'Entrada', status: 'Recebido');
+     final paid = sum(txs, 'Saída', status: 'Pago');
+     final newOpeningBalance = value - received + paid;
+     await Store.setOpeningBalance(newOpeningBalance);
      if (!mounted) return;
-     setState(() => openingBalance = value);
-     msg(context, 'Saldo inicial atualizado.');
+     setState(() => openingBalance = newOpeningBalance);
+     msg(context, 'Saldo disponível atualizado.');
    } catch (error, stackTrace) {
-     debugPrint('Falha ao atualizar saldo inicial: $error');
+     debugPrint('Falha ao atualizar saldo disponível: $error');
      debugPrintStack(stackTrace: stackTrace);
      if (mounted) msg(context, 'Não foi possível atualizar o saldo.');
    }
  }
+ Future<String?> _askBackupPassword({required bool confirm}) async {
+   final password = TextEditingController();
+   final repeated = TextEditingController();
+   String? error;
+   final result = await showDialog<String>(
+     context: context,
+     barrierDismissible: false,
+     builder: (dialogContext) => StatefulBuilder(
+       builder: (dialogContext, setDialogState) => AlertDialog(
+         title: Text(confirm ? 'Proteger backup' : 'Abrir backup protegido'),
+         content: Column(mainAxisSize: MainAxisSize.min, children: [
+           const Text('Use uma senha com pelo menos 12 caracteres. Guarde-a: sem ela não será possível recuperar o backup em outro aparelho.'),
+           const SizedBox(height: 12),
+           TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'Senha do backup')),
+           if (confirm) ...[
+             const SizedBox(height: 10),
+             TextField(controller: repeated, obscureText: true, decoration: const InputDecoration(labelText: 'Repita a senha')),
+           ],
+           if (error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(error!, style: const TextStyle(color: red))),
+         ]),
+         actions: [
+           TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
+           FilledButton(onPressed: () {
+             if (password.text.length < 12) {
+               setDialogState(() => error = 'A senha precisa ter pelo menos 12 caracteres.');
+               return;
+             }
+             if (confirm && password.text != repeated.text) {
+               setDialogState(() => error = 'As senhas não coincidem.');
+               return;
+             }
+             Navigator.pop(dialogContext, password.text);
+           }, child: Text(confirm ? 'Criptografar' : 'Descriptografar')),
+         ],
+       ),
+     ),
+   );
+   password.dispose();
+   repeated.dispose();
+   return result;
+ }
+
  Future<void> backup() async {
    try {
+     final password = await _askBackupPassword(confirm: true);
+     if (password == null || !mounted) return;
      final data = await Store.backup();
+     final encrypted = await BackupCrypto.encrypt(data, password);
      final dir = await getApplicationDocumentsDirectory();
-     final file = FileX('${dir.path}/meu-financeiro-backup-${day(nowBrazil())}.json');
-     await file.write(jsonEncode(data));
+     final file = File('${dir.path}/bolso-zen-backup-${day(nowBrazil())}.bzen');
+     await file.writeAsString(jsonEncode(encrypted), flush: true);
      if (!mounted) return;
-     await Share.shareXFiles(
-       [XFile(file.path)],
-       text: 'Backup do Bolso Zen',
-     );
+     await Share.shareXFiles([XFile(file.path)], text: 'Backup criptografado do Bolso Zen');
+     if (mounted) msg(context, 'Backup criptografado criado. Guarde a senha em local seguro.');
    } catch (error, stackTrace) {
-     debugPrint('Falha ao criar backup: $error\\n$stackTrace');
-     if (mounted) msg(context, 'Não foi possível criar o backup. Tente novamente.');
+     debugPrint('Falha ao criar backup criptografado: $error\\n$stackTrace');
+     if (mounted) msg(context, 'Não foi possível criar o backup criptografado.');
    }
  }
 
@@ -484,47 +702,55 @@ class _AppState extends State<App> {
    try {
      final pick = await FilePicker.platform.pickFiles(
        type: FileType.custom,
-       allowedExtensions: ['json'],
+       allowedExtensions: ['bzen', 'json'],
        withData: true,
      );
      if (pick == null || !mounted) return;
      final bytes = pick.files.single.bytes;
-     if (bytes == null) {
-       throw Exception('Não foi possível ler o arquivo selecionado.');
-     }
+     if (bytes == null) throw Exception('Não foi possível ler o arquivo selecionado.');
      final decoded = jsonDecode(utf8.decode(bytes));
-     if (decoded is! Map<String, dynamic>) {
-       throw Exception('Formato inválido.');
+     if (decoded is! Map<String, dynamic>) throw Exception('Formato inválido.');
+     Map<String, dynamic> data;
+     if (decoded['format'] == BackupCrypto.format) {
+       final password = await _askBackupPassword(confirm: false);
+       if (password == null || !mounted) return;
+       data = await BackupCrypto.decrypt(decoded, password);
+     } else if (decoded['format'] == 'meu-financeiro-backup-v1') {
+       final acceptLegacy = await showDialog<bool>(
+         context: context,
+         builder: (dialogContext) => AlertDialog(
+           title: const Text('Backup antigo sem criptografia'),
+           content: const Text('Este arquivo contém dados financeiros em texto legível. Ele será importado, mas novos backups serão sempre criptografados. Deseja continuar?'),
+           actions: [
+             TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
+             FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Importar')),
+           ],
+         ),
+       );
+       if (acceptLegacy != true || !mounted) return;
+       data = decoded;
+     } else {
+       throw Exception('Arquivo de backup não reconhecido.');
      }
+     if (!context.mounted) return;
      final confirm = await showDialog<bool>(
        context: context,
        builder: (dialogContext) => AlertDialog(
          title: const Text('Restaurar backup?'),
-         content: const Text(
-           'Os dados atuais serão substituídos pelos dados do arquivo. '
-           'Faça um backup antes de continuar.',
-         ),
+         content: const Text('Os dados atuais serão substituídos pelos dados do arquivo. Faça um backup antes de continuar.'),
          actions: [
-           TextButton(
-             onPressed: () => Navigator.pop(dialogContext, false),
-             child: const Text('Cancelar'),
-           ),
-           FilledButton(
-             onPressed: () => Navigator.pop(dialogContext, true),
-             child: const Text('Restaurar'),
-           ),
+           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
+           FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Restaurar')),
          ],
        ),
      );
      if (confirm != true || !mounted) return;
-     await Store.restore(decoded);
+     await Store.restore(data);
      await refresh();
      if (mounted) msg(context, 'Backup restaurado com sucesso.');
    } catch (error, stackTrace) {
      debugPrint('Falha ao restaurar backup: $error\\n$stackTrace');
-     if (mounted) {
-       msg(context, 'Não foi possível restaurar o backup: $error');
-     }
+     if (mounted) msg(context, 'Não foi possível restaurar o backup. Confira a senha e a integridade do arquivo.');
    }
  }
  @override
@@ -578,18 +804,11 @@ class _AppState extends State<App> {
                 settings(),
               ],
             ),
-      floatingActionButton: tab == 1
-          ? FloatingActionButton.extended(
-              onPressed: () => addTx(),
-              icon: const Icon(Icons.add),
-              label: const Text('Lançamento'),
-            )
-          : null,
       bottomNavigationBar: NavigationBar(
         height: 78,
         elevation: 8,
-        backgroundColor: const Color(0xFFF0F1F6),
-        indicatorColor: const Color(0xFFDCE4FF),
+        backgroundColor: const Color(0xFF191A2B),
+        indicatorColor: const Color(0xFF382653),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         selectedIndex: tab,
         onDestinationSelected: (value) => setState(() => tab = value),
@@ -622,263 +841,120 @@ class _AppState extends State<App> {
       ),
     );
   }
-  Widget dashboard() {
+      Widget _emptyPanel({required IconData icon, required String title, required String subtitle, required String action, required VoidCallback onPressed}) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 26),
+    decoration: BoxDecoration(color: const Color(0xFF191A2B), borderRadius: BorderRadius.circular(21), border: Border.all(color: const Color(0xFF302E46))),
+    child: Column(children: [
+      Container(width: 54, height: 54, decoration: BoxDecoration(color: const Color(0xFF34234F), borderRadius: BorderRadius.circular(18)), child: Icon(icon, color: const Color(0xFF9B5CFF), size: 26)),
+      const SizedBox(height: 13),
+      Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFF0F1F5), fontSize: 15, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 6),
+      Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFB1AEC2), fontSize: 12, height: 1.4)),
+      const SizedBox(height: 15),
+      FilledButton.icon(onPressed: onPressed, icon: const Icon(Icons.add_rounded, size: 18), label: Text(action)),
+    ]),
+  );
+
+Widget dashboard() {
     final list = monthTx;
     final income = sum(list, 'Entrada', status: 'Recebido');
     final expenses = sum(list, 'Saída', status: 'Pago');
     final pending = sum(list, 'Saída', status: 'Pendente');
-    final balance = income - expenses;
-
+    final horizontal = pageHorizontalPadding(MediaQuery.sizeOf(context).width);
+    final monthLabel = DateFormat('MMMM yyyy', 'pt_BR').format(selected);
+    final recent = list.take(4).toList();
     return RefreshIndicator(
       onRefresh: refresh,
       child: ListView(
-        padding: EdgeInsets.fromLTRB(pageHorizontalPadding(MediaQuery.sizeOf(context).width), 18, pageHorizontalPadding(MediaQuery.sizeOf(context).width), 28),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(horizontal, 18, horizontal, 116),
         children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Visão geral',
-                      style: TextStyle(
-                        color: navy,
-                        fontSize: 25,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    SizedBox(height: 3),
-                    Text(
-                      'Acompanhe sua vida financeira',
-                      style: TextStyle(color: Colors.black54),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: IconButton(
-                  tooltip: 'Exportar backup',
-                  onPressed: backup,
-                  icon: const Icon(Icons.cloud_upload_outlined, color: navy),
-                ),
-              ),
-            ],
-          ),
+          const PageHeader(title: 'Seu financeiro', subtitle: 'O dinheiro que você tem, com clareza.'),
           const SizedBox(height: 18),
-          Card(
-            elevation: 0,
-            color: Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-            child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              leading: Container(padding: const EdgeInsets.all(11), decoration: BoxDecoration(color: green.withOpacity(.10), borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.account_balance_wallet_outlined, color: green)),
-              title: const Text('Saldo atual', style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: const Text('Saldo inicial + entradas recebidas − despesas pagas'),
-              trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                Text(brl.format(currentBalance), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: navy)),
-                const Text('Editar saldo inicial', style: TextStyle(fontSize: 10, color: blue, fontWeight: FontWeight.w700)),
-              ]),
-              onTap: editOpeningBalance,
-            ),
-          ),
-          const SizedBox(height: 14),
           Container(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(21),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF172B49), Color(0xFF315FAE)],
+                colors: [Color(0xFF30204B), Color(0xFF21172F), Color(0xFF321D45)],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(24),
-              boxShadow: [
-                BoxShadow(
-                  color: navy.withOpacity(.16),
-                  blurRadius: 20,
-                  offset: const Offset(0, 9),
-                ),
-              ],
+              border: Border.all(color: const Color(0xFF49366B)),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'SALDO DO MÊS',
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.1,
-                        ),
-                      ),
-                    ),
-                    const Icon(Icons.account_balance_wallet_outlined,
-                        color: Colors.white70),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  brl.format(balance),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 32,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Expanded(child: metric('Entradas', income, Colors.white)),
-                    const SizedBox(width: 12),
-                    Expanded(child: metric('Saídas', expenses, Colors.white70)),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Row(
-              children: [
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                const Expanded(child: Text('SALDO DISPONÍVEL', style: TextStyle(color: Color(0xFFC6C1D2), fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2))),
                 IconButton(
-                  tooltip: 'Mês anterior',
-                  onPressed: () => setState(
-                    () => selected = DateTime(selected.year, selected.month - 1),
-                  ),
-                  icon: const Icon(Icons.chevron_left),
+                  tooltip: 'Atualizar saldo da conta',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: editOpeningBalance,
+                  icon: const Icon(Icons.edit_outlined, color: Color(0xFFC39BFF), size: 19),
                 ),
-                Expanded(
-                  child: Text(
-                    DateFormat('MMMM yyyy', 'pt_BR').format(selected),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: navy,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Próximo mês',
-                  onPressed: () => setState(
-                    () => selected = DateTime(selected.year, selected.month + 1),
-                  ),
-                  icon: const Icon(Icons.chevron_right),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(
-                child: _dashboardMetric(
-                  'Entradas',
-                  income,
-                  green,
-                  Icons.south_west_rounded,
-                ),
+              ]),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(brl.format(currentBalance), style: const TextStyle(color: Colors.white, fontSize: 36, height: 1.12, fontWeight: FontWeight.w800, letterSpacing: -1, fontFeatures: tabularMoneyFeatures)),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _dashboardMetric(
-                  'Despesas',
-                  expenses,
-                  red,
-                  Icons.north_east_rounded,
-                ),
-              ),
-            ],
+              const SizedBox(height: 7),
+              const Text('Valor real disponível na sua conta', style: TextStyle(color: Color(0xFFC6C1D2), fontSize: 12)),
+              const SizedBox(height: 18),
+              Container(height: 1, color: Colors.white24),
+              const SizedBox(height: 15),
+              Row(children: [
+                Expanded(child: _heroAmount('Entradas no mês', income, Icons.south_west_rounded)),
+                Container(width: 1, height: 38, color: Colors.white24),
+                const SizedBox(width: 14),
+                Expanded(child: _heroAmount('Saídas no mês', expenses, Icons.north_east_rounded)),
+              ]),
+              const SizedBox(height: 8),
+              Text(monthLabel, style: const TextStyle(color: Color(0xFFB1AEC2), fontSize: 10, fontWeight: FontWeight.w600)),
+            ]),
           ),
           const SizedBox(height: 12),
-          Card(
-            elevation: 0,
-            color: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: ListTile(
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
-              leading: Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: blue.withOpacity(.10),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(Icons.pending_actions, color: blue),
-              ),
-              title: const Text(
-                'Despesas pendentes',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
-              subtitle: Text(
-                '${list.where((t) => t.type == "Saída" && t.status == "Pendente").length} lançamento(s)',
-              ),
-              trailing: Text(
-                brl.format(pending),
-                style: const TextStyle(
-                  color: blue,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          ),
+          Row(children: [
+            Expanded(child: _dashboardMetric('A pagar', pending, const Color(0xFFC39BFF), Icons.schedule_rounded)),
+            const SizedBox(width: 10),
+            Expanded(child: _dashboardMetric('Resultado do mês', income - expenses, income - expenses >= 0 ? green : red, Icons.auto_graph_rounded)),
+          ]),
           const SizedBox(height: 22),
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Movimentações recentes',
-                  style: TextStyle(
-                    color: navy,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 18,
-                  ),
-                ),
-              ),
-              TextButton(
-                onPressed: () => setState(() => tab = 1),
-                child: const Text('Ver todas'),
-              ),
-            ],
+          Row(children: [
+            const Expanded(child: Text('Movimentações recentes', style: TextStyle(color: Color(0xFFF0F1F5), fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -.25))),
+            TextButton(onPressed: () => setState(() => tab = 1), child: const Text('Ver todas')),
+          ]),
+          if (recent.isEmpty)
+            _emptyPanel(icon: Icons.receipt_long_rounded, title: 'Seu controle começa aqui', subtitle: 'Registre uma entrada ou saída para manter seu saldo atualizado.', action: 'Novo lançamento', onPressed: () => addTx())
+          else ...recent.map(txTile),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(color: const Color(0xFF10111F), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF302E46))),
+            child: Row(children: [
+              Container(width: 40, height: 40, decoration: BoxDecoration(color: const Color(0xFF34234F), borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.insights_rounded, color: Color(0xFF9B5CFF))),
+              const SizedBox(width: 12),
+              const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('Uma visão mais clara', style: TextStyle(color: Color(0xFFF0F1F5), fontWeight: FontWeight.w800, fontSize: 13)),
+                SizedBox(height: 3),
+                Text('Acompanhe categorias e tendências na área de Análises.', style: TextStyle(color: Color(0xFFB1AEC2), fontSize: 11, height: 1.35)),
+              ])),
+              IconButton(tooltip: 'Abrir análises', onPressed: () => setState(() => tab = 3), icon: const Icon(Icons.arrow_forward_rounded, color: Color(0xFF9B5CFF))),
+            ]),
           ),
-          if (list.isEmpty)
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: const Column(
-                children: [
-                  Icon(Icons.receipt_long_outlined, size: 34, color: Colors.black38),
-                  SizedBox(height: 8),
-                  Text(
-                    'Nenhuma movimentação neste mês.',
-                    style: TextStyle(color: Colors.black54),
-                  ),
-                ],
-              ),
-            )
-          else
-            ...list.take(6).map(txTile),
         ],
       ),
     );
   }
+
+Widget _heroAmount(String label, double value, IconData icon) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(children: [Icon(icon, size: 15, color: const Color(0xFFC6C1D2)), const SizedBox(width: 6), Text(label, style: const TextStyle(color: Color(0xFFC6C1D2), fontSize: 12, fontWeight: FontWeight.w600))]),
+      const SizedBox(height: 5),
+      FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(brl.format(value), style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800, fontFeatures: tabularMoneyFeatures))),
+    ],
+  );
 
   Widget _dashboardMetric(
     String label,
@@ -889,7 +965,7 @@ class _AppState extends State<App> {
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: const Color(0xFF191A2B),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
@@ -897,7 +973,7 @@ class _AppState extends State<App> {
         children: [
           Icon(icon, color: color, size: 20),
           const SizedBox(height: 10),
-          Text(label, style: const TextStyle(color: Colors.black54)),
+          Text(label, style: const TextStyle(color: const Color(0xFFB1AEC2))),
           const SizedBox(height: 4),
           FittedBox(
             alignment: Alignment.centerLeft,
@@ -908,6 +984,7 @@ class _AppState extends State<App> {
                 color: color,
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
+                fontFeatures: tabularMoneyFeatures,
               ),
             ),
           ),
@@ -915,138 +992,141 @@ class _AppState extends State<App> {
       ),
     );
   }
- Widget metric(String title,double value,Color color)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(color:Colors.white70)),Text(brl.format(value),style:TextStyle(color:color,fontWeight:FontWeight.w800,fontSize:16))]);
+ Widget metric(String title,double value,Color color)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(title,style:const TextStyle(color:Colors.white70)),Text(brl.format(value),style:TextStyle(color:color,fontWeight:FontWeight.w800,fontSize:16,fontFeatures:tabularMoneyFeatures))]);
  Widget txTile(Tx t) {
    final isIncome = t.type == 'Entrada';
-   final color = isIncome ? green : red;
+   final amountColor = isIncome ? green : red;
    final title = t.description.trim().isEmpty ? t.category : t.description;
+   final dateLabel = DateFormat('dd/MM/yyyy').format(DateTime.parse(t.date));
+   final merchant = merchantIdentity(t.description, t.category);
    return Card(
      elevation: 0,
-     color: Colors.white,
-     margin: const EdgeInsets.only(bottom: 9),
-     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-     child: ListTile(
+     color: const Color(0xFF191A2B),
+     margin: const EdgeInsets.only(bottom: 10),
+     shape: RoundedRectangleBorder(
+       borderRadius: BorderRadius.circular(19),
+       side: const BorderSide(color: Color(0xFF302E46)),
+     ),
+     clipBehavior: Clip.antiAlias,
+     child: InkWell(
        onTap: () => addTx(t),
-       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-       leading: Container(
-         width: 44, height: 44,
-         decoration: BoxDecoration(color: color.withOpacity(.10), borderRadius: BorderRadius.circular(14)),
-         child: Icon(isIncome ? Icons.south_west_rounded : Icons.north_east_rounded, color: color),
+       child: Padding(
+         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+         child: Row(
+           children: [
+             Container(
+               width: 48,
+               height: 48,
+               decoration: BoxDecoration(
+                 gradient: LinearGradient(
+                   begin: Alignment.topLeft,
+                   end: Alignment.bottomRight,
+                   colors: [merchant.color.withValues(alpha: .24), merchant.color.withValues(alpha: .10)],
+                 ),
+                 borderRadius: BorderRadius.circular(16),
+                 border: Border.all(color: merchant.color.withValues(alpha: .28)),
+               ),
+               alignment: Alignment.center,
+               child: merchant.mark != null
+                   ? Text(merchant.mark!, style: TextStyle(color: merchant.color, fontSize: merchant.mark!.length > 1 ? 15 : 21, fontWeight: FontWeight.w900, letterSpacing: -.8))
+                   : Icon(merchant.icon, color: merchant.color, size: 23),
+             ),
+             const SizedBox(width: 13),
+             Expanded(
+               child: Column(
+                 crossAxisAlignment: CrossAxisAlignment.start,
+                 children: [
+                   Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                     style: const TextStyle(color: Color(0xFFF5F3FA), fontWeight: FontWeight.w700, fontSize: 14)),
+                   const SizedBox(height: 5),
+                   Text('${t.category} · $dateLabel', maxLines: 1, overflow: TextOverflow.ellipsis,
+                     style: const TextStyle(color: Color(0xFFB1AEC2), fontSize: 11, fontWeight: FontWeight.w500)),
+                   const SizedBox(height: 7),
+                   Container(
+                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                     decoration: BoxDecoration(color: const Color(0xFF10111F), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF302E46))),
+                     child: Text(t.status, style: const TextStyle(color: Color(0xFFC6C1D2), fontSize: 10, fontWeight: FontWeight.w700)),
+                   ),
+                 ],
+               ),
+             ),
+             const SizedBox(width: 8),
+             Flexible(
+               flex: 0,
+               child: Text('${isIncome ? '+' : '−'}${brl.format(t.amount)}',
+                 textAlign: TextAlign.end, maxLines: 1,
+                 style: TextStyle(fontWeight: FontWeight.w800, color: amountColor, fontSize: 13, fontFeatures: tabularMoneyFeatures)),
+             ),
+           ],
+         ),
        ),
-       title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: navy)),
-       subtitle: Padding(
-         padding: const EdgeInsets.only(top: 4),
-         child: Text('${t.category} · ${DateFormat('dd/MM/yyyy').format(DateTime.parse(t.date))} · ${t.status}${t.createdAt == null ? '' : ' · Registrado ${formatBrazilTimestamp(t.createdAt!)}'}', maxLines: 1, overflow: TextOverflow.ellipsis),
-       ),
-       trailing: Text('${isIncome ? '+' : '−'} ${brl.format(t.amount)}', style: TextStyle(fontWeight: FontWeight.w800, color: color, fontSize: 13)),
      ),
    );
  }
- Widget transactions() {
-   final filtered = txs.where((t) => ('${t.description} ${t.category} ${t.status}').toLowerCase().contains(query.toLowerCase())).toList();
-   final income = filtered.where((t) => t.type == 'Entrada').length;
-   final expenses = filtered.length - income;
-   return Column(
-     crossAxisAlignment: CrossAxisAlignment.start,
-     children: [
-       Padding(
-         padding: const EdgeInsets.fromLTRB(18, 20, 18, 12),
-         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-           const Text('Lançamentos', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: navy)),
-           const SizedBox(height: 4),
-           Text('${filtered.length} movimentação(ões) encontradas', style: const TextStyle(color: Colors.black54)),
-           const SizedBox(height: 16),
-           Container(
-             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15)),
-             child: TextField(
-               decoration: InputDecoration(
-                 prefixIcon: const Icon(Icons.search, color: blue),
-                 hintText: 'Buscar por descrição, categoria ou situação',
-                 hintStyle: const TextStyle(fontSize: 13),
-                 border: InputBorder.none,
-                 contentPadding: const EdgeInsets.symmetric(vertical: 16),
-                 suffixIcon: query.isEmpty ? null : IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() => query = '')),
-               ),
-               onChanged: (v) => setState(() => query = v),
-             ),
-           ),
-           const SizedBox(height: 12),
-           Row(children: [
-             _transactionCount('$income', 'Entradas', green),
-             const SizedBox(width: 9),
-             _transactionCount('$expenses', 'Saídas', red),
-           ]),
-         ]),
-       ),
-       Expanded(
-         child: filtered.isEmpty
-           ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-               const Icon(Icons.search_off_rounded, size: 42, color: Colors.black26),
-               const SizedBox(height: 10),
-               const Text('Nenhum lançamento encontrado', style: TextStyle(fontWeight: FontWeight.w700, color: navy)),
-               const SizedBox(height: 4),
-               const Text('Tente outra busca ou adicione um lançamento.', style: TextStyle(color: Colors.black54)),
-             ]))
-           : ListView.builder(
-               padding: const EdgeInsets.fromLTRB(14, 2, 14, 100),
-               itemCount: filtered.length,
-               itemBuilder: (_, i) => Dismissible(
-                 key: ValueKey(filtered[i].id),
-                 background: Container(color: red, alignment: Alignment.centerRight, padding: const EdgeInsets.only(right: 20), child: const Icon(Icons.delete_outline, color: Colors.white)),
-                 direction: DismissDirection.endToStart,
-                 confirmDismiss: (_) async {
-                   final transaction = filtered[i];
-                   return await showDialog<bool>(
-                     context: context,
-                     builder: (dialogContext) => AlertDialog(
-                       title: const Text('Excluir lançamento?'),
-                       content: Text('O lançamento "${transaction.description.trim().isEmpty ? transaction.category : transaction.description}" será removido permanentemente deste aparelho.'),
-                       actions: [
-                         TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
-                         FilledButton(
-                           style: FilledButton.styleFrom(backgroundColor: red),
-                           onPressed: () => Navigator.pop(dialogContext, true),
-                           child: const Text('Excluir'),
-                         ),
-                       ],
-                     ),
-                   ) ?? false;
-                 },
-                 onDismissed: (_) async {
-                   try {
-                     await Store.deleteTx(filtered[i].id!);
-                     await refresh();
-                   } catch (error, stackTrace) {
-                     debugPrint('Falha ao excluir lançamento: $error');
-                     debugPrintStack(stackTrace: stackTrace);
-                     if (mounted) {
-                       await refresh();
-                       if (mounted) {
-                         msg(context, 'Não foi possível excluir o lançamento. Tente novamente.');
-                       }
-                     }
-                   }
-                 },
-                 child: txTile(filtered[i]),
-               ),
-             ),
-       ),
-     ],
-   );
- }
- Widget _transactionCount(String count, String label, Color color) => Expanded(
-   child: Container(
+   Widget transactions() {
+    final filtered = txs.where((t) => ('${t.description} ${t.category} ${t.status}').toLowerCase().contains(query.toLowerCase())).toList();
+    final income = filtered.where((t) => t.type == 'Entrada').length;
+    final expenses = filtered.length - income;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Padding(padding: const EdgeInsets.fromLTRB(20, 20, 20, 14), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const PageHeader(title: 'Lançamentos', subtitle: 'Todas as entradas e despesas em um só lugar.'),
+        const SizedBox(height: 18),
+        TextField(
+          decoration: InputDecoration(
+            hintText: 'Buscar lançamento ou categoria',
+            prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF9B5CFF)),
+            suffixIcon: query.isEmpty ? null : IconButton(tooltip: 'Limpar busca', icon: const Icon(Icons.close_rounded), onPressed: () => setState(() => query = '')),
+          ),
+          onChanged: (v) => setState(() => query = v),
+        ),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(child: _transactionCount('$income', 'Entradas', green)),
+          const SizedBox(width: 9),
+          Expanded(child: _transactionCount('$expenses', 'Saídas', red)),
+        ]),
+      ])),
+      Expanded(child: filtered.isEmpty
+        ? Center(child: _emptyPanel(icon: Icons.manage_search_rounded, title: txs.isEmpty ? 'Nenhum lançamento ainda' : 'Nada encontrado', subtitle: txs.isEmpty ? 'Registre uma entrada ou despesa para começar.' : 'Experimente buscar por outro termo.', action: 'Novo lançamento', onPressed: () => addTx()))
+        : ListView.builder(
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 108),
+            itemCount: filtered.length,
+            itemBuilder: (_, i) => Dismissible(
+              key: ValueKey(filtered[i].id),
+              background: Container(margin: const EdgeInsets.only(bottom: 10), decoration: BoxDecoration(color: red, borderRadius: BorderRadius.circular(18)), alignment: Alignment.centerRight, padding: const EdgeInsets.only(right: 22), child: const Icon(Icons.delete_outline_rounded, color: Colors.white)),
+              direction: DismissDirection.endToStart,
+              confirmDismiss: (_) async {
+                final transaction = filtered[i];
+                return await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+                  title: const Text('Excluir lançamento?'),
+                  content: Text('O lançamento "${transaction.description.trim().isEmpty ? transaction.category : transaction.description}" será removido permanentemente deste aparelho.'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
+                    FilledButton(style: FilledButton.styleFrom(backgroundColor: red), onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Excluir')),
+                  ],
+                )) ?? false;
+              },
+              onDismissed: (_) async {
+                try { await Store.deleteTx(filtered[i].id!); await refresh(); }
+                catch (error, stackTrace) { debugPrint('Falha ao excluir lançamento: $error'); debugPrintStack(stackTrace: stackTrace); if (mounted) { await refresh(); if (mounted) msg(context, 'Não foi possível excluir o lançamento. Tente novamente.'); } }
+              },
+              child: txTile(filtered[i]),
+            ),
+          )),
+    ]);
+  }
+
+Widget _transactionCount(String count, String label, Color color) => Container(
      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(13)),
+     decoration: BoxDecoration(color: const Color(0xFF191A2B), borderRadius: BorderRadius.circular(13)),
      child: Row(children: [
        Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
        const SizedBox(width: 7),
        Text(count, style: TextStyle(color: color, fontWeight: FontWeight.w800)),
        const SizedBox(width: 5),
-       Expanded(child: Text(label, style: const TextStyle(color: Colors.black54, fontSize: 12), overflow: TextOverflow.ellipsis)),
+       Expanded(child: Text(label, style: const TextStyle(color: const Color(0xFFB1AEC2), fontSize: 12), overflow: TextOverflow.ellipsis)),
      ]),
-   ),
- );
+   );
      Future<void> _addToGoal(Goal goal) async {
    final controller = TextEditingController();
    final formKey = GlobalKey<FormState>();
@@ -1114,116 +1194,187 @@ class _AppState extends State<App> {
    }
  }
 
- Widget goalsPage() => ListView(
-    padding: EdgeInsets.fromLTRB(pageHorizontalPadding(MediaQuery.sizeOf(context).width), 18, pageHorizontalPadding(MediaQuery.sizeOf(context).width), 28),
-    children: [
-      Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, runSpacing: 10, children: [
-        const Text('Minhas metas', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: navy)),
-        FilledButton.icon(onPressed: () => addGoal(), icon: const Icon(Icons.add_rounded), label: const Text('Nova meta')),
-      ]),
-      const SizedBox(height: 16),
-      if (goals.isEmpty)
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFFE8EDF5))),
-          child: const Column(children: [
-            Icon(Icons.flag_outlined, size: 42, color: blue),
-            SizedBox(height: 12),
-            Text('Sua próxima conquista começa aqui', textAlign: TextAlign.center, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: navy)),
-            SizedBox(height: 6),
-            Text('Crie uma meta e acompanhe quanto falta para chegar lá.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
+   Widget goalsPage() {
+    final horizontal = pageHorizontalPadding(MediaQuery.sizeOf(context).width);
+    final savedTotal = goals.fold<double>(0, (sum, item) => sum + item.saved);
+    final targetTotal = goals.fold<double>(0, (sum, item) => sum + item.target);
+    final completed = goals.where((item) => item.saved >= item.target).length;
+    final progressAll = targetTotal <= 0 ? 0.0 : (savedTotal / targetTotal).clamp(0.0, 1.0);
+    return ListView(padding: EdgeInsets.fromLTRB(horizontal, 20, horizontal, 110), children: [
+      PageHeader(title: 'Metas financeiras', subtitle: 'Pequenos passos, grandes conquistas.', trailing: IconButton.filledTonal(onPressed: () => addGoal(), tooltip: 'Criar meta', icon: const Icon(Icons.add_rounded))),
+      const SizedBox(height: 18),
+      Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF29213F), Color(0xFF211A35)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFF49366B))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('PROGRESSO GERAL', style: TextStyle(color: Color(0xFFC6C1D2), fontSize: 10, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: Text(brl.format(savedTotal), style: const TextStyle(color: Color(0xFFF0F1F5), fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -.6, fontFeatures: tabularMoneyFeatures))),
+          const SizedBox(height: 4),
+          Text('de ${brl.format(targetTotal)} definidos como objetivo', style: const TextStyle(color: Color(0xFFC6C1D2), fontSize: 12)),
+          const SizedBox(height: 16),
+          ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progressAll, minHeight: 10, backgroundColor: const Color(0xFF302E46), color: const Color(0xFF9B5CFF))),
+          const SizedBox(height: 13),
+          Row(children: [
+            _goalSummary('${goals.length}', 'metas'),
+            const SizedBox(width: 18),
+            _goalSummary('$completed', 'concluídas'),
+            const Spacer(),
+            Text('${(progressAll * 100).toStringAsFixed(0)}%', style: const TextStyle(color: Color(0xFFF0F1F5), fontWeight: FontWeight.w800, fontSize: 16)),
           ]),
-        ),
-      ...goals.map((goal) => Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
+        ]),
+      ),
+      const SizedBox(height: 22),
+      Row(children: [
+        const Expanded(child: Text('Suas metas', style: TextStyle(color: Color(0xFFF0F1F5), fontSize: 17, fontWeight: FontWeight.w800))),
+        Text('${goals.length} cadastrada(s)', style: const TextStyle(color: Color(0xFF9290A8), fontSize: 11)),
+      ]),
+      const SizedBox(height: 12),
+      if (goals.isEmpty)
+        _emptyPanel(icon: Icons.flag_circle_rounded, title: 'Qual é seu próximo objetivo?', subtitle: 'Crie uma meta para acompanhar quanto já guardou e quanto falta.', action: 'Criar primeira meta', onPressed: () => addGoal())
+      else ...goals.map((goal) {
+        final progress = goal.target <= 0 ? 0.0 : (goal.saved / goal.target).clamp(0.0, 1.0);
+        final remaining = max(0.0, goal.target - goal.saved);
+        final done = remaining <= 0;
+        return Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(17),
+          decoration: BoxDecoration(color: const Color(0xFF191A2B), borderRadius: BorderRadius.circular(21), border: Border.all(color: const Color(0xFF302E46))),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Expanded(child: Text(goal.name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: navy))),
-              IconButton(tooltip: 'Editar meta', onPressed: () => addGoal(goal), icon: const Icon(Icons.edit_outlined)),
-              IconButton(tooltip: 'Excluir meta', onPressed: () async {
-                final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
-                  title: const Text('Excluir meta?'),
-                  content: Text('A meta "${goal.name}" será removida permanentemente.'),
-                  actions: [
-                    TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
-                    FilledButton(style: FilledButton.styleFrom(backgroundColor: red), onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Excluir')),
-                  ],
-                ));
-                if (confirmed == true) {
-                  try { await Store.deleteGoal(goal.id!); await refresh(); }
-                  catch (error, stackTrace) { debugPrint('Falha ao excluir meta: $error'); debugPrintStack(stackTrace: stackTrace); if (mounted) msg(context, 'Não foi possível excluir a meta.'); }
-                }
-              }, icon: const Icon(Icons.delete_outline)),
+              Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFF34234F), borderRadius: BorderRadius.circular(14)), child: Icon(done ? Icons.check_circle_rounded : Icons.flag_rounded, color: const Color(0xFF9B5CFF))),
+              const SizedBox(width: 11),
+              Expanded(child: Text(goal.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: Color(0xFFF0F1F5)))),
+              PopupMenuButton<String>(tooltip: 'Opções da meta', onSelected: (action) async {
+                if (action == 'edit') { await addGoal(goal); return; }
+                final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(title: const Text('Excluir meta?'), content: Text('A meta "${goal.name}" será removida permanentemente.'), actions: [
+                  TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancelar')),
+                  FilledButton(style: FilledButton.styleFrom(backgroundColor: red), onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Excluir')),
+                ]));
+                if (confirmed == true) { try { await Store.deleteGoal(goal.id!); await refresh(); } catch (error, stackTrace) { debugPrint('Falha ao excluir meta: $error'); debugPrintStack(stackTrace: stackTrace); if (mounted) msg(context, 'Não foi possível excluir a meta.'); } }
+              }, itemBuilder: (_) => const [PopupMenuItem(value: 'edit', child: Text('Editar')), PopupMenuItem(value: 'delete', child: Text('Excluir'))]),
             ]),
-            const SizedBox(height: 8),
-            ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(minHeight: 9, backgroundColor: const Color(0xFFEAF0F8), value: goal.target <= 0 ? 0 : (goal.saved / goal.target).clamp(0, 1).toDouble())),
+            const SizedBox(height: 17),
+            Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+              Expanded(child: Text(brl.format(goal.saved), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: Color(0xFF9B5CFF), fontFeatures: tabularMoneyFeatures))),
+              Text('${(progress * 100).toStringAsFixed(0)}%', style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFF0F1F5), fontSize: 14)),
+            ]),
             const SizedBox(height: 9),
-            Text('${brl.format(goal.saved)} de ${brl.format(goal.target)} · ${(goal.target <= 0 ? 0 : (goal.saved / goal.target * 100).clamp(0, 100)).toStringAsFixed(0)}%', style: const TextStyle(color: navy, fontWeight: FontWeight.w600)),
-            Align(alignment: Alignment.centerRight, child: FilledButton.tonalIcon(onPressed: () => _addToGoal(goal), icon: const Icon(Icons.savings_outlined), label: const Text('Guardar valor'))),
-          ]),
-        ),
-      )),
-    ],
-  );
-  
-  Widget insights() {
-    final list = monthTx;
-    final income = sum(list, 'Entrada', status: 'Recebido');
-    final expenses = sum(list, 'Saída', status: 'Pago');
-    final pending = sum(list, 'Saída', status: 'Pendente');
-    final now = nowBrazil();
-    final isCurrentMonth = selected.year == now.year && selected.month == now.month;
-    final elapsedDays = isCurrentMonth ? now.day : DateTime(selected.year, selected.month + 1, 0).day;
-    final daysInMonth = DateTime(selected.year, selected.month + 1, 0).day;
-    final forecast = expenses / max(1, elapsedDays) * daysInMonth;
-    final groups = <String, double>{};
-    for (final transaction in list.where((item) => item.type == 'Saída' && item.status == 'Pago')) {
-      groups[transaction.category] = (groups[transaction.category] ?? 0) + transaction.amount;
-    }
-    final categories = groups.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-    final totalCategorized = categories.fold<double>(0, (total, item) => total + item.value);
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 18, 16, 28), children: [
-      const Text('Inteligência financeira', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800, color: navy)),
-      const SizedBox(height: 4),
-      const Text('Resumo e comportamento do seu dinheiro', style: TextStyle(color: Colors.black54)),
-      const SizedBox(height: 18),
-      _insightMetric('Entradas recebidas', income, green, Icons.south_west_rounded),
-      _insightMetric('Despesas pagas', expenses, red, Icons.north_east_rounded),
-      _insightMetric('Despesas pendentes', pending, blue, Icons.pending_actions_rounded),
-      _insightMetric('Projeção de gastos do mês', forecast, navy, Icons.trending_up_rounded),
-      const SizedBox(height: 14),
-      const Text('Gastos por categoria', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: navy)),
-      const SizedBox(height: 10),
-      if (categories.isEmpty)
-        Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFFE8EDF5))), child: const Column(children: [
-          Icon(Icons.pie_chart_outline_rounded, size: 38, color: blue),
-          SizedBox(height: 10),
-          Text('Ainda não há despesas pagas para analisar.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54)),
-        ]))
-      else
-        ...categories.map((item) {
-          final fraction = totalCategorized <= 0 ? 0.0 : (item.value / totalCategorized).clamp(0.0, 1.0);
-          return Card(child: Padding(padding: const EdgeInsets.all(15), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: progress, minHeight: 9, backgroundColor: const Color(0xFF302E46), color: const Color(0xFF9B5CFF))),
+            const SizedBox(height: 9),
             Row(children: [
-              Expanded(child: Text(item.key, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: navy))),
-              const SizedBox(width: 8),
-              Text(brl.format(item.value), style: const TextStyle(fontWeight: FontWeight.w800, color: navy)),
+              Expanded(child: Text(done ? 'Objetivo alcançado' : 'Faltam ${brl.format(remaining)}', style: const TextStyle(color: Color(0xFFB1AEC2), fontSize: 11))),
+              Text('Meta: ${brl.format(goal.target)}', style: const TextStyle(color: Color(0xFFB1AEC2), fontSize: 11)),
             ]),
-            const SizedBox(height: 10),
-            ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: fraction, minHeight: 8, backgroundColor: const Color(0xFFEAF0F8), color: blue)),
-            const SizedBox(height: 5),
-            Text('${(fraction * 100).toStringAsFixed(0)}% das despesas pagas', style: const TextStyle(fontSize: 12, color: Colors.black54)),
-          ])));
-        }),
+            if (goal.deadline.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 9), child: Text('Prazo: ${dateInputText(goal.deadline)}', style: const TextStyle(color: Color(0xFFB1AEC2), fontSize: 11))),
+            const SizedBox(height: 13),
+            SizedBox(width: double.infinity, child: FilledButton.tonalIcon(onPressed: done ? null : () => _addToGoal(goal), icon: const Icon(Icons.savings_outlined), label: Text(done ? 'Objetivo alcançado' : 'Adicionar valor', style: const TextStyle(fontFamily: 'Roboto', fontWeight: FontWeight.w700)))),
+          ]),
+        );
+      }),
     ]);
   }
 
-  Widget _insightMetric(String label, double value, Color color, IconData icon) => Card(child: ListTile(
+  Widget _goalSummary(String value, String label) => Row(mainAxisSize: MainAxisSize.min, children: [
+    Text(value, style: const TextStyle(color: Color(0xFFF0F1F5), fontWeight: FontWeight.w800, fontSize: 14)),
+    const SizedBox(width: 5),
+    Text(label, style: const TextStyle(color: Color(0xFFC6C1D2), fontSize: 11)),
+  ]);
+
+   Widget insights() {
+     final list = monthTx;
+     final income = sum(list, 'Entrada', status: 'Recebido');
+     final expenses = sum(list, 'Saída', status: 'Pago');
+     final pending = sum(list, 'Saída', status: 'Pendente');
+     final now = nowBrazil();
+     final current = selected.year == now.year && selected.month == now.month;
+     final elapsed = current ? now.day : DateTime(selected.year, selected.month + 1, 0).day;
+     final days = DateTime(selected.year, selected.month + 1, 0).day;
+     final forecast = expenses / max(1, elapsed) * days;
+     final groups = <String, double>{};
+     for (final tx in list.where((item) => item.type == 'Saída' && item.status == 'Pago')) { groups[tx.category] = (groups[tx.category] ?? 0) + tx.amount; }
+     final categories = groups.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+     final total = categories.fold<double>(0, (sum, item) => sum + item.value);
+     final net = income - expenses;
+     final horizontal = pageHorizontalPadding(MediaQuery.sizeOf(context).width);
+     final monthLabel = DateFormat('MMMM yyyy', 'pt_BR').format(selected);
+     return ListView(padding: EdgeInsets.fromLTRB(horizontal, 20, horizontal, 36), children: [
+       const PageHeader(title: 'Análises', subtitle: 'Decisões melhores começam com clareza.'),
+       const SizedBox(height: 18),
+       Container(
+         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+         decoration: BoxDecoration(color: const Color(0xFF191A2B), borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFF302E46))),
+         child: Row(children: [
+           IconButton(tooltip: 'Mês anterior', onPressed: () => setState(() => selected = DateTime(selected.year, selected.month - 1)), icon: const Icon(Icons.chevron_left_rounded)),
+           Expanded(child: Text(monthLabel, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFFF0F1F5), fontSize: 14))),
+           IconButton(tooltip: 'Próximo mês', onPressed: () => setState(() => selected = DateTime(selected.year, selected.month + 1)), icon: const Icon(Icons.chevron_right_rounded)),
+         ]),
+       ),
+       const SizedBox(height: 14),
+       Row(children: [
+         Expanded(child: _dashboardMetric('Entradas', income, green, Icons.south_west_rounded)),
+         const SizedBox(width: 10),
+         Expanded(child: _dashboardMetric('Despesas', expenses, red, Icons.north_east_rounded)),
+       ]),
+       const SizedBox(height: 12),
+       Container(
+         padding: const EdgeInsets.all(18),
+         decoration: BoxDecoration(color: const Color(0xFF191A2B), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF302E46))),
+         child: Row(children: [
+           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+             const Text('RESULTADO LÍQUIDO', style: TextStyle(color: Color(0xFF9290A8), fontSize: 10, letterSpacing: 1, fontWeight: FontWeight.w800)),
+             const SizedBox(height: 6),
+             FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: Text(brl.format(net), style: TextStyle(color: net >= 0 ? const Color(0xFF9B5CFF) : red, fontSize: 24, fontWeight: FontWeight.w800, fontFeatures: tabularMoneyFeatures))),
+             const SizedBox(height: 4),
+             Text('Despesas pendentes: ${brl.format(pending)}', style: const TextStyle(color: Color(0xFFB1AEC2), fontSize: 11)),
+           ])),
+           Container(width: 46, height: 46, decoration: BoxDecoration(color: const Color(0xFF34234F), borderRadius: BorderRadius.circular(15)), child: Icon(net >= 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded, color: net >= 0 ? const Color(0xFF9B5CFF) : red, size: 25)),
+         ]),
+       ),
+       const SizedBox(height: 12),
+       _insightMetric('Projeção de gastos do mês', forecast, const Color(0xFFC39BFF), Icons.auto_graph_rounded),
+       const SizedBox(height: 22),
+       const Text('Para onde vai seu dinheiro', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: Color(0xFFF0F1F5))),
+       const SizedBox(height: 4),
+       const Text('Distribuição por categoria das despesas pagas.', style: TextStyle(color: Color(0xFFB1AEC2), fontSize: 12)),
+       const SizedBox(height: 12),
+       if (categories.isEmpty)
+         _emptyPanel(icon: Icons.pie_chart_outline_rounded, title: 'Ainda não há dados suficientes', subtitle: 'Quando você registrar despesas pagas, a distribuição aparecerá aqui.', action: 'Registrar despesa', onPressed: () => addTx())
+       else Container(
+         padding: const EdgeInsets.all(17),
+         decoration: BoxDecoration(color: const Color(0xFF191A2B), borderRadius: BorderRadius.circular(21), border: Border.all(color: const Color(0xFF302E46))),
+         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+           Text(brl.format(total), style: const TextStyle(color: Color(0xFFF0F1F5), fontSize: 23, fontWeight: FontWeight.w800, fontFeatures: tabularMoneyFeatures)),
+           const Text('TOTAL DE DESPESAS PAGAS', style: TextStyle(color: Color(0xFF9290A8), fontSize: 9, letterSpacing: .9, fontWeight: FontWeight.w800)),
+           const SizedBox(height: 18),
+           ...categories.asMap().entries.map((entry) {
+             final item = entry.value;
+             final fraction = total <= 0 ? 0.0 : (item.value / total).clamp(0.0, 1.0);
+             final colors = [const Color(0xFF9B5CFF), const Color(0xFF9270E8), const Color(0xFFC39BFF), const Color(0xFFC39BFF), const Color(0xFFFF8E9B), const Color(0xFF9A83C8)];
+             final color = colors[entry.key % colors.length];
+             return Padding(padding: const EdgeInsets.only(bottom: 16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+               Row(children: [
+                 Container(width: 9, height: 9, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+                 const SizedBox(width: 8),
+                 Expanded(child: Text(item.key, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFFF0F1F5), fontSize: 12))),
+                 Text('${(fraction * 100).toStringAsFixed(0)}%', style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 12)),
+                 const SizedBox(width: 10),
+                 Text(brl.format(item.value), style: const TextStyle(color: Color(0xFFC6C1D2), fontWeight: FontWeight.w700, fontSize: 12, fontFeatures: tabularMoneyFeatures)),
+               ]),
+               const SizedBox(height: 8),
+               ClipRRect(borderRadius: BorderRadius.circular(20), child: LinearProgressIndicator(value: fraction, minHeight: 8, backgroundColor: const Color(0xFF302E46), color: color)),
+             ]));
+           }),
+         ]),
+       ),
+     ]);
+   }
+
+Widget _insightMetric(String label, double value, Color color, IconData icon) => Card(child: ListTile(
     minVerticalPadding: 12,
     leading: Container(width: 42, height: 42, decoration: BoxDecoration(color: color.withOpacity(.10), borderRadius: BorderRadius.circular(13)), child: Icon(icon, color: color)),
-    title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600, color: navy)),
-    trailing: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 145), child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(brl.format(value), style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 16)))),
+    title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600, color: const Color(0xFFF0F1F5))),
+    trailing: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 145), child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(brl.format(value), style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 16, fontFeatures: tabularMoneyFeatures)))),
   ));
 
   Future<void> manageCategories() async {
@@ -1270,33 +1421,79 @@ class _AppState extends State<App> {
    typeController.dispose();
    nameController.dispose();
  }
- Widget settings()=>ListView(padding:EdgeInsets.fromLTRB(pageHorizontalPadding(MediaQuery.sizeOf(context).width), 18, pageHorizontalPadding(MediaQuery.sizeOf(context).width), 28),children:[
-   const Text('Ajustes',style:TextStyle(fontSize:22,fontWeight:FontWeight.w800)),
-   const SizedBox(height:8),
-   Card(child:ListTile(leading:const Icon(Icons.account_balance_wallet_outlined,color:green),title:const Text('Saldo inicial da conta'),subtitle:Text('Atual: ${brl.format(openingBalance)} · usado para calcular o saldo atual'),trailing:const Icon(Icons.chevron_right),onTap:editOpeningBalance)),
-   Card(child:ListTile(leading:const Icon(Icons.category_outlined),title:const Text('Categorias'),subtitle:const Text('Crie categorias para entradas e despesas'),trailing:const Icon(Icons.chevron_right),onTap:manageCategories)),
-   Card(child:ListTile(leading:const Icon(Icons.backup),title:const Text('Exportar backup'),subtitle:const Text('Salve uma cópia dos seus dados'),onTap:backup)),
-   Card(child:ListTile(leading:const Icon(Icons.restore),title:const Text('Restaurar backup'),subtitle:const Text('Importar dados de um arquivo'),onTap:restore)),
-   Card(child:ListTile(leading:const Icon(Icons.lock_outline),title:const Text('Configurar ou alterar PIN'),subtitle:const Text('Proteja a abertura do aplicativo'),onTap:()async{
-     final c=TextEditingController();
-     final v=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(title:const Text('PIN de 6 dígitos'),content:TextField(controller:c,keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly,LengthLimitingTextInputFormatter(6)],maxLength:6,obscureText:true,decoration:const InputDecoration(hintText:'Digite o novo PIN')),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancelar')),FilledButton(onPressed:()=>Navigator.pop(ctx,c.text),child:const Text('Salvar'))]));
-     if (v != null &&
-         v.length == 6 &&
-         v.codeUnits.every((unit) => unit >= 48 && unit <= 57)) {
-       final hash = sha256.convert(utf8.encode(v)).toString();
-       await secureStorage.write(key: pinHashKey, value: hash);
-       final prefs = await SharedPreferences.getInstance();
-       await prefs.remove('pin_hash');
-       if (mounted) msg(context, 'PIN atualizado com armazenamento seguro.');
-     } else if (v != null && mounted) {
-       msg(context, 'O PIN precisa ter exatamente 6 números.');
-     }
-     c.dispose();
-   })),
-   const Padding(padding:EdgeInsets.all(12),child:Text('Os dados são armazenados localmente neste aparelho. Exporte backups regularmente. O PIN protege o acesso à interface, mas não criptografa o banco de dados.')),
- ]);
- }
-  class TxDialog extends StatefulWidget {
+ Widget settings() {
+   final horizontal = pageHorizontalPadding(MediaQuery.sizeOf(context).width);
+   Widget section(String title, String caption, List<Widget> items) => Padding(
+     padding: const EdgeInsets.only(bottom: 18),
+     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+       Padding(padding: const EdgeInsets.only(left: 3, bottom: 9), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+         Text(title.toUpperCase(), style: const TextStyle(color: Color(0xFFB1AEC2), fontSize: 10, letterSpacing: 1.15, fontWeight: FontWeight.w800)),
+         const SizedBox(height: 3),
+         Text(caption, style: const TextStyle(color: Color(0xFF9290A8), fontSize: 11)),
+       ])),
+       Container(decoration: BoxDecoration(color: const Color(0xFF191A2B), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF302E46))), child: Column(children: items)),
+     ]),
+   );
+   Widget action(IconData icon, String title, String subtitle, VoidCallback onTap, {bool last = false, Color color = const Color(0xFF9B5CFF)}) => Column(children: [
+     Material(
+       color: const Color(0xFF191A2B),
+       child: ListTile(
+       minVerticalPadding: 11,
+       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+       leading: Container(width: 44, height: 44, decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(14)), child: Icon(icon, color: color, size: 21)),
+       title: Text(title, style: const TextStyle(color: Color(0xFFF0F1F5), fontWeight: FontWeight.w700, fontSize: 13)),
+       subtitle: Padding(padding: const EdgeInsets.only(top: 4), child: Text(subtitle, style: const TextStyle(color: Color(0xFFB1AEC2), fontSize: 11, height: 1.3))),
+       trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 14, color: Color(0xFF9290A8)),
+       onTap: onTap,
+     ),
+     ),
+
+     if (!last) const Divider(height: 1, indent: 74, endIndent: 14),
+   ]);
+   return ListView(padding: EdgeInsets.fromLTRB(horizontal, 20, horizontal, 36), children: [
+     const PageHeader(title: 'Ajustes', subtitle: 'Seu aplicativo, suas preferências e sua segurança.'),
+     const SizedBox(height: 20),
+     Container(
+       padding: const EdgeInsets.all(17),
+       decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF29213F), Color(0xFF211A35)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(22), border: Border.all(color: const Color(0xFF49366B))),
+       child: Row(children: [
+         Container(width: 46, height: 46, decoration: BoxDecoration(color: Colors.white.withValues(alpha: .10), borderRadius: BorderRadius.circular(15)), child: const Icon(Icons.shield_rounded, color: Color(0xFF9B5CFF))),
+         const SizedBox(width: 13),
+         const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+           Text('Bolso Zen protegido', style: TextStyle(color: Color(0xFFF0F1F5), fontWeight: FontWeight.w800, fontSize: 14)),
+           SizedBox(height: 4),
+           Text('Seus dados financeiros ficam armazenados com proteção local.', style: TextStyle(color: Color(0xFFC6C1D2), fontSize: 11, height: 1.35)),
+         ])),
+       ]),
+     ),
+     const SizedBox(height: 22),
+     section('Organização financeira', 'Ajuste as informações usadas nos seus cálculos.', [
+       action(Icons.account_balance_wallet_outlined, 'Saldo disponível', 'Na conta: ${brl.format(currentBalance)}', editOpeningBalance),
+       action(Icons.category_outlined, 'Categorias', 'Organize entradas e despesas', manageCategories, last: true),
+     ]),
+     section('Privacidade e segurança', 'Proteja e mantenha uma cópia dos seus dados.', [
+       action(Icons.lock_outline_rounded, 'Configurar ou alterar PIN', 'Proteja a abertura do aplicativo', () async {
+         final c = TextEditingController();
+         final v = await showDialog<String>(context: context, builder: (ctx) => AlertDialog(title: const Text('PIN de 6 dígitos'),
+           content: TextField(controller: c, keyboardType: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)], maxLength: 6, obscureText: true, decoration: const InputDecoration(hintText: 'Digite o novo PIN')),
+           actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')), FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Salvar'))]));
+         if (v != null && v.length == 6 && v.codeUnits.every((unit) => unit >= 48 && unit <= 57)) {
+           final hash = await PinSecurity.hash(v);
+           await secureStorage.write(key: pinHashKey, value: hash);
+           final prefs = await SharedPreferences.getInstance(); await prefs.remove('pin_hash');
+           if (mounted) msg(context, 'PIN atualizado com armazenamento seguro.');
+         } else if (v != null && mounted) { msg(context, 'O PIN precisa ter exatamente 6 números.'); }
+         c.dispose();
+       }),
+       action(Icons.backup_outlined, 'Exportar backup', 'Criar cópia criptografada .bzen', backup),
+       action(Icons.restore_rounded, 'Restaurar backup', 'Importar dados de um arquivo', restore, last: true),
+     ]),
+     const SizedBox(height: 8),
+   ]);
+  }
+}
+
+class TxDialog extends StatefulWidget {
   final Tx? old;
   const TxDialog({super.key, this.old});
   @override
@@ -1342,7 +1539,7 @@ class _TxDialogState extends State<TxDialog> {
     } catch (error, stackTrace) {
       debugPrint('Falha ao carregar categorias: $error');
       debugPrintStack(stackTrace: stackTrace);
-      if (mounted && request == categoryRequest) {
+      if (context.mounted && request == categoryRequest) {
         msg(context, 'Não foi possível carregar as categorias.');
       }
     }
@@ -1374,15 +1571,16 @@ class _TxDialogState extends State<TxDialog> {
 
   InputDecoration field(String label, IconData icon, {String? hint}) =>
       InputDecoration(labelText: label, hintText: hint, prefixIcon: Icon(icon),
-        filled: true, fillColor: const Color(0xFFF5F7FB),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: blue, width: 1.5)));
+        filled: true, fillColor: const Color(0xFF10111F),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 16),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFF302E46))),
+        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: Color(0xFF302E46))),
+        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: blue, width: 1.8)));
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: Colors.white,
-    surfaceTintColor: Colors.white,
+    backgroundColor: const Color(0xFF191A2B),
+    surfaceTintColor: const Color(0xFF191A2B),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
     titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 8),
     contentPadding: const EdgeInsets.fromLTRB(22, 8, 22, 8),
@@ -1392,9 +1590,9 @@ class _TxDialogState extends State<TxDialog> {
         child: Icon(widget.old == null ? Icons.add_card_rounded : Icons.edit_note_rounded, color: blue)),
       const SizedBox(width: 12),
       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(widget.old == null ? 'Novo lançamento' : 'Editar lançamento', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: navy)),
+        Text(widget.old == null ? 'Novo lançamento' : 'Editar lançamento', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: const Color(0xFFF0F1F5))),
         const SizedBox(height: 2),
-        const Text('Preencha os detalhes da movimentação', style: TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.w400)),
+        const Text('Preencha os detalhes da movimentação', style: TextStyle(fontSize: 12, color: Color(0xFFB1AEC2), fontWeight: FontWeight.w500)),
       ])),
     ]),
     content: SizedBox(width: dialogContentWidth(MediaQuery.sizeOf(context).width), child: SingleChildScrollView(child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1456,7 +1654,7 @@ class _TxDialogState extends State<TxDialog> {
         if (!mounted) return;
         Navigator.pop(context, Tx(id: draftId ?? widget.old?.id, type: type, date: parseDateInputToIso(dateController.text)!, category: category, description: description.text.trim(), amount: parseMoney(amount.text)!, status: status, notes: notes.text.trim(), createdAt: widget.old?.createdAt));
       },
-        style: FilledButton.styleFrom(backgroundColor: blue, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)),
+        style: FilledButton.styleFrom(backgroundColor: const Color(0xFF9B5CFF), foregroundColor: const Color(0xFFFFFFFF), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)),
         icon: const Icon(Icons.check_rounded, size: 18), label: const Text('Salvar lançamento')),
     ],
   );
@@ -1513,8 +1711,8 @@ class _GoalDialogState extends State<GoalDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: Colors.white,
-    surfaceTintColor: Colors.white,
+    backgroundColor: const Color(0xFF191A2B),
+    surfaceTintColor: const Color(0xFF191A2B),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
     title: Row(children: [
       Container(
@@ -1524,7 +1722,7 @@ class _GoalDialogState extends State<GoalDialog> {
         child: const Icon(Icons.flag_rounded, color: green),
       ),
       const SizedBox(width: 12),
-      Expanded(child: Text(widget.old == null ? 'Nova meta' : 'Editar meta', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: navy))),
+      Expanded(child: Text(widget.old == null ? 'Nova meta' : 'Editar meta', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: const Color(0xFFF0F1F5)))),
     ]),
     content: SizedBox(
       width: min(MediaQuery.of(context).size.width - 80, 520),
@@ -1593,6 +1791,7 @@ class PinGate extends StatefulWidget{final VoidCallback onUnlock;const PinGate({
 class _PinGateState extends State<PinGate>{
   final c = TextEditingController();
   String? error;
+  bool verifying = false;
 
   @override
   void dispose() {
@@ -1602,19 +1801,19 @@ class _PinGateState extends State<PinGate>{
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: navy,
+        backgroundColor: const Color(0xFF10111F),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(28),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.lock_outline, color: Colors.white, size: 48),
+                const Icon(Icons.lock_outline, color: const Color(0xFF9B5CFF), size: 48),
                 const SizedBox(height: 20),
                 const Text(
                   'Bolso Zen',
                   style: TextStyle(
-                    color: Colors.white,
+                    color: const Color(0xFFF0F1F5),
                     fontSize: 25,
                     fontWeight: FontWeight.bold,
                   ),
@@ -1632,38 +1831,76 @@ class _PinGateState extends State<PinGate>{
                     if (error != null) setState(() => error = null);
                   },
                   obscureText: true,
-                  style: const TextStyle(color: Colors.white),
+                  style: const TextStyle(color: const Color(0xFFF0F1F5)),
                   decoration: InputDecoration(
                     errorText: error,
                     counterStyle: const TextStyle(color: Colors.white70),
                   ),
                 ),
                 FilledButton(
-                  onPressed: () async {
+                  onPressed: verifying ? null : () async {
                     if (!isValidPin(c.text)) {
                       setState(() => error = 'Digite os 6 números do PIN');
                       return;
                     }
-                    final storedHash = await secureStorage.read(key: pinHashKey);
-                    final preferences = await SharedPreferences.getInstance();
-                    final legacyHash = preferences.getString('pin_hash');
-                    final hash = sha256.convert(utf8.encode(c.text)).toString();
-                    if ((storedHash != null && hash == storedHash) ||
-                        (storedHash == null && legacyHash != null && hash == legacyHash)) {
-                      if (storedHash == null && legacyHash != null) {
-                        try {
-                          await secureStorage.write(key: pinHashKey, value: legacyHash);
-                          await preferences.remove('pin_hash');
-                        } catch (_) {
-                          // The legacy hash remains available for a later migration attempt.
+                    setState(() => verifying = true);
+                    try {
+                      final now = DateTime.now().millisecondsSinceEpoch;
+                      final lockUntil = int.tryParse(
+                        await secureStorage.read(key: 'pin_lock_until_v1') ?? '',
+                      ) ?? 0;
+                      if (lockUntil > now) {
+                        final seconds = ((lockUntil - now) / 1000).ceil();
+                        setState(() => error = 'Muitas tentativas. Aguarde $seconds segundos.');
+                        return;
+                      }
+
+                      final storedHash = await secureStorage.read(key: pinHashKey);
+                      final preferences = await SharedPreferences.getInstance();
+                      final legacyHash = preferences.getString('pin_hash');
+                      final credential = storedHash ?? legacyHash;
+                      final valid = credential != null &&
+                          await PinSecurity.verify(c.text, credential);
+
+                      if (valid) {
+                        if (!PinSecurity.isModern(credential)) {
+                          await secureStorage.write(
+                            key: pinHashKey,
+                            value: await PinSecurity.hash(c.text),
+                          );
+                        }
+                        if (legacyHash != null) await preferences.remove('pin_hash');
+                        await secureStorage.delete(key: 'pin_failed_attempts_v1');
+                        await secureStorage.delete(key: 'pin_lock_until_v1');
+                        widget.onUnlock();
+                      } else {
+                        final attempts = (int.tryParse(
+                          await secureStorage.read(key: 'pin_failed_attempts_v1') ?? '0',
+                        ) ?? 0) + 1;
+                        await secureStorage.write(
+                          key: 'pin_failed_attempts_v1',
+                          value: attempts.toString(),
+                        );
+                        if (attempts >= 5) {
+                          final exponent = (attempts - 5).clamp(0, 6);
+                          final delaySeconds = min(1800, 30 * (1 << exponent.toInt()));
+                          await secureStorage.write(
+                            key: 'pin_lock_until_v1',
+                            value: (now + delaySeconds * 1000).toString(),
+                          );
+                          setState(() => error = 'PIN incorreto. Aguarde $delaySeconds segundos para tentar novamente.');
+                        } else {
+                          setState(() => error = 'PIN incorreto. Tentativa $attempts de 5.');
                         }
                       }
-                      widget.onUnlock();
-                    } else {
-                      setState(() => error = 'PIN incorreto');
+                    } catch (failure) {
+                      debugPrint('Falha ao validar PIN: $failure');
+                      if (mounted) setState(() => error = 'Não foi possível validar o PIN. Tente novamente.');
+                    } finally {
+                      if (mounted) setState(() => verifying = false);
                     }
                   },
-                  child: const Text('Desbloquear'),
+                  child: Text(verifying ? 'Verificando...' : 'Desbloquear'),
                 ),
               ],
             ),
