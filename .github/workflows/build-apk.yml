@@ -154,7 +154,7 @@ jobs:
             # wrapper invokes script lines separately, so shell conditionals
             # spanning lines are not safe here.
             echo "Iniciando teste real SQLCipher (limite: 15 minutos)."
-            timeout --signal=TERM --kill-after=15s 15m flutter test --verbose integration_test/encrypted_database_migration_test.dart -d emulator-5554 --reporter expanded
+            timeout --signal=TERM --kill-after=15s 15m flutter drive --verbose --driver=test_driver/integration_test.dart --target=integration_test/encrypted_database_migration_test.dart -d emulator-5554
 
       - name: Gerar APK ARM64 de teste com retentativas de rede
         shell: bash
