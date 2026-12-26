@@ -917,12 +917,12 @@ Widget dashboard() {
           Row(children: [
             Expanded(child: _dashboardMetric('A pagar', pending, const Color(0xFFC39BFF), Icons.schedule_rounded)),
             const SizedBox(width: 10),
-            Expanded(child: _dashboardMetric('Resultado do mês', income - expenses, income - expenses >= 0 ? green : red, Icons.auto_graph_rounded)),
+            Expanded(child: _dashboardMetric('Resultado mensal', income - expenses, income - expenses >= 0 ? green : red, Icons.auto_graph_rounded)),
           ]),
           const SizedBox(height: 22),
           Row(children: [
-            const Expanded(child: Text('Movimentações recentes', style: TextStyle(color: Color(0xFFF0F1F5), fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -.25))),
-            TextButton(onPressed: () => setState(() => tab = 1), child: const Text('Ver todas')),
+            const Expanded(child: Text('Últimos 4 lançamentos', style: TextStyle(color: Color(0xFFF0F1F5), fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -.25))),
+            TextButton(onPressed: () => setState(() => tab = 1), child: const Text('Abrir histórico')),
           ]),
           if (recent.isEmpty)
             _emptyPanel(icon: Icons.receipt_long_rounded, title: 'Seu controle começa aqui', subtitle: 'Registre uma entrada ou saída para manter seu saldo atualizado.', action: 'Novo lançamento', onPressed: () => addTx())
@@ -1468,7 +1468,7 @@ Widget _insightMetric(String label, double value, Color color, IconData icon) =>
      ),
      const SizedBox(height: 22),
      section('Organização financeira', 'Ajuste as informações usadas nos seus cálculos.', [
-       action(Icons.account_balance_wallet_outlined, 'Saldo disponível', 'Na conta: ${brl.format(currentBalance)}', editOpeningBalance),
+       action(Icons.account_balance_wallet_outlined, 'Ajustar saldo de referência', 'Corrija o valor usado no cálculo do saldo disponível', editOpeningBalance),
        action(Icons.category_outlined, 'Categorias', 'Organize entradas e despesas', manageCategories, last: true),
      ]),
      section('Privacidade e segurança', 'Proteja e mantenha uma cópia dos seus dados.', [
