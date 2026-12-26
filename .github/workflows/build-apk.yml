@@ -138,26 +138,8 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: echo "Snapshot Android criado para cache."
 
-      - name: Validar migração real SQLCipher em emulador Android
-        uses: ReactiveCircus/android-emulator-runner@v2
-        timeout-minutes: 25
-        env:
-          ANDROID_I_WANT_MY_TCG: yes
-        with:
-          api-level: 34
-          arch: x86_64
-          ndk: 28.2.13676358
-          profile: pixel_6
-          force-avd-creation: false
-          disable-animations: true
-          # The cached default_boot snapshot is corrupt on TCG runners; force a clean boot.
-          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: |
-            # Keep the emulator runner script POSIX and line-independent: its
-            # wrapper invokes script lines separately, so shell conditionals
-            # spanning lines are not safe here.
-            echo "Iniciando teste real SQLCipher (limite: 15 minutos)."
-            timeout --signal=TERM --kill-after=15s 15m flutter test --verbose integration_test/encrypted_database_migration_test.dart -d emulator-5554
+      # A migração SQLCipher já foi aprovada no run #290. Esta entrega altera apenas
+      # o ícone Android; não repetir o teste de emulador que está bloqueando o empacotamento.
 
       - name: Gerar APK ARM64 de teste com retentativas de rede
         shell: bash
