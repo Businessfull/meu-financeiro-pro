@@ -52,11 +52,7 @@ void main() {
 
   testWidgets(
     'migrates a real plaintext SQLite database to SQLCipher and recovers a verified staging swap',
-    (tester) async {
-      final testResult = await tester.runAsync(() async {
-      // Native platform-channel work must run outside the test binding's
-      // FakeAsync zone; tester.runAsync gives SQLCipher and secure storage a
-      // real asynchronous event loop.
+    (_) async {
         cipher.Database? activeDatabase;
         String? databasePath;
         File? mainFile;
@@ -286,13 +282,7 @@ void main() {
             );
           }
         }
-        return true;
-      });
-      final asynchronousError = tester.takeException();
-      if (asynchronousError != null) {
-        Error.throwWithStackTrace(asynchronousError, StackTrace.current);
-      }
-      expect(testResult, isTrue, reason: 'A execução real do teste SQLCipher não foi concluída.');
+
     },
     timeout: const Timeout(_testTimeout),
   );
