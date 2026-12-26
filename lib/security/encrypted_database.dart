@@ -24,11 +24,13 @@ Future<void> recoverInterruptedMigrationFiles({
     }
     return;
   }
-  // This path is only safe when no plaintext backup exists (for example, the
-  // encrypted file was moved before the backup bookkeeping completed). The
-  // normal migration path validates the cipher before deleting any backup.
+  // A staging file is never a verified recovery source. If both the main
+  // database and the known-good plaintext backup are missing, fail closed and
+  // preserve staging for diagnosis instead of promoting a possibly partial DB.
   if (await stagingFile.exists()) {
-    await stagingFile.rename(mainFile.path);
+    throw StateError(
+      'Migração interrompida sem backup verificado; arquivo staging preservado.',
+    );
   }
 }
 
