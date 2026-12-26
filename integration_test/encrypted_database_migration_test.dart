@@ -50,12 +50,13 @@ Future<void> _deleteDatabaseFiles(List<File> files) async {
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  test(
+  testWidgets(
     'migrates a real plaintext SQLite database to SQLCipher and recovers a verified staging swap',
-    () async {
-      // This is a native-plugin integration test, not a widget test. A plain
-      // test() keeps MethodChannel futures on the real async event loop instead
-      // of WidgetTest's FakeAsync zone, which can stall the sqflite platform reply.
+    (tester) async {
+      final testResult = await tester.runAsync(() async {
+      // Native platform-channel work must run outside the test binding's
+      // FakeAsync zone; tester.runAsync gives SQLCipher and secure storage a
+      // real asynchronous event loop.
         cipher.Database? activeDatabase;
         String? databasePath;
         File? mainFile;
@@ -285,6 +286,13 @@ void main() {
             );
           }
         }
+        return true;
+      });
+      final asynchronousError = tester.takeException();
+      if (asynchronousError != null) {
+        Error.throwWithStackTrace(asynchronousError, StackTrace.current);
+      }
+      expect(testResult, isTrue, reason: 'A execução real do teste SQLCipher não foi concluída.');
     },
     timeout: const Timeout(_testTimeout),
   );
