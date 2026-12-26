@@ -920,13 +920,6 @@ Widget dashboard() {
             Expanded(child: _dashboardMetric('Resultado mensal', income - expenses, income - expenses >= 0 ? green : red, Icons.auto_graph_rounded)),
           ]),
           const SizedBox(height: 22),
-          Row(children: [
-            const Expanded(child: Text('Últimos 4 lançamentos', style: TextStyle(color: Color(0xFFF0F1F5), fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -.25))),
-            TextButton(onPressed: () => setState(() => tab = 1), child: const Text('Abrir histórico')),
-          ]),
-          if (recent.isEmpty)
-            _emptyPanel(icon: Icons.receipt_long_rounded, title: 'Seu controle começa aqui', subtitle: 'Registre uma entrada ou saída para manter seu saldo atualizado.', action: 'Novo lançamento', onPressed: () => addTx())
-          else ...recent.map(txTile),
           const SizedBox(height: 8),
           Container(
             padding: const EdgeInsets.all(16),
