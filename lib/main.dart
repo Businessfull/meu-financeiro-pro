@@ -651,7 +651,7 @@ class _AppState extends State<App> {
          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
            const Text('Informe quanto dinheiro existe de fato na conta agora. Os lançamentos futuros serão somados ou descontados desse saldo.'),
            const SizedBox(height: 14),
-           TextField(controller: controller, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: const [BrazilianMoneyInputFormatter()], onTap: () { controller.selection = TextSelection(baseOffset: 0, extentOffset: controller.text.length); }, decoration: InputDecoration(labelText: 'Saldo atual (R\\$)', hintText: '0,00', errorText: error))
+           TextField(controller: controller, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: const [BrazilianMoneyInputFormatter()], onTap: () { controller.selection = TextSelection(baseOffset: 0, extentOffset: controller.text.length); }, decoration: InputDecoration(labelText: 'Saldo atual (R\$)', hintText: '0,00', errorText: error))
          ]),
          actions: [
            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
