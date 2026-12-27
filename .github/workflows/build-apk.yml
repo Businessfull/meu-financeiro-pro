@@ -114,25 +114,6 @@ jobs:
           flutter test --update-goldens test/bolso_zen_golden_test.dart
           flutter test
 
-      - name: Validar migração real SQLite para SQLCipher e recuperação no Android
-        uses: ReactiveCircus/android-emulator-runner@v2
-        timeout-minutes: 30
-        env:
-          ANDROID_I_WANT_MY_TCG: yes
-        with:
-          api-level: 34
-          arch: x86_64
-          profile: pixel_6
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -wipe-data
-          emulator-boot-timeout: 900
-          disable-animations: true
-          script: |
-            adb wait-for-device
-            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
-            adb shell cmd package list packages >/dev/null
-            flutter drive --driver=test_driver/integration_test.dart --target=integration_test/encrypted_database_migration_test.dart -d emulator-5554
-
-
       - name: Gerar APK ARM64 de teste com retentativas de rede
         shell: bash
         run: |
@@ -204,3 +185,23 @@ jobs:
             build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 90
+
+
+
+      - name: Validar migração real SQLite para SQLCipher e recuperação no Android
+        uses: ReactiveCircus/android-emulator-runner@v2
+        timeout-minutes: 30
+        env:
+          ANDROID_I_WANT_MY_TCG: yes
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -wipe-data
+          emulator-boot-timeout: 900
+          disable-animations: true
+          script: |
+            adb wait-for-device
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+            adb shell cmd package list packages >/dev/null
+            flutter drive --driver=test_driver/integration_test.dart --target=integration_test/encrypted_database_migration_test.dart -d emulator-5554
