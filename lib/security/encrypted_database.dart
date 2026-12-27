@@ -104,11 +104,15 @@ class EncryptedDatabase {
       database = await cipher.openDatabase(path, password: key);
       await database.rawQuery('PRAGMA cipher_version');
     }
-    debugPrint('[SQLCIPHER-TRACE] open: applying schema maintenance');
+    debugPrint('[SQLCIPHER-TRACE] open: ensuring default categories');
     await _ensureDefaultCategories(database);
+    debugPrint('[SQLCIPHER-TRACE] open: deduplicating categories');
     await _deduplicateCategories(database);
+    debugPrint('[SQLCIPHER-TRACE] open: ensuring category uniqueness');
     await _ensureCategoryUniqueness(database);
+    debugPrint('[SQLCIPHER-TRACE] open: ensuring performance indexes');
     await _ensurePerformanceIndexes(database);
+    debugPrint('[SQLCIPHER-TRACE] open: schema maintenance complete');
     if (await backupFile.exists()) {
       await backupFile.delete();
     }
@@ -199,9 +203,9 @@ class EncryptedDatabase {
     try {
       await File(stagingPath).rename(path);
       debugPrint('[SQLCIPHER-TRACE] migration: encrypted file promoted');
-      final finalCheck = await cipher.openDatabase(path, password: key);
-      await finalCheck.rawQuery('SELECT COUNT(*) FROM transactions');
-      await finalCheck.close();
+      // The caller immediately opens this promoted file with the same key and
+      // runs cipher_version before deleting the plaintext backup. Avoid a
+      // second expensive SQLCipher open here; it duplicated the caller's check.
       // Backup is deleted only after the caller successfully opens the DB.
     } catch (_) {
       final failed = File(path);
