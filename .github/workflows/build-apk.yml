@@ -128,14 +128,6 @@ jobs:
           disable-animations: true
           script: |
             adb wait-for-device
-            for attempt in $(seq 1 60); do
-              booted="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
-              if [ "$booted" = "1" ] && adb shell cmd package list packages >/dev/null 2>&1; then
-                break
-              fi
-              echo "Aguardando Android e Package Manager (tentativa $attempt/60)..."
-              sleep 5
-            done
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
             adb shell cmd package list packages >/dev/null
             flutter drive --driver=test_driver/integration_test.dart --target=integration_test/encrypted_database_migration_test.dart -d emulator-5554
