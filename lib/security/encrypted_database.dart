@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_sqlcipher/sqflite.dart' as cipher;
@@ -42,17 +43,22 @@ class EncryptedDatabase {
   static const _storage = FlutterSecureStorage();
 
   static Future<cipher.Database> open() async {
+    debugPrint('[SQLCIPHER-TRACE] open: start');
     final directory = await cipher.getDatabasesPath();
+    debugPrint('[SQLCIPHER-TRACE] open: database directory ready');
     final path = p.join(directory, 'meu_financeiro.db');
     final plainBackup = '$path.plaintext-migration-backup';
     final stagingPath = '$path.encrypted-staging';
 
+    debugPrint('[SQLCIPHER-TRACE] open: reading secure key');
     var key = await _storage.read(key: _keyName);
+    debugPrint('[SQLCIPHER-TRACE] open: secure key read');
     if (key == null) {
       key = List<int>.generate(32, (_) => Random.secure().nextInt(256))
           .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
           .join();
       await _storage.write(key: _keyName, value: key);
+      debugPrint('[SQLCIPHER-TRACE] open: secure key created');
     }
 
     final mainFile = File(path);
@@ -60,26 +66,33 @@ class EncryptedDatabase {
     final stagingFile = File(stagingPath);
 
     // Recover an interrupted swap before opening the encrypted database.
+    debugPrint('[SQLCIPHER-TRACE] open: recovery check start');
     await recoverInterruptedMigrationFiles(
       mainFile: mainFile,
       backupFile: backupFile,
       stagingFile: stagingFile,
     );
+    debugPrint('[SQLCIPHER-TRACE] open: recovery check complete');
 
+    debugPrint('[SQLCIPHER-TRACE] open: checking main file');
     if (await mainFile.exists() && await _looksLikePlaintext(mainFile)) {
+      debugPrint('[SQLCIPHER-TRACE] open: plaintext detected; migration start');
       if (await stagingFile.exists()) await stagingFile.delete();
       await _migratePlaintext(
         path: path,
         stagingPath: stagingPath,
         key: key,
       );
+      debugPrint('[SQLCIPHER-TRACE] open: migration complete');
     } else if (!await mainFile.exists()) {
       await _createEncrypted(path, key);
     }
 
     late cipher.Database database;
     try {
+      debugPrint('[SQLCIPHER-TRACE] open: opening final encrypted database');
       database = await cipher.openDatabase(path, password: key);
+      debugPrint('[SQLCIPHER-TRACE] open: final encrypted database opened');
       await database.rawQuery('PRAGMA cipher_version');
     } catch (_) {
       // If a previous swap was interrupted or the encrypted file is damaged,
@@ -91,6 +104,7 @@ class EncryptedDatabase {
       database = await cipher.openDatabase(path, password: key);
       await database.rawQuery('PRAGMA cipher_version');
     }
+    debugPrint('[SQLCIPHER-TRACE] open: applying schema maintenance');
     await _ensureDefaultCategories(database);
     await _deduplicateCategories(database);
     await _ensureCategoryUniqueness(database);
@@ -98,6 +112,7 @@ class EncryptedDatabase {
     if (await backupFile.exists()) {
       await backupFile.delete();
     }
+    debugPrint('[SQLCIPHER-TRACE] open: complete');
     return database;
   }
 
@@ -126,17 +141,22 @@ class EncryptedDatabase {
     required String stagingPath,
     required String key,
   }) async {
+    debugPrint('[SQLCIPHER-TRACE] migration: opening legacy database');
     // Opening without a key reads the legacy plaintext SQLite file.
     final old = await cipher.openDatabase(path);
+    debugPrint('[SQLCIPHER-TRACE] migration: legacy database opened');
     await old.rawQuery('PRAGMA wal_checkpoint(FULL)');
+    debugPrint('[SQLCIPHER-TRACE] migration: opening encrypted staging database');
     final staging = await cipher.openDatabase(
       stagingPath,
       password: key,
       version: 2,
       onCreate: (database, version) => _createSchema(database),
     );
+    debugPrint('[SQLCIPHER-TRACE] migration: encrypted staging database opened');
     final counts = <String, int>{};
     try {
+      debugPrint('[SQLCIPHER-TRACE] migration: copying rows');
       await staging.transaction((transaction) async {
         for (final table in ['transactions', 'goals', 'categories']) {
           final rows = await old.query(table);
@@ -146,12 +166,15 @@ class EncryptedDatabase {
           }
         }
       });
+      debugPrint('[SQLCIPHER-TRACE] migration: row copy complete');
     } finally {
       await old.close();
       await staging.close();
     }
 
+    debugPrint('[SQLCIPHER-TRACE] migration: reopening staging for verification');
     final verify = await cipher.openDatabase(stagingPath, password: key);
+    debugPrint('[SQLCIPHER-TRACE] migration: staging reopened');
     try {
       for (final entry in counts.entries) {
         final result = await verify.rawQuery('SELECT COUNT(*) AS total FROM ${entry.key}');
@@ -168,12 +191,14 @@ class EncryptedDatabase {
       await verify.close();
     }
 
+    debugPrint('[SQLCIPHER-TRACE] migration: verification complete; swapping files');
     final source = File(path);
     final backup = File('$path.plaintext-migration-backup');
     if (await backup.exists()) await backup.delete();
     await source.rename(backup.path);
     try {
       await File(stagingPath).rename(path);
+      debugPrint('[SQLCIPHER-TRACE] migration: encrypted file promoted');
       final finalCheck = await cipher.openDatabase(path, password: key);
       await finalCheck.rawQuery('SELECT COUNT(*) FROM transactions');
       await finalCheck.close();
