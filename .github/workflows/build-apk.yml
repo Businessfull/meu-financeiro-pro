@@ -114,30 +114,6 @@ jobs:
           flutter test --update-goldens test/bolso_zen_golden_test.dart
           flutter test
 
-      - name: Restaurar cache do Android Virtual Device
-        id: avd-cache
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~/.android/avd/*
-            ~/.android/adb*
-          key: avd-api34-x86_64-pixel6-v1
-
-      - name: Criar AVD e snapshot reutilizável
-        if: steps.avd-cache.outputs.cache-hit != 'true'
-        uses: ReactiveCircus/android-emulator-runner@v2
-        timeout-minutes: 15
-        env:
-          # GitHub hosted runners disable hardware acceleration; allow QEMU TCG for this warm-up too.
-          ANDROID_I_WANT_MY_TCG: yes
-        with:
-          api-level: 34
-          arch: x86_64
-          profile: pixel_6
-          force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: echo "Snapshot Android criado para cache."
-
       - name: Validar migração real SQLite para SQLCipher e recuperação no Android
         uses: ReactiveCircus/android-emulator-runner@v2
         timeout-minutes: 30
@@ -147,10 +123,21 @@ jobs:
           api-level: 34
           arch: x86_64
           profile: pixel_6
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -wipe-data
+          emulator-boot-timeout: 900
           disable-animations: true
           script: |
             adb wait-for-device
+            for attempt in $(seq 1 60); do
+              booted="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
+              if [ "$booted" = "1" ] && adb shell cmd package list packages >/dev/null 2>&1; then
+                break
+              fi
+              echo "Aguardando Android e Package Manager (tentativa $attempt/60)..."
+              sleep 5
+            done
+            test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
+            adb shell cmd package list packages >/dev/null
             flutter drive --driver=test_driver/integration_test.dart --target=integration_test/encrypted_database_migration_test.dart -d emulator-5554
 
 
