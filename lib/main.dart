@@ -161,6 +161,24 @@ String categoryIdentityKey(String type, String name) =>
     '${type.trim()}::${name.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase()}';
 String moneyInputText(num value) => NumberFormat('#,##0.00', 'pt_BR').format(value);
 
+class BrazilianMoneyInputFormatter extends TextInputFormatter {
+  const BrazilianMoneyInputFormatter();
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    final raw = newValue.text.replaceAll(RegExp(r'[^0-9,]'), '');
+    if (raw.isEmpty) return const TextEditingValue(text: '');
+    final comma = raw.indexOf(',');
+    final hasDecimal = comma >= 0;
+    final wholeRaw = hasDecimal ? raw.substring(0, comma) : raw;
+    final fractionRaw = hasDecimal ? raw.substring(comma + 1).replaceAll(',', '') : '';
+    final whole = NumberFormat('#,##0', 'pt_BR').format(int.tryParse(wholeRaw.isEmpty ? '0' : wholeRaw) ?? 0);
+    final fraction = fractionRaw.substring(0, min(2, fractionRaw.length));
+    final text = hasDecimal ? '$whole,$fraction' : whole;
+    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+  }
+}
+
+
 double? parseMoney(String value) {
   final input = value.trim().replaceAll('R\$', '').replaceAll(RegExp(r'\s+'), '');
   if (input.isEmpty) return null;
@@ -188,6 +206,12 @@ double? parseMoney(String value) {
   final parsed = double.tryParse(normalized);
   return parsed != null && parsed.isFinite ? parsed : null;
 }
+class TxDialogResult {
+  final Tx transaction;
+  final bool addAnother;
+  const TxDialogResult(this.transaction, {this.addAnother = false});
+}
+
 class Tx {
   int? id; String type, date, category, description, status, method, notes; String? createdAt;
   double amount;
@@ -204,6 +228,17 @@ class MerchantVisual {
 
 MerchantVisual merchantIdentity(String description, String category) {
   final value = '$description $category'.toLowerCase();
+  if (value.contains('mcdonald') || value.contains('mc donald') || value.contains('méqui') || value.contains('mequi')) return const MerchantVisual(Color(0xFFFFC72C), Icons.fastfood_rounded, 'M');
+  if (value.contains('burger king') || value.contains('burgerking')) return const MerchantVisual(Color(0xFFD62300), Icons.lunch_dining_rounded, 'BK');
+  if (value.contains('kfc')) return const MerchantVisual(Color(0xFFE4002B), Icons.restaurant_rounded, 'KFC');
+  if (value.contains('subway')) return const MerchantVisual(Color(0xFF008C45), Icons.lunch_dining_rounded, 'S');
+  if (value.contains('drogasil')) return const MerchantVisual(Color(0xFFE31837), Icons.local_pharmacy_rounded, 'D');
+  if (value.contains('droga raia') || value.contains('drogaraia')) return const MerchantVisual(Color(0xFF008A4B), Icons.local_pharmacy_rounded, 'DR');
+  if (value.contains('pacheco')) return const MerchantVisual(Color(0xFFE31837), Icons.local_pharmacy_rounded, 'P');
+  if (value.contains('venancio')) return const MerchantVisual(Color(0xFF008A65), Icons.local_pharmacy_rounded, 'V');
+  if (value.contains('smart fit') || value.contains('smartfit')) return const MerchantVisual(Color(0xFFB6D900), Icons.fitness_center_rounded, 'SF');
+  if (value.contains('bodytech')) return const MerchantVisual(Color(0xFF164B8C), Icons.fitness_center_rounded, 'BT');
+  if (value.contains('selfit')) return const MerchantVisual(Color(0xFF1688D4), Icons.fitness_center_rounded, 'S');
   if (value.contains('netflix')) return const MerchantVisual(Color(0xFFE50914), Icons.play_arrow_rounded, 'N');
   if (value.contains('spotify')) return const MerchantVisual(Color(0xFF1DB954), Icons.music_note_rounded, 'S');
   if (value.contains('starbucks')) return const MerchantVisual(Color(0xFF00704A), Icons.coffee_rounded, 'S');
@@ -217,6 +252,8 @@ MerchantVisual merchantIdentity(String description, String category) {
   if (value.contains('google')) return const MerchantVisual(Color(0xFF4285F4), Icons.language_rounded, 'G');
   if (value.contains('youtube')) return const MerchantVisual(Color(0xFFFF0033), Icons.play_arrow_rounded, '▶');
   if (value.contains('disney')) return const MerchantVisual(Color(0xFF4D9FFF), Icons.movie_rounded, 'D+');
+  if (value.contains('shopping') || value.contains('shopping mall') || value.contains('loja')) return const MerchantVisual(Color(0xFFB69AFF), Icons.shopping_bag_rounded);
+  if (value.contains('academia') || value.contains('musculação') || value.contains('musculacao')) return const MerchantVisual(Color(0xFFB6D900), Icons.fitness_center_rounded);
   if (value.contains('farmácia') || value.contains('farmacia')) return const MerchantVisual(Color(0xFF35D6A0), Icons.local_pharmacy_rounded);
   if (value.contains('mercado') || value.contains('supermercado')) return const MerchantVisual(Color(0xFFFFB547), Icons.shopping_cart_rounded);
   if (value.contains('transporte') || value.contains('combustível') || value.contains('combustivel')) return const MerchantVisual(Color(0xFF62B5FF), Icons.directions_car_filled_rounded);
@@ -564,19 +601,24 @@ class _AppState extends State<App> {
  List<Tx> get monthTx=>txs.where((t)=>t.date.startsWith(monthKey(selected))).toList();
  double sum(Iterable<Tx> list,String type,{String? status})=>list.where((t)=>t.type==type&&(status==null||t.status==status)).fold<double>(0.0,(a,b)=>a+b.amount);
  Future<void> addTx([Tx? old]) async {
-   try {
-     final result = await showDialog<Tx>(
-       context: context,
-       builder: (_) => TxDialog(old: old),
-     );
-     if (result != null) await Store.saveTx(result);
-     if (mounted) await refresh();
-   } catch (error, stackTrace) {
-     debugPrint('Falha ao salvar lançamento: $error');
-     debugPrintStack(stackTrace: stackTrace);
-     if (mounted) {
-       msg(context, 'Não foi possível salvar o lançamento. Tente novamente.');
-       await refresh();
+   var current = old;
+   var continueAdding = true;
+   while (continueAdding && mounted) {
+     try {
+       final result = await showDialog<TxDialogResult>(context: context, builder: (_) => TxDialog(old: current));
+       if (result == null) return;
+       await Store.saveTx(result.transaction);
+       if (mounted) await refresh();
+       continueAdding = result.addAnother && current == null;
+       current = null;
+     } catch (error, stackTrace) {
+       debugPrint('Falha ao salvar lançamento: $error');
+       debugPrintStack(stackTrace: stackTrace);
+       if (mounted) {
+         msg(context, 'Não foi possível salvar o lançamento. Tente novamente.');
+         await refresh();
+       }
+       return;
      }
    }
  }
@@ -609,7 +651,7 @@ class _AppState extends State<App> {
          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
            const Text('Informe quanto dinheiro existe de fato na conta agora. Os lançamentos futuros serão somados ou descontados desse saldo.'),
            const SizedBox(height: 14),
-           TextField(controller: controller, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: 'Saldo atual (R\$)', hintText: '0,00', errorText: error)),
+           TextField(controller: controller, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: const [BrazilianMoneyInputFormatter()], onTap: () { controller.selection = TextSelection(baseOffset: 0, extentOffset: controller.text.length); }, decoration: InputDecoration(labelText: 'Saldo atual (R\\$)', hintText: '0,00', errorText: error))
          ]),
          actions: [
            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancelar')),
@@ -1616,6 +1658,7 @@ class _TxDialogState extends State<TxDialog> {
         }),
       const SizedBox(height: 12),
       TextFormField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        inputFormatters: const [BrazilianMoneyInputFormatter()],
         onEditingComplete: normalizeAmount,
         decoration: field('Valor', Icons.payments_outlined, hint: '0,00'),
         validator: (v) => parseMoney(v ?? '') == null || parseMoney(v ?? '')! <= 0 ? 'Informe um valor maior que zero' : null),
@@ -1641,10 +1684,28 @@ class _TxDialogState extends State<TxDialog> {
         ),
         child: const Text('Cancelar'),
       ),
+      if (widget.old == null)
+        OutlinedButton.icon(
+          onPressed: () {
+            if (!form.currentState!.validate() || category.isEmpty || !mounted) return;
+            final transaction = Tx(
+              type: type,
+              date: parseDateInputToIso(dateController.text)!,
+              category: category,
+              description: description.text.trim(),
+              amount: parseMoney(amount.text)!,
+              status: status,
+              notes: notes.text.trim(),
+            );
+            Navigator.pop(context, TxDialogResult(transaction, addAnother: true));
+          },
+          icon: const Icon(Icons.add_rounded, size: 18),
+          label: const Text('Salvar e novo'),
+        ),
       FilledButton.icon(onPressed: () async {
         if (!form.currentState!.validate() || category.isEmpty) return;
         if (!mounted) return;
-        Navigator.pop(context, Tx(id: draftId ?? widget.old?.id, type: type, date: parseDateInputToIso(dateController.text)!, category: category, description: description.text.trim(), amount: parseMoney(amount.text)!, status: status, notes: notes.text.trim(), createdAt: widget.old?.createdAt));
+        Navigator.pop(context, TxDialogResult(Tx(id: draftId ?? widget.old?.id, type: type, date: parseDateInputToIso(dateController.text)!, category: category, description: description.text.trim(), amount: parseMoney(amount.text)!, status: status, notes: notes.text.trim(), createdAt: widget.old?.createdAt)));
       },
         style: FilledButton.styleFrom(backgroundColor: const Color(0xFF9B5CFF), foregroundColor: const Color(0xFFFFFFFF), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)),
         icon: const Icon(Icons.check_rounded, size: 18), label: const Text('Salvar lançamento')),
