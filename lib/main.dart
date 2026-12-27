@@ -846,6 +846,15 @@ class _AppState extends State<App> {
                 settings(),
               ],
             ),
+      floatingActionButton: !loading && loadError == null && tab == 1
+          ? FloatingActionButton.extended(
+              heroTag: 'add-transaction-fab',
+              onPressed: () => addTx(),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Novo lançamento'),
+            )
+          : null,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       bottomNavigationBar: NavigationBar(
         height: 78,
         elevation: 8,
@@ -1629,7 +1638,12 @@ class _TxDialogState extends State<TxDialog> {
         const Text('Preencha os detalhes da movimentação', style: TextStyle(fontSize: 12, color: Color(0xFFB1AEC2), fontWeight: FontWeight.w500)),
       ])),
     ]),
-    content: SizedBox(width: dialogContentWidth(MediaQuery.sizeOf(context).width), child: SingleChildScrollView(child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
+    content: SizedBox(
+      width: dialogContentWidth(MediaQuery.sizeOf(context).width),
+      height: min(MediaQuery.sizeOf(context).height * 0.68, 560),
+      child: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
       DropdownButtonFormField<String>(value: type, decoration: field('Tipo de movimentação', Icons.swap_vert_rounded),
         items: const [DropdownMenuItem(value: 'Entrada', child: Text('Entrada')), DropdownMenuItem(value: 'Saída', child: Text('Saída'))],
         onChanged: (v) async {
@@ -1674,7 +1688,9 @@ class _TxDialogState extends State<TxDialog> {
       TextFormField(controller: dateController, readOnly: true, onTap: pickTransactionDate, decoration: field('Data da movimentação', Icons.calendar_today_outlined, hint: 'DD/MM/AAAA').copyWith(suffixIcon: IconButton(tooltip: 'Escolher data', onPressed: pickTransactionDate, icon: const Icon(Icons.edit_calendar_outlined))), validator: (v) => parseDateInputToIso(v ?? '') != null ? null : 'Escolha uma data válida'),
       const SizedBox(height: 12),
       TextFormField(controller: notes, maxLines: 2, decoration: field('Observações (opcional)', Icons.notes_rounded)),
-    ])))),
+        ])),
+      ),
+    ),
     actions: [
       OutlinedButton(
         onPressed: () => Navigator.pop(context),
