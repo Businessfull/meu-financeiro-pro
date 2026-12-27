@@ -105,6 +105,22 @@ void main() {
   });
 
   group('validações financeiras', () {
+    test('máscara monetária agrupa milhares e aceita centavos', () {
+      const formatter = BrazilianMoneyInputFormatter();
+      final grouped = formatter.formatEditUpdate(
+        const TextEditingValue(text: ''),
+        const TextEditingValue(text: '1000'),
+      );
+      expect(grouped.text, '1.000');
+      final cents = formatter.formatEditUpdate(
+        grouped,
+        const TextEditingValue(text: '1000,50'),
+      );
+      expect(cents.text, '1.000,50');
+      expect(parseMoney(cents.text), 1000.50);
+      expect(formatter.formatEditUpdate(cents, const TextEditingValue(text: '')).text, '');
+    });
+
     test('formata entrada monetária automaticamente', () {
       expect(moneyInputText(1200), '1.200,00');
       expect(parseMoney(moneyInputText(1200)), 1200);
