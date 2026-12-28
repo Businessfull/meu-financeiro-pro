@@ -589,7 +589,8 @@ class App extends StatefulWidget {
   final FinanceRepository repository;
   final bool requirePin;
   final DateTime? initialDate;
-  App({super.key, FinanceRepository? repository, this.requirePin=true, this.initialDate}) : repository=repository ?? Store.instance;
+  final DateTime Function()? clock;
+  App({super.key, FinanceRepository? repository, this.requirePin=true, this.initialDate, this.clock}) : repository=repository ?? Store.instance;
   @override State<App> createState()=>_AppState();
 }
 class _AppState extends State<App> {
@@ -1362,7 +1363,7 @@ Widget _transactionCount(String count, String label, Color color) => Container(
      final income = sum(list, 'Entrada', status: 'Recebido');
      final expenses = sum(list, 'Saída', status: 'Pago');
      final pending = sum(list, 'Saída', status: 'Pendente');
-     final now = nowBrazil();
+     final now = widget.clock?.call() ?? nowBrazil();
      final current = selected.year == now.year && selected.month == now.month;
      final elapsed = current ? now.day : DateTime(selected.year, selected.month + 1, 0).day;
      final days = DateTime(selected.year, selected.month + 1, 0).day;
