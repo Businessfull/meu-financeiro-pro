@@ -162,7 +162,7 @@ class EncryptedDatabase {
     try {
       debugPrint('[SQLCIPHER-TRACE] migration: copying rows');
       await staging.transaction((transaction) async {
-        for (final table in ['transactions', 'goals', 'categories']) {
+        for (final table in ['transactions', 'goals', 'categories', 'app_settings']) {
           final rows = await old.query(table);
           counts[table] = rows.length;
           for (final row in rows) {
