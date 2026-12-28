@@ -250,7 +250,7 @@ void main() {
     var dashboardReady = false;
     for (var attempt = 0; attempt < 40; attempt++) {
       await tester.pump(const Duration(milliseconds: 250));
-      if (find.text('BEM-VINDO AO BOLSO ZEN').evaluate().isNotEmpty) {
+      if (find.text('Seu financeiro').evaluate().isNotEmpty) {
         dashboardReady = true;
         break;
       }
