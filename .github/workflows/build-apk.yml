@@ -255,16 +255,8 @@ jobs:
             adb shell monkey -p br.com.meufinanceiro.meufinanceiro 1
             sleep 10
             release_pid="$(adb shell pidof -s br.com.meufinanceiro.meufinanceiro | tr -d '\r')"
-            if [ -z "$release_pid" ]; then
-              echo "::error::O APK de produção não permaneceu ativo após a inicialização."
-              adb logcat -d -s AndroidRuntime:E
-              exit 1
-            fi
-            if adb logcat -d -s AndroidRuntime:E | grep -q "FATAL EXCEPTION"; then
-              echo "::error::O APK de produção apresentou uma exceção fatal na inicialização."
-              adb logcat -d -s AndroidRuntime:E
-              exit 1
-            fi
+            test -n "$release_pid" || { echo "::error::O APK de produção não permaneceu ativo após a inicialização."; adb logcat -d -s AndroidRuntime:E; exit 1; }
+            adb logcat -d -s AndroidRuntime:E | grep -q "FATAL EXCEPTION" && { echo "::error::O APK de produção apresentou uma exceção fatal na inicialização."; adb logcat -d -s AndroidRuntime:E; exit 1; } || true
 
       - name: Versionar lockfile e snapshots visuais
         if: always() && steps.visual-tests.outcome == 'success'
