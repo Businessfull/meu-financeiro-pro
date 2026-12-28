@@ -20,19 +20,23 @@ import 'security/pin_security.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-Future<void> main() async {
+Future<void> initializeBolsoZen() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('pt_BR');
   tzdata.initializeTimeZones();
-  runApp(
-    MaterialApp(
+}
+
+Widget buildBolsoZenApp({bool requirePin = true}) => MaterialApp(
       debugShowCheckedModeBanner: false,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: const [Locale('pt', 'BR')],
       theme: bolsoZenTheme(),
-      home: App(),
-    ),
-  );
+      home: App(requirePin: requirePin),
+    );
+
+Future<void> main() async {
+  await initializeBolsoZen();
+  runApp(buildBolsoZenApp());
 }
 
 ThemeData bolsoZenTheme() => ThemeData(

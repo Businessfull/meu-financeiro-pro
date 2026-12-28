@@ -226,8 +226,8 @@ jobs:
         with:
           api-level: 34
           arch: x86_64
-          profile: pixel_6
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -wipe-data
+          profile: pixel_2
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -wipe-data -memory 2048 -cores 2
           emulator-boot-timeout: 900
           disable-linux-hw-accel: false
           disable-animations: true

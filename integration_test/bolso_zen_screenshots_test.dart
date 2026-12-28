@@ -226,8 +226,9 @@ void main() {
     debugPrint('[CI] Início do teste de integração.');
     await _seedVisualDemoData();
     await _validateRepositoryCrudAndBackup();
-    debugPrint('[CI] Inicializando aplicativo.');
-    await app.main();
+    debugPrint('[CI] Inicializando aplicativo pelo binding de integração.');
+    await app.initializeBolsoZen();
+    await tester.pumpWidget(app.buildBolsoZenApp(requirePin: false));
     await binding.convertFlutterSurfaceToImage();
     await tester.pump(const Duration(seconds: 2));
     debugPrint('[CI] Aplicativo inicializado; verificando persistência.');
