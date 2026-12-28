@@ -972,7 +972,10 @@ class _AppState extends State<App> {
       const SizedBox(height: 6),
       Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFB1AEC2), fontSize: 12, height: 1.4)),
       const SizedBox(height: 15),
-      FilledButton.icon(onPressed: onPressed, icon: const Icon(Icons.add_rounded, size: 18), label: Text(action)),
+if (action != null && onPressed != null) ...[
+         const SizedBox(height: 15),
+         FilledButton.icon(onPressed: onPressed, icon: const Icon(Icons.add_rounded, size: 18), label: Text(action)),
+       ],
     ]),
   );
 
@@ -1829,7 +1832,7 @@ class _TxDialogState extends State<TxDialog> {
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         inputFormatters: const [BrazilianMoneyInputFormatter()],
                         onEditingComplete: normalizeAmount,
-                        decoration: field('Valor (R$)', Icons.payments_outlined, hint: 'Ex.: 2.000,00'),
+                        decoration: field('Valor (R\$)', Icons.payments_outlined, hint: 'Ex.: 2.000,00'),
                         validator: (v) => parseMoney(v ?? '') == null || parseMoney(v ?? '')! <= 0
                             ? 'Informe um valor maior que zero'
                             : null,
