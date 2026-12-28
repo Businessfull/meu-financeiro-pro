@@ -136,12 +136,12 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Gerar APK ARM64 de teste com retentativas de rede
+      - name: Gerar APK ARM64 e x86_64 para celular e emulador
         shell: bash
         run: |
           set -euo pipefail
           for attempt in 1 2 3; do
-            if flutter build apk --release --target-platform android-arm64; then
+            if flutter build apk --release --target-platform android-arm64,android-x64; then
               exit 0
             fi
             if [ "$attempt" -lt 3 ]; then
