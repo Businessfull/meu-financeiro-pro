@@ -415,6 +415,34 @@ void main() {
     });
   });
 
+  group('formatação monetária brasileira', () {
+    test('formata milhares sem exigir apagar o valor digitado', () {
+      const formatter = BrazilianMoneyInputFormatter();
+      final formatted = formatter.formatEditUpdate(
+        const TextEditingValue(text: ''),
+        const TextEditingValue(
+          text: '2000',
+          selection: TextSelection.collapsed(offset: 4),
+        ),
+      );
+      expect(formatted.text, '2.000');
+      expect(parseMoney(formatted.text), 2000);
+    });
+
+    test('mantém casas decimais digitadas e interpreta centavos', () {
+      const formatter = BrazilianMoneyInputFormatter();
+      final formatted = formatter.formatEditUpdate(
+        const TextEditingValue(text: '2.000'),
+        const TextEditingValue(
+          text: '2000,50',
+          selection: TextSelection.collapsed(offset: 7),
+        ),
+      );
+      expect(formatted.text, '2.000,50');
+      expect(parseMoney(formatted.text), 2000.50);
+    });
+  });
+
   group('tela de desbloqueio por PIN', () {
     testWidgets('campo aceita digitação e botão valida PIN incompleto', (tester) async {
       FlutterSecureStorage.setMockInitialValues({
