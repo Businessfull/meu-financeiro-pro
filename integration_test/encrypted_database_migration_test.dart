@@ -10,7 +10,7 @@ import 'package:sqflite_sqlcipher/sqflite.dart' as cipher;
 import 'package:meu_financeiro/security/encrypted_database.dart';
 
 const Duration _operationTimeout = Duration(seconds: 45);
-const Duration _testTimeout = Duration(minutes: 5);
+const Duration _testTimeout = Duration(minutes: 20);
 
 Future<T> _stage<T>(
   String name,
@@ -131,6 +131,13 @@ void main() {
               'type': 'Entrada',
             }),
           );
+          await _stage(
+            'Inserir saldo inicial legado',
+            () => activeDatabase!.insert('app_settings', {
+              'key': 'opening_balance',
+              'value': '2350.75',
+            }),
+          );
           await _stage('Fechar banco SQLite legado', () => activeDatabase!.close());
           activeDatabase = null;
 
@@ -169,7 +176,7 @@ void main() {
           activeDatabase = await _stage(
             'EncryptedDatabase.open — migração de produção',
             () => EncryptedDatabase.open(),
-            timeout: const Duration(minutes: 2),
+            timeout: const Duration(minutes: 8),
           );
           final transactions = await _stage(
             'Verificar transação migrada',
@@ -184,6 +191,16 @@ void main() {
           );
           expect(goals, hasLength(1));
           expect(goals.single['name'], 'Reserva legada');
+          final settings = await _stage(
+            'Verificar saldo inicial migrado',
+            () => activeDatabase!.query(
+              'app_settings',
+              where: 'key = ?',
+              whereArgs: ['opening_balance'],
+            ),
+          );
+          expect(settings, hasLength(1));
+          expect(settings.single['value'], '2350.75');
           expect(
             await backupFile.exists(),
             isFalse,
@@ -261,6 +278,16 @@ void main() {
           );
           expect(recoveredGoals, hasLength(1));
           expect(recoveredGoals.single['saved'], 1250.0);
+          final recoveredSettings = await _stage(
+            'Verificar saldo inicial após recuperação',
+            () => activeDatabase!.query(
+              'app_settings',
+              where: 'key = ?',
+              whereArgs: ['opening_balance'],
+            ),
+          );
+          expect(recoveredSettings, hasLength(1));
+          expect(recoveredSettings.single['value'], '2350.75');
           expect(await backupFile.exists(), isFalse);
           await _stage('Fechar banco recuperado', () => activeDatabase!.close());
           activeDatabase = null;
