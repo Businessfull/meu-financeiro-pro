@@ -11,7 +11,8 @@ on:
       - refinement/financial-integrity
 
 permissions:
-  contents: read
+  contents: write
+  actions: write
 
 concurrency:
   group: bolso-zen-android-${{ github.ref }}
@@ -118,8 +119,13 @@ jobs:
         run: flutter analyze --no-fatal-infos
 
       - name: Gerar referências visuais e executar testes automatizados
+        id: visual-tests
         run: |
-          flutter test --update-goldens test/bolso_zen_golden_test.dart
+          if [ -f test/goldens/01-inicio.png ]; then
+            flutter test test/bolso_zen_golden_test.dart
+          else
+            flutter test --update-goldens test/bolso_zen_golden_test.dart
+          fi
           flutter test
 
       - name: Publicar snapshots visuais para revisão e versionamento
@@ -231,3 +237,39 @@ jobs:
             adb shell cmd package list packages >/dev/null
             flutter drive --driver=test_driver/integration_test.dart --target=integration_test/encrypted_database_migration_test.dart -d emulator-5554
             flutter drive --driver=test_driver/integration_test.dart --target=integration_test/bolso_zen_screenshots_test.dart -d emulator-5554
+            adb uninstall br.com.meufinanceiro.meufinanceiro || true
+            adb install build/app/outputs/flutter-apk/app-release.apk
+            adb logcat -c
+            adb shell monkey -p br.com.meufinanceiro.meufinanceiro 1
+            sleep 10
+            release_pid="$(adb shell pidof -s br.com.meufinanceiro.meufinanceiro | tr -d '\r')"
+            if [ -z "$release_pid" ]; then
+              echo "::error::O APK de produção não permaneceu ativo após a inicialização."
+              adb logcat -d -s AndroidRuntime:E
+              exit 1
+            fi
+            if adb logcat -d -s AndroidRuntime:E | grep -q "FATAL EXCEPTION"; then
+              echo "::error::O APK de produção apresentou uma exceção fatal na inicialização."
+              adb logcat -d -s AndroidRuntime:E
+              exit 1
+            fi
+
+      - name: Versionar lockfile e snapshots visuais
+        if: always() && steps.visual-tests.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pubspec.lock
+          if [ -d test/goldens ]; then
+            git add test/goldens
+          fi
+          if git diff --cached --quiet; then
+            echo "Lockfile e snapshots visuais já estão versionados."
+            exit 0
+          fi
+          git commit -m "chore: pin Flutter dependencies and add golden baselines"
+          git push origin HEAD:principal
+          gh workflow run build-apk.yml --ref principal

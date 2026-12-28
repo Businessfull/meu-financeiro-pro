@@ -129,6 +129,21 @@ final brl = NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$');
 DateTime nowBrazil() => tz.TZDateTime.now(tz.getLocation('America/Sao_Paulo'));
 String formatBrazilTimestamp(String value) => DateFormat('dd/MM/yyyy HH:mm').format(tz.TZDateTime.from(DateTime.parse(value), tz.getLocation('America/Sao_Paulo')));
 String day(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
+
+double parseOpeningBalanceValue(Object? raw) {
+  final parsed = raw is num
+      ? raw.toDouble()
+      : raw is String
+          ? double.tryParse(raw)
+          : null;
+  if (parsed == null || !parsed.isFinite || parsed < 0) {
+    throw const FormatException('O saldo inicial armazenado é inválido.');
+  }
+  return parsed;
+}
+
+String backupFileName(DateTime date) =>
+    'bolso-zen-backup-${DateFormat('yyyyMMdd-HHmmss-SSS').format(date)}.bzen';
 String monthKey(DateTime d) => DateFormat('yyyy-MM').format(d);
 bool isValidIsoDate(String value) { final parsed = DateTime.tryParse(value); return parsed != null && day(parsed) == value; }
 String? parseDateInputToIso(String value) {
@@ -285,10 +300,21 @@ class Store implements FinanceRepository {
   @override Future<List<Goal>> loadGoals() => goals();
   @override Future<double> loadOpeningBalance() => openingBalance();
   static cipher.Database? _db;
-  static Future<cipher.Database> get db async {
-    if (_db != null) return _db!;
-    _db = await EncryptedDatabase.open();
-    return _db!;
+  static Future<cipher.Database>? _dbOpening;
+  static Future<cipher.Database> get db {
+    if (_db != null) return Future.value(_db!);
+    final pending = _dbOpening;
+    if (pending != null) return pending;
+    final opening = EncryptedDatabase.open();
+    _dbOpening = opening;
+    return opening.then((database) {
+      _db = database;
+      _dbOpening = null;
+      return database;
+    }, onError: (Object error, StackTrace stackTrace) {
+      _dbOpening = null;
+      Error.throwWithStackTrace(error, stackTrace);
+    });
   }
   static const openingBalanceKey = 'opening_balance';
   static Future<double> openingBalance() async {
@@ -301,14 +327,17 @@ class Store implements FinanceRepository {
       limit: 1,
     );
     if (stored.isNotEmpty) {
-      // The encrypted database is authoritative. Also remove any leftover
-      // plaintext preference from an interrupted earlier migration.
+      // Validate before removing any legacy copy; never silently turn a
+      // malformed financial value into zero.
+      final value = parseOpeningBalanceValue(stored.first['value']);
       await (await SharedPreferences.getInstance()).remove(openingBalanceKey);
-      return double.tryParse(stored.first['value'] as String) ?? 0;
+      return value;
     }
     // Migrate the legacy plaintext preference into the encrypted SQLCipher DB.
     final preferences = await SharedPreferences.getInstance();
-    final legacyValue = preferences.getDouble(openingBalanceKey) ?? 0;
+    final legacyValue = parseOpeningBalanceValue(
+      preferences.getDouble(openingBalanceKey) ?? 0,
+    );
     await database.rawInsert(
       'INSERT OR REPLACE INTO app_settings(key, value) VALUES (?, ?)',
       [openingBalanceKey, legacyValue.toString()],
@@ -729,7 +758,7 @@ class _AppState extends State<App> {
      final data = await Store.backup();
      final encrypted = await BackupCrypto.encrypt(data, password);
      final dir = await getApplicationDocumentsDirectory();
-     final file = File('${dir.path}/bolso-zen-backup-${day(nowBrazil())}.bzen');
+     final file = File('${dir.path}/${backupFileName(nowBrazil())}');
      await file.writeAsString(jsonEncode(encrypted), flush: true);
      if (!mounted) return;
      await Share.shareXFiles([XFile(file.path)], text: 'Backup criptografado do Bolso Zen');

@@ -35,6 +35,25 @@ Future<void> recoverInterruptedMigrationFiles({
   }
 }
 
+/// Restores a known-good plaintext backup after an encrypted open fails.
+/// A partial staging file is never promoted and must be discarded before retry.
+Future<void> restoreBackupAndDiscardStaging({
+  required File mainFile,
+  required File backupFile,
+  required File stagingFile,
+}) async {
+  if (!await backupFile.exists()) {
+    throw StateError('Backup de migração verificado não encontrado.');
+  }
+  if (await mainFile.exists()) {
+    await mainFile.delete();
+  }
+  await backupFile.rename(mainFile.path);
+  if (await stagingFile.exists()) {
+    await stagingFile.delete();
+  }
+}
+
 /// Opens SQLCipher and performs a one-time, verified migration of the old
 /// plaintext database. The plaintext file is retained until the encrypted
 /// copy has been reopened and its row counts verified.
@@ -93,16 +112,19 @@ class EncryptedDatabase {
       debugPrint('[SQLCIPHER-TRACE] open: opening final encrypted database');
       database = await cipher.openDatabase(path, password: key);
       debugPrint('[SQLCIPHER-TRACE] open: final encrypted database opened');
-      await database.rawQuery('PRAGMA cipher_version');
+      await _requireSqlCipher(database);
     } catch (_) {
       // If a previous swap was interrupted or the encrypted file is damaged,
       // restore the retained plaintext source and retry the verified migration.
       if (!await backupFile.exists()) rethrow;
-      if (await mainFile.exists()) await mainFile.delete();
-      await backupFile.rename(path);
+      await restoreBackupAndDiscardStaging(
+        mainFile: mainFile,
+        backupFile: backupFile,
+        stagingFile: stagingFile,
+      );
       await _migratePlaintext(path: path, stagingPath: stagingPath, key: key);
       database = await cipher.openDatabase(path, password: key);
-      await database.rawQuery('PRAGMA cipher_version');
+      await _requireSqlCipher(database);
     }
     debugPrint('[SQLCIPHER-TRACE] open: ensuring default categories');
     await _ensureDefaultCategories(database);
@@ -138,6 +160,14 @@ class EncryptedDatabase {
       onCreate: (database, version) => _createSchema(database),
     );
     await db.close();
+  }
+
+  static Future<void> _requireSqlCipher(cipher.Database database) async {
+    final rows = await database.rawQuery('PRAGMA cipher_version');
+    final version = rows.isEmpty ? null : rows.first.values.first;
+    if (version == null || version.toString().trim().isEmpty) {
+      throw StateError('A conexão aberta não confirmou o uso de SQLCipher.');
+    }
   }
 
   static Future<void> _migratePlaintext({
@@ -180,6 +210,7 @@ class EncryptedDatabase {
     final verify = await cipher.openDatabase(stagingPath, password: key);
     debugPrint('[SQLCIPHER-TRACE] migration: staging reopened');
     try {
+      await _requireSqlCipher(verify);
       for (final entry in counts.entries) {
         final result = await verify.rawQuery('SELECT COUNT(*) AS total FROM ${entry.key}');
         final actual = (result.single['total'] as int?) ?? -1;

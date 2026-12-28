@@ -20,16 +20,26 @@ Future<void> _seedVisualDemoData() async {
     app.Tx(type: 'Saída', date: _date(today), category: 'Assinaturas', description: '[CI DEMO] Netflix', status: 'Pago', amount: 43.90),
     app.Tx(type: 'Saída', date: _date(today), category: 'Assinaturas', description: '[CI DEMO] Spotify', status: 'Pago', amount: 21.90),
     app.Tx(type: 'Saída', date: _date(today), category: 'Alimentação', description: '[CI DEMO] Starbucks', status: 'Pago', amount: 27.90),
-    app.Tx(type: 'Saída', date: _date(today), category: 'Compras', description: '[CI DEMO] Amazon', status: 'Pago', amount: 129.90),
-    app.Tx(type: 'Saída', date: _date(today), category: 'Supermercado', description: '[CI DEMO] Walmart', status: 'Pago', amount: 278.45),
-    app.Tx(type: 'Saída', date: _date(today), category: 'Compras', description: '[CI DEMO] Mercado Livre', status: 'Pago', amount: 199.90),
+    app.Tx(type: 'Saída', date: _date(today), category: 'Compras pessoais', description: '[CI DEMO] Amazon', status: 'Pago', amount: 129.90),
+    app.Tx(type: 'Saída', date: _date(today), category: 'Alimentação', description: '[CI DEMO] Walmart', status: 'Pago', amount: 278.45),
+    app.Tx(type: 'Saída', date: _date(today), category: 'Compras pessoais', description: '[CI DEMO] Mercado Livre', status: 'Pago', amount: 199.90),
     app.Tx(type: 'Saída', date: _date(today), category: 'Alimentação', description: '[CI DEMO] iFood', status: 'Pendente', amount: 37.80),
     app.Tx(type: 'Saída', date: _date(today), category: 'Transporte', description: '[CI DEMO] Uber', status: 'Pago', amount: 28.50),
   ];
 
   // One SQLCipher transaction avoids repeatedly opening/locking the encrypted
   // database while the Flutter Driver is waiting for the test result.
-  final database = await app.Store.db;
+  final openedDatabases = await Future.wait([
+    app.Store.db,
+    app.Store.db,
+    app.Store.db,
+  ]);
+  expect(
+    openedDatabases.every((database) => identical(database, openedDatabases.first)),
+    isTrue,
+    reason: 'Chamadas simultâneas abriram conexões SQLCipher diferentes.',
+  );
+  final database = openedDatabases.first;
   await database.transaction((txn) async {
     final oldTransactions = await txn.query(
       'transactions',
@@ -40,6 +50,11 @@ Future<void> _seedVisualDemoData() async {
     for (final row in oldTransactions) {
       await txn.delete('transactions', where: 'id = ?', whereArgs: [row['id']]);
     }
+    await txn.delete(
+      'transactions',
+      where: 'description LIKE ?',
+      whereArgs: ['[CI FLOW] %'],
+    );
     final oldGoals = await txn.query(
       'goals',
       columns: ['id'],
@@ -83,6 +98,122 @@ Future<void> _settleUi(WidgetTester tester, String stage) async {
   debugPrint('[CI] Interface estabilizada: $stage');
 }
 
+Future<void> _validateRepositoryCrudAndBackup() async {
+  final date = _date(tz.TZDateTime.now(tz.getLocation('America/Sao_Paulo')).day);
+  final temporaryTransaction = app.Tx(
+    type: 'Saída',
+    date: date,
+    category: 'Alimentação',
+    description: '[CI CRUD] lançamento temporário',
+    status: 'Pago',
+    amount: 9.99,
+  );
+  await app.Store.saveTx(temporaryTransaction);
+  final transactionId = temporaryTransaction.id;
+  expect(transactionId, isNotNull);
+  temporaryTransaction.description = '[CI CRUD] lançamento editado';
+  await app.Store.saveTx(temporaryTransaction);
+  expect(
+    (await app.Store.txs()).any((item) =>
+        item.id == transactionId && item.description == '[CI CRUD] lançamento editado'),
+    isTrue,
+  );
+  await app.Store.deleteTx(transactionId!);
+  expect((await app.Store.txs()).any((item) => item.id == transactionId), isFalse);
+
+  final temporaryGoal = app.Goal(
+    name: '[CI CRUD] meta temporária',
+    deadline: date,
+    target: 100,
+    saved: 10,
+  );
+  await app.Store.saveGoal(temporaryGoal);
+  final goalId = temporaryGoal.id;
+  expect(goalId, isNotNull);
+  temporaryGoal.saved = 20;
+  await app.Store.saveGoal(temporaryGoal);
+  expect(
+    (await app.Store.goals()).singleWhere((item) => item.id == goalId).saved,
+    20,
+  );
+  await app.Store.deleteGoal(goalId!);
+  expect((await app.Store.goals()).any((item) => item.id == goalId), isFalse);
+
+  final database = await app.Store.db;
+  expect(await app.Store.addCategory('CI Categoria Temporária', 'Saída'), isTrue);
+  expect(await app.Store.addCategory('  ci   categoria temporária  ', 'Saída'), isFalse);
+  await database.delete(
+    'categories',
+    where: 'name = ? AND type = ?',
+    whereArgs: ['CI Categoria Temporária', 'Saída'],
+  );
+
+  final beforeRestore = await app.Store.backup();
+  await app.Store.restore(beforeRestore);
+  final afterRestore = await app.Store.backup();
+  expect(afterRestore['initialBalance'], beforeRestore['initialBalance']);
+  expect(
+    (afterRestore['transactions'] as List).length,
+    (beforeRestore['transactions'] as List).length,
+  );
+  expect(
+    (afterRestore['goals'] as List).length,
+    (beforeRestore['goals'] as List).length,
+  );
+  expect(
+    (afterRestore['categories'] as List).length,
+    (beforeRestore['categories'] as List).length,
+  );
+}
+
+Future<void> _fillTransactionDialog(
+  WidgetTester tester,
+  String descriptionText,
+) async {
+  final amountField = find.byWidgetPredicate(
+    (widget) => widget is TextFormField && widget.decoration.labelText == 'Valor',
+  );
+  final descriptionField = find.byWidgetPredicate(
+    (widget) => widget is TextFormField && widget.decoration.labelText == 'Descrição',
+  );
+  expect(amountField, findsOneWidget);
+  expect(descriptionField, findsOneWidget);
+  await tester.enterText(amountField, '12,50');
+  await tester.enterText(descriptionField, descriptionText);
+}
+
+Future<void> _validateMultiAddFlow(WidgetTester tester) async {
+  final addButton = find.byType(FloatingActionButton);
+  expect(addButton, findsOneWidget,
+      reason: 'O botão de adicionar deve permanecer disponível em Lançamentos.');
+  await tester.tap(addButton);
+  await tester.pumpAndSettle();
+  expect(find.text('Novo lançamento'), findsOneWidget);
+
+  await _fillTransactionDialog(tester, '[CI FLOW] Primeiro lançamento');
+  final saveAndNew = find.text('Salvar e novo');
+  await tester.ensureVisible(saveAndNew);
+  await tester.tap(saveAndNew);
+  await tester.pumpAndSettle();
+  expect(find.text('Novo lançamento'), findsOneWidget);
+  expect(
+    (await app.Store.txs()).any((item) => item.description == '[CI FLOW] Primeiro lançamento'),
+    isTrue,
+    reason: 'O primeiro lançamento não foi salvo antes de abrir o segundo formulário.',
+  );
+
+  await _fillTransactionDialog(tester, '[CI FLOW] Segundo lançamento');
+  final save = find.text('Salvar lançamento');
+  await tester.ensureVisible(save);
+  await tester.tap(save);
+  await tester.pumpAndSettle();
+  final saved = await app.Store.txs();
+  expect(saved.any((item) => item.description == '[CI FLOW] Primeiro lançamento'), isTrue);
+  expect(saved.any((item) => item.description == '[CI FLOW] Segundo lançamento'), isTrue);
+  expect(find.byType(FloatingActionButton), findsOneWidget,
+      reason: 'O botão de adicionar sumiu após salvar os lançamentos.');
+}
+
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -92,6 +223,7 @@ void main() {
     // against _AppState.initState/_load on the emulator.
     debugPrint('[CI] Início do teste de integração.');
     await _seedVisualDemoData();
+    await _validateRepositoryCrudAndBackup();
     debugPrint('[CI] Inicializando aplicativo.');
     await app.main();
     await binding.convertFlutterSurfaceToImage();
@@ -154,6 +286,10 @@ void main() {
           reason: 'A aba ${entry.key} não está disponível na navegação.');
       await tester.tap(destination);
       await _settleUi(tester, 'aba ${entry.key}');
+      if (entry.key == 'Lançamentos') {
+        await _validateMultiAddFlow(tester);
+        await _settleUi(tester, 'lançamentos após múltiplos registros');
+      }
 
       final navigation = tester.widget<NavigationBar>(
         find.byType(NavigationBar),

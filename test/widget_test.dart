@@ -77,6 +77,27 @@ void main() {
     });
   });
 
+  group('integridade do saldo inicial', () {
+    test('aceita valores válidos e rejeita dados financeiros inválidos', () {
+      expect(parseOpeningBalanceValue('2350.75'), 2350.75);
+      expect(parseOpeningBalanceValue(0), 0);
+      expect(() => parseOpeningBalanceValue('-1'), throwsFormatException);
+      expect(() => parseOpeningBalanceValue('NaN'), throwsFormatException);
+      expect(() => parseOpeningBalanceValue(double.infinity), throwsFormatException);
+      expect(() => parseOpeningBalanceValue('inválido'), throwsFormatException);
+    });
+  });
+
+  group('nome de arquivo de backup', () {
+    test('gera nomes distintos para backups feitos no mesmo dia', () {
+      final first = backupFileName(DateTime(2026, 12, 28, 12, 0, 0, 100));
+      final second = backupFileName(DateTime(2026, 12, 28, 12, 0, 0, 101));
+      expect(first, isNot(second));
+      expect(first, startsWith('bolso-zen-backup-20261228-'));
+      expect(first, endsWith('.bzen'));
+    });
+  });
+
   group('identidade visual de estabelecimentos', () {
     test('reconhece marcas populares e mantém identidade por categoria', () {
       expect(merchantIdentity('Netflix mensal', 'Assinaturas').mark, 'N');

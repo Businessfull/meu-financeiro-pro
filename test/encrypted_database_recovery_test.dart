@@ -142,6 +142,25 @@ void main() {
   );
 
   test(
+    'restores the verified backup and removes stale staging after a corrupt main file',
+    () async {
+      await mainFile.writeAsString('corrupt-encrypted-main');
+      await backupFile.writeAsString('known-good-plaintext-backup');
+      await stagingFile.writeAsString('partial-encrypted-staging');
+
+      await restoreBackupAndDiscardStaging(
+        mainFile: mainFile,
+        backupFile: backupFile,
+        stagingFile: stagingFile,
+      );
+
+      expect(await mainFile.readAsString(), 'known-good-plaintext-backup');
+      expect(await backupFile.exists(), isFalse);
+      expect(await stagingFile.exists(), isFalse);
+    },
+  );
+
+  test(
     'does nothing when no migration files exist',
     () async {
       await recover();
