@@ -188,10 +188,12 @@ class BrazilianMoneyInputFormatter extends TextInputFormatter {
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    final safeOffset = newValue.selection.extentOffset.clamp(0, newValue.text.length);
-    final digitsBeforeCursor = RegExp(r'\\d')
-        .allMatches(newValue.text.substring(0, safeOffset))
-        .length;
+    final safeOffset = newValue.selection.extentOffset
+        .clamp(0, newValue.text.length)
+        .toInt();
+    final beforeCursor = newValue.text.substring(0, safeOffset);
+    final digitsBeforeCursor = RegExp(r'\d').allMatches(beforeCursor).length;
+    final commaBeforeCursor = beforeCursor.contains(',');
     final raw = newValue.text.replaceAll(RegExp(r'[^0-9,]'), '');
     if (raw.isEmpty) return const TextEditingValue(text: '');
 
@@ -207,12 +209,20 @@ class BrazilianMoneyInputFormatter extends TextInputFormatter {
     final fraction = fractionRaw.substring(0, min(2, fractionRaw.length));
     final formatted = hasDecimal ? '$whole,$fraction' : whole;
 
-    // Keep the caret near the same digit when the thousands separator appears.
+    // Keep the caret beside the same digit while grouping separators appear.
     var caret = 0;
-    var seenDigits = 0;
-    while (caret < formatted.length && seenDigits < digitsBeforeCursor) {
-      if (RegExp(r'\\d').hasMatch(formatted[caret])) seenDigits++;
-      caret++;
+    if (commaBeforeCursor && hasDecimal) {
+      final decimalIndex = formatted.indexOf(',');
+      final fractionDigitsBeforeCursor = RegExp(r'\d')
+          .allMatches(beforeCursor.substring(beforeCursor.indexOf(',') + 1))
+          .length;
+      caret = decimalIndex + 1 + fractionDigitsBeforeCursor;
+    } else {
+      var seenDigits = 0;
+      while (caret < formatted.length && seenDigits < digitsBeforeCursor) {
+        if (RegExp(r'\d').hasMatch(formatted[caret])) seenDigits++;
+        caret++;
+      }
     }
     if (digitsBeforeCursor == 0 && safeOffset == 0) caret = 0;
     return TextEditingValue(
