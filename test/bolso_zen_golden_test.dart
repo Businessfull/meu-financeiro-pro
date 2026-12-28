@@ -81,7 +81,7 @@ void main() {
         repository: MemoryFinanceRepository(),
         requirePin: false,
         initialDate: DateTime(2026, 12, 24),
-        clock: () => DateTime(2026, 12, 24),
+        clock: () => DateTime(2026, 12, 27),
       ),
     ));
     await tester.pumpAndSettle();
