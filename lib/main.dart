@@ -182,18 +182,43 @@ String moneyInputText(num value) => NumberFormat('#,##0.00', 'pt_BR').format(val
 
 class BrazilianMoneyInputFormatter extends TextInputFormatter {
   const BrazilianMoneyInputFormatter();
+
   @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final safeOffset = newValue.selection.extentOffset.clamp(0, newValue.text.length);
+    final digitsBeforeCursor = RegExp(r'\\d')
+        .allMatches(newValue.text.substring(0, safeOffset))
+        .length;
     final raw = newValue.text.replaceAll(RegExp(r'[^0-9,]'), '');
     if (raw.isEmpty) return const TextEditingValue(text: '');
+
     final comma = raw.indexOf(',');
     final hasDecimal = comma >= 0;
     final wholeRaw = hasDecimal ? raw.substring(0, comma) : raw;
-    final fractionRaw = hasDecimal ? raw.substring(comma + 1).replaceAll(',', '') : '';
-    final whole = NumberFormat('#,##0', 'pt_BR').format(int.tryParse(wholeRaw.isEmpty ? '0' : wholeRaw) ?? 0);
+    final fractionRaw = hasDecimal
+        ? raw.substring(comma + 1).replaceAll(',', '')
+        : '';
+    final wholeDigits = wholeRaw.isEmpty ? '0' : wholeRaw;
+    final whole = NumberFormat('#,##0', 'pt_BR')
+        .format(int.tryParse(wholeDigits) ?? 0);
     final fraction = fractionRaw.substring(0, min(2, fractionRaw.length));
-    final text = hasDecimal ? '$whole,$fraction' : whole;
-    return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+    final formatted = hasDecimal ? '$whole,$fraction' : whole;
+
+    // Keep the caret near the same digit when the thousands separator appears.
+    var caret = 0;
+    var seenDigits = 0;
+    while (caret < formatted.length && seenDigits < digitsBeforeCursor) {
+      if (RegExp(r'\\d').hasMatch(formatted[caret])) seenDigits++;
+      caret++;
+    }
+    if (digitsBeforeCursor == 0 && safeOffset == 0) caret = 0;
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: caret),
+    );
   }
 }
 
@@ -926,7 +951,7 @@ class _AppState extends State<App> {
       ),
     );
   }
-      Widget _emptyPanel({required IconData icon, required String title, required String subtitle, required String action, required VoidCallback onPressed}) => Container(
+      Widget _emptyPanel({required IconData icon, required String title, required String subtitle, String? action, VoidCallback? onPressed}) => Container(
     width: double.infinity,
     padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 26),
     decoration: BoxDecoration(color: const Color(0xFF191A2B), borderRadius: BorderRadius.circular(21), border: Border.all(color: const Color(0xFF302E46))),
@@ -1164,7 +1189,7 @@ Widget _heroAmount(String label, double value, IconData icon) => Column(
         ]),
       ])),
       Expanded(child: filtered.isEmpty
-        ? Center(child: _emptyPanel(icon: Icons.manage_search_rounded, title: txs.isEmpty ? 'Nenhum lançamento ainda' : 'Nada encontrado', subtitle: txs.isEmpty ? 'Registre uma entrada ou despesa para começar.' : 'Experimente buscar por outro termo.', action: 'Novo lançamento', onPressed: () => addTx()))
+        ? Center(child: _emptyPanel(icon: Icons.manage_search_rounded, title: txs.isEmpty ? 'Nenhum lançamento ainda' : 'Nada encontrado', subtitle: txs.isEmpty ? 'Registre uma entrada ou despesa para começar.' : 'Experimente buscar por outro termo.'))
         : ListView.builder(
             padding: const EdgeInsets.fromLTRB(16, 2, 16, 108),
             itemCount: filtered.length,
@@ -1655,112 +1680,245 @@ class _TxDialogState extends State<TxDialog> {
         focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(15), borderSide: const BorderSide(color: blue, width: 1.8)));
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: const Color(0xFF191A2B),
-    surfaceTintColor: const Color(0xFF191A2B),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
-    titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 8),
-    contentPadding: const EdgeInsets.fromLTRB(22, 8, 22, 8),
-    actionsPadding: const EdgeInsets.fromLTRB(22, 8, 22, 20),
-    title: Row(children: [
-      Container(width: 44, height: 44, decoration: BoxDecoration(color: blue.withOpacity(.10), borderRadius: BorderRadius.circular(14)),
-        child: Icon(widget.old == null ? Icons.add_card_rounded : Icons.edit_note_rounded, color: blue)),
-      const SizedBox(width: 12),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(widget.old == null ? 'Novo lançamento' : 'Editar lançamento', style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: const Color(0xFFF0F1F5))),
-        const SizedBox(height: 2),
-        const Text('Preencha os detalhes da movimentação', style: TextStyle(fontSize: 12, color: Color(0xFFB1AEC2), fontWeight: FontWeight.w500)),
-      ])),
-    ]),
-    content: SizedBox(
-      width: dialogContentWidth(MediaQuery.sizeOf(context).width),
-      height: min(MediaQuery.sizeOf(context).height * 0.68, 560),
-      child: SingleChildScrollView(
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        child: Form(key: form, child: Column(mainAxisSize: MainAxisSize.min, children: [
-      DropdownButtonFormField<String>(value: type, decoration: field('Tipo de movimentação', Icons.swap_vert_rounded),
-        items: const [DropdownMenuItem(value: 'Entrada', child: Text('Entrada')), DropdownMenuItem(value: 'Saída', child: Text('Saída'))],
-        onChanged: (v) async {
-          if (v == null || v == type) return;
-          final request = ++categoryRequest;
-          setState(() {
-            type = v;
-            status = type == 'Entrada' ? 'Recebido' : 'Pago';
-            cats = [];
-            category = '';
-          });
-          try {
-            final next = await Store.categories(v);
-            if (!mounted || request != categoryRequest || type != v) return;
-            setState(() {
-              cats = next;
-              category = cats.isEmpty ? '' : cats.first;
-            });
-          } catch (error, stackTrace) {
-            debugPrint('Falha ao trocar categorias: $error');
-            debugPrintStack(stackTrace: stackTrace);
-            if (mounted && request == categoryRequest) {
-              msg(context, 'Não foi possível carregar as categorias.');
-            }
-          }
-        }),
-      const SizedBox(height: 12),
-      TextFormField(controller: amount, keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        inputFormatters: const [BrazilianMoneyInputFormatter()],
-        onEditingComplete: normalizeAmount,
-        decoration: field('Valor', Icons.payments_outlined, hint: '0,00'),
-        validator: (v) => parseMoney(v ?? '') == null || parseMoney(v ?? '')! <= 0 ? 'Informe um valor maior que zero' : null),
-      const SizedBox(height: 12),
-      TextFormField(controller: description, textCapitalization: TextCapitalization.sentences, decoration: field('Descrição', Icons.edit_outlined, hint: 'Ex.: Compra no mercado'), validator: (v) => (v ?? '').trim().isEmpty ? 'Informe uma descrição' : null),
-      const SizedBox(height: 12),
-      DropdownButtonFormField<String>(value: cats.contains(category) ? category : null, decoration: field('Categoria', Icons.category_outlined),
-        items: cats.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) { category = v ?? ''; }),
-      const SizedBox(height: 12),
-      DropdownButtonFormField<String>(value: status, decoration: field('Situação', Icons.flag_outlined),
-        items: (type == 'Entrada' ? ['Recebido', 'Pendente'] : ['Pago', 'Pendente']).map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(), onChanged: (v) { status = v!; }),
-      const SizedBox(height: 12),
-      TextFormField(controller: dateController, readOnly: true, onTap: pickTransactionDate, decoration: field('Data da movimentação', Icons.calendar_today_outlined, hint: 'DD/MM/AAAA').copyWith(suffixIcon: IconButton(tooltip: 'Escolher data', onPressed: pickTransactionDate, icon: const Icon(Icons.edit_calendar_outlined))), validator: (v) => parseDateInputToIso(v ?? '') != null ? null : 'Escolha uma data válida'),
-      const SizedBox(height: 12),
-      TextFormField(controller: notes, maxLines: 2, decoration: field('Observações (opcional)', Icons.notes_rounded)),
-        ])),
-      ),
-    ),
-    actions: [
-      OutlinedButton(
-        onPressed: () => Navigator.pop(context),
-        style: OutlinedButton.styleFrom(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final availableHeight = min(
+      680.0,
+      media.size.height - media.viewInsets.bottom - 32,
+    );
+    final isNew = widget.old == null;
+
+    Future<void> save({required bool addAnother}) async {
+      if (!form.currentState!.validate() || category.isEmpty || !mounted) {
+        if (category.isEmpty && mounted) {
+          msg(context, 'Escolha uma categoria para continuar.');
+        }
+        return;
+      }
+      final transaction = Tx(
+        id: draftId ?? widget.old?.id,
+        type: type,
+        date: parseDateInputToIso(dateController.text)!,
+        category: category,
+        description: description.text.trim(),
+        amount: parseMoney(amount.text)!,
+        status: status,
+        notes: notes.text.trim(),
+        createdAt: widget.old?.createdAt,
+      );
+      Navigator.pop(
+        context,
+        TxDialogResult(transaction, addAnother: addAnother),
+      );
+    }
+
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      backgroundColor: const Color(0xFF191A2B),
+      surfaceTintColor: const Color(0xFF191A2B),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+      child: SizedBox(
+        width: dialogContentWidth(media.size.width),
+        height: availableHeight,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 16, 14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: blue.withOpacity(.12),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      isNew ? Icons.add_card_rounded : Icons.edit_note_rounded,
+                      color: blue,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isNew ? 'Novo lançamento' : 'Editar lançamento',
+                          style: const TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFFF0F1F5),
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        const Text(
+                          'Preencha os detalhes da movimentação',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFFB1AEC2),
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Fechar',
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close_rounded),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                child: Form(
+                  key: form,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      DropdownButtonFormField<String>(
+                        value: type,
+                        decoration: field('Tipo de movimentação', Icons.swap_vert_rounded),
+                        items: const [
+                          DropdownMenuItem(value: 'Entrada', child: Text('Entrada')),
+                          DropdownMenuItem(value: 'Saída', child: Text('Saída')),
+                        ],
+                        onChanged: (v) async {
+                          if (v == null || v == type) return;
+                          final request = ++categoryRequest;
+                          setState(() {
+                            type = v;
+                            status = type == 'Entrada' ? 'Recebido' : 'Pago';
+                            cats = [];
+                            category = '';
+                          });
+                          try {
+                            final next = await Store.categories(v);
+                            if (!mounted || request != categoryRequest || type != v) return;
+                            setState(() {
+                              cats = next;
+                              category = cats.isEmpty ? '' : cats.first;
+                            });
+                          } catch (error, stackTrace) {
+                            debugPrint('Falha ao trocar categorias: $error');
+                            debugPrintStack(stackTrace: stackTrace);
+                            if (mounted && request == categoryRequest) {
+                              msg(context, 'Não foi possível carregar as categorias.');
+                            }
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        controller: amount,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        inputFormatters: const [BrazilianMoneyInputFormatter()],
+                        onEditingComplete: normalizeAmount,
+                        decoration: field('Valor (R$)', Icons.payments_outlined, hint: 'Ex.: 2.000,00'),
+                        validator: (v) => parseMoney(v ?? '') == null || parseMoney(v ?? '')! <= 0
+                            ? 'Informe um valor maior que zero'
+                            : null,
+                      ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        controller: description,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: field('Descrição', Icons.edit_outlined, hint: 'Ex.: Compra no mercado'),
+                        validator: (v) => (v ?? '').trim().isEmpty ? 'Informe uma descrição' : null,
+                      ),
+                      const SizedBox(height: 14),
+                      DropdownButtonFormField<String>(
+                        value: cats.contains(category) ? category : null,
+                        decoration: field('Categoria', Icons.category_outlined),
+                        items: cats.map((e) => DropdownMenuItem(value: e, child: Text(e))).toList(),
+                        onChanged: (v) => setState(() => category = v ?? ''),
+                      ),
+                      const SizedBox(height: 14),
+                      DropdownButtonFormField<String>(
+                        value: status,
+                        decoration: field('Situação', Icons.flag_outlined),
+                        items: (type == 'Entrada' ? ['Recebido', 'Pendente'] : ['Pago', 'Pendente'])
+                            .map((e) => DropdownMenuItem(value: e, child: Text(e)))
+                            .toList(),
+                        onChanged: (v) => setState(() => status = v ?? status),
+                      ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        controller: dateController,
+                        readOnly: true,
+                        onTap: pickTransactionDate,
+                        decoration: field('Data da movimentação', Icons.calendar_today_outlined)
+                            .copyWith(suffixIcon: IconButton(
+                              tooltip: 'Escolher data',
+                              onPressed: pickTransactionDate,
+                              icon: const Icon(Icons.edit_calendar_outlined),
+                            )),
+                        validator: (v) => parseDateInputToIso(v ?? '') != null
+                            ? null
+                            : 'Escolha uma data válida',
+                      ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        controller: notes,
+                        maxLines: 2,
+                        decoration: field('Observações (opcional)', Icons.notes_rounded),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const Divider(height: 1),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (isNew) ...[
+                    OutlinedButton.icon(
+                      onPressed: () => save(addAnother: true),
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('Salvar e adicionar outro'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(46),
+                        foregroundColor: const Color(0xFFC39BFF),
+                        side: const BorderSide(color: Color(0xFF60418B)),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  Row(
+                    children: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Cancelar'),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: () => save(addAnother: false),
+                          icon: const Icon(Icons.check_rounded, size: 18),
+                          label: const Text('Salvar lançamento'),
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(48),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-        child: const Text('Cancelar'),
       ),
-      if (widget.old == null)
-        OutlinedButton.icon(
-          onPressed: () {
-            if (!form.currentState!.validate() || category.isEmpty || !mounted) return;
-            final transaction = Tx(
-              type: type,
-              date: parseDateInputToIso(dateController.text)!,
-              category: category,
-              description: description.text.trim(),
-              amount: parseMoney(amount.text)!,
-              status: status,
-              notes: notes.text.trim(),
-            );
-            Navigator.pop(context, TxDialogResult(transaction, addAnother: true));
-          },
-          icon: const Icon(Icons.add_rounded, size: 18),
-          label: const Text('Salvar e novo'),
-        ),
-      FilledButton.icon(onPressed: () async {
-        if (!form.currentState!.validate() || category.isEmpty) return;
-        if (!mounted) return;
-        Navigator.pop(context, TxDialogResult(Tx(id: draftId ?? widget.old?.id, type: type, date: parseDateInputToIso(dateController.text)!, category: category, description: description.text.trim(), amount: parseMoney(amount.text)!, status: status, notes: notes.text.trim(), createdAt: widget.old?.createdAt)));
-      },
-        style: FilledButton.styleFrom(backgroundColor: const Color(0xFF9B5CFF), foregroundColor: const Color(0xFFFFFFFF), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)), padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13)),
-        icon: const Icon(Icons.check_rounded, size: 18), label: const Text('Salvar lançamento')),
-    ],
-  );
+    );
+  }
 }
 
 class GoalDialog extends StatefulWidget {
