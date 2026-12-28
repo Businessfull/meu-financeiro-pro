@@ -188,9 +188,12 @@ class EncryptedDatabase {
         }
       }
       final cipherIntegrity = await verify.rawQuery('PRAGMA cipher_integrity_check');
-      if (cipherIntegrity.isEmpty ||
-          cipherIntegrity.any((row) => row.values.any((value) => value != 'ok'))) {
-        throw StateError('A verificação de integridade SQLCipher falhou.');
+      // SQLCipher returns zero rows when every page HMAC is valid. Each
+      // returned row describes an integrity error; an empty result is success.
+      if (cipherIntegrity.isNotEmpty) {
+        throw StateError(
+          'A verificação de integridade SQLCipher encontrou erros: $cipherIntegrity',
+        );
       }
       final sqliteIntegrity = await verify.rawQuery('PRAGMA integrity_check');
       if (sqliteIntegrity.isEmpty ||
