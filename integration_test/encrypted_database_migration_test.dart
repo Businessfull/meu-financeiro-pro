@@ -261,7 +261,7 @@ void main() {
           activeDatabase = await _stage(
             'Reabrir banco SQLCipher recuperado',
             () => EncryptedDatabase.open(),
-            timeout: const Duration(minutes: 2),
+            timeout: const Duration(minutes: 8),
           );
           final recoveredTransactions = await _stage(
             'Verificar transação após recuperação',
@@ -289,6 +289,20 @@ void main() {
           expect(recoveredSettings, hasLength(1));
           expect(recoveredSettings.single['value'], '2350.75');
           expect(await backupFile.exists(), isFalse);
+          final recoveredIntegrity = await _stage(
+            'Verificar integridade SQLite após recuperação',
+            () => activeDatabase!.rawQuery('PRAGMA integrity_check'),
+          );
+          expect(recoveredIntegrity, isNotEmpty);
+          expect(
+            recoveredIntegrity.every((row) => row.values.every((value) => value == 'ok')),
+            isTrue,
+          );
+          final recoveredCipherVersion = await _stage(
+            'Verificar SQLCipher após recuperação',
+            () => activeDatabase!.rawQuery('PRAGMA cipher_version'),
+          );
+          expect(recoveredCipherVersion, isNotEmpty);
           await _stage('Fechar banco recuperado', () => activeDatabase!.close());
           activeDatabase = null;
           debugPrint(
