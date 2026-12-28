@@ -106,6 +106,14 @@ jobs:
       - name: Instalar dependências
         run: flutter pub get
 
+      - name: Publicar lockfile de dependências resolvidas
+        uses: actions/upload-artifact@v4
+        with:
+          name: bolso-zen-dependency-lock
+          path: pubspec.lock
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Análise estática
         run: flutter analyze --no-fatal-infos
 
