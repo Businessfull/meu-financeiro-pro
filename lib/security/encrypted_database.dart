@@ -187,9 +187,15 @@ class EncryptedDatabase {
           throw StateError('Falha na migração: contagem divergente em ${entry.key}.');
         }
       }
-      final integrity = await verify.rawQuery('PRAGMA cipher_integrity_check');
-      if (integrity.isNotEmpty && integrity.any((row) => row.values.any((value) => value != 'ok'))) {
+      final cipherIntegrity = await verify.rawQuery('PRAGMA cipher_integrity_check');
+      if (cipherIntegrity.isEmpty ||
+          cipherIntegrity.any((row) => row.values.any((value) => value != 'ok'))) {
         throw StateError('A verificação de integridade SQLCipher falhou.');
+      }
+      final sqliteIntegrity = await verify.rawQuery('PRAGMA integrity_check');
+      if (sqliteIntegrity.isEmpty ||
+          sqliteIntegrity.any((row) => row.values.any((value) => value != 'ok'))) {
+        throw StateError('A verificação estrutural SQLite falhou.');
       }
     } finally {
       await verify.close();
