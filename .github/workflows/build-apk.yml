@@ -8,6 +8,7 @@ on:
       - security/hardening
       - design/bolso-zen-visual-refresh
       - refactor/golden-tests-repository
+      - fix/golden-analysis-diagnostics
       - refinement/financial-integrity
 
 permissions:
@@ -127,6 +128,17 @@ jobs:
             flutter test --update-goldens test/bolso_zen_golden_test.dart
           fi
           flutter test
+
+      - name: Publicar diagnóstico dos testes visuais quando falharem
+        if: failure() && steps.visual-tests.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: bolso-zen-golden-failure-diagnostics
+          path: |
+            test/failures/**
+            test/goldens/04-analises.png
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Publicar snapshots visuais para revisão e versionamento
         uses: actions/upload-artifact@v4
