@@ -114,6 +114,14 @@ jobs:
           flutter test --update-goldens test/bolso_zen_golden_test.dart
           flutter test
 
+      - name: Publicar snapshots visuais para revisão e versionamento
+        uses: actions/upload-artifact@v4
+        with:
+          name: bolso-zen-golden-baselines
+          path: test/goldens/*.png
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Gerar APK ARM64 de teste com retentativas de rede
         shell: bash
         run: |
@@ -214,3 +222,4 @@ jobs:
             test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1"
             adb shell cmd package list packages >/dev/null
             flutter drive --driver=test_driver/integration_test.dart --target=integration_test/encrypted_database_migration_test.dart -d emulator-5554
+            flutter drive --driver=test_driver/integration_test.dart --target=integration_test/bolso_zen_screenshots_test.dart -d emulator-5554
