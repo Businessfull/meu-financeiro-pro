@@ -170,18 +170,17 @@ Future<void> _fillTransactionDialog(
   WidgetTester tester,
   String descriptionText,
 ) async {
-  final amountField = find.ancestor(
-    of: find.text('Valor'),
+  final dialog = find.byType(Dialog);
+  final fields = find.descendant(
+    of: dialog,
     matching: find.byType(TextFormField),
   );
-  final descriptionField = find.ancestor(
-    of: find.text('Descrição'),
-    matching: find.byType(TextFormField),
-  );
-  expect(amountField, findsOneWidget);
-  expect(descriptionField, findsOneWidget);
-  await tester.enterText(amountField, '12,50');
-  await tester.enterText(descriptionField, descriptionText);
+  // TxDialog renders amount and description as the first two TextFormFields.
+  // Their labels are InputDecoration.labelText values, not Text widgets, so
+  // searching for Text('Valor') cannot locate their ancestors.
+  expect(fields, findsNWidgets(4));
+  await tester.enterText(fields.at(0), '12,50');
+  await tester.enterText(fields.at(1), descriptionText);
 }
 
 Future<void> _waitForNewTransactionDialog(WidgetTester tester) async {
@@ -221,7 +220,7 @@ Future<void> _validateMultiAddFlow(WidgetTester tester) async {
   );
 
   await _fillTransactionDialog(tester, '[CI FLOW] Primeiro lançamento');
-  final saveAndNew = find.text('Salvar e novo');
+  final saveAndNew = find.text('Salvar e adicionar outro');
   await tester.ensureVisible(saveAndNew);
   await tester.tap(saveAndNew);
   await _waitForNewTransactionDialog(tester);
