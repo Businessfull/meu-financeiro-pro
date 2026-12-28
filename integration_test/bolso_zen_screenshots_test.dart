@@ -190,14 +190,26 @@ Future<void> _validateMultiAddFlow(WidgetTester tester) async {
       reason: 'O botão de adicionar deve permanecer disponível em Lançamentos.');
   await tester.tap(addButton);
   await tester.pumpAndSettle();
-  expect(find.text('Novo lançamento'), findsOneWidget);
+  expect(
+    find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.text('Novo lançamento'),
+    ),
+    findsOneWidget,
+  );
 
   await _fillTransactionDialog(tester, '[CI FLOW] Primeiro lançamento');
   final saveAndNew = find.text('Salvar e novo');
   await tester.ensureVisible(saveAndNew);
   await tester.tap(saveAndNew);
   await tester.pumpAndSettle();
-  expect(find.text('Novo lançamento'), findsOneWidget);
+  expect(
+    find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.text('Novo lançamento'),
+    ),
+    findsOneWidget,
+  );
   expect(
     (await app.Store.txs()).any((item) => item.description == '[CI FLOW] Primeiro lançamento'),
     isTrue,
