@@ -170,11 +170,13 @@ Future<void> _fillTransactionDialog(
   WidgetTester tester,
   String descriptionText,
 ) async {
-  final amountField = find.byWidgetPredicate(
-    (widget) => widget is TextFormField && widget.decoration.labelText == 'Valor',
+  final amountField = find.ancestor(
+    of: find.text('Valor'),
+    matching: find.byType(TextFormField),
   );
-  final descriptionField = find.byWidgetPredicate(
-    (widget) => widget is TextFormField && widget.decoration.labelText == 'Descrição',
+  final descriptionField = find.ancestor(
+    of: find.text('Descrição'),
+    matching: find.byType(TextFormField),
   );
   expect(amountField, findsOneWidget);
   expect(descriptionField, findsOneWidget);
