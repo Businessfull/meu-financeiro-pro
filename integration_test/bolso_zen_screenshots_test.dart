@@ -190,7 +190,7 @@ Future<void> _waitForNewTransactionDialog(WidgetTester tester) async {
   for (var attempt = 0; attempt < 50; attempt++) {
     await tester.pump(const Duration(milliseconds: 100));
     if (find.descendant(
-      of: find.byType(AlertDialog),
+      of: find.byType(Dialog),
       matching: find.text('Novo lançamento'),
     ).evaluate().isNotEmpty) {
       return;
@@ -198,7 +198,7 @@ Future<void> _waitForNewTransactionDialog(WidgetTester tester) async {
   }
   expect(
     find.descendant(
-      of: find.byType(AlertDialog),
+      of: find.byType(Dialog),
       matching: find.text('Novo lançamento'),
     ),
     findsOneWidget,
@@ -214,7 +214,7 @@ Future<void> _validateMultiAddFlow(WidgetTester tester) async {
   await tester.pumpAndSettle();
   expect(
     find.descendant(
-      of: find.byType(AlertDialog),
+      of: find.byType(Dialog),
       matching: find.text('Novo lançamento'),
     ),
     findsOneWidget,
