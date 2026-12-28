@@ -184,6 +184,28 @@ Future<void> _fillTransactionDialog(
   await tester.enterText(descriptionField, descriptionText);
 }
 
+Future<void> _waitForNewTransactionDialog(WidgetTester tester) async {
+  // Store.saveTx + refresh are asynchronous. Wait for the next dialog to be
+  // mounted instead of assuming pumpAndSettle waits for non-frame Futures.
+  for (var attempt = 0; attempt < 50; attempt++) {
+    await tester.pump(const Duration(milliseconds: 100));
+    if (find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.text('Novo lançamento'),
+    ).evaluate().isNotEmpty) {
+      return;
+    }
+  }
+  expect(
+    find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.text('Novo lançamento'),
+    ),
+    findsOneWidget,
+    reason: 'O formulário seguinte não abriu após aguardar a gravação e atualização.',
+  );
+}
+
 Future<void> _validateMultiAddFlow(WidgetTester tester) async {
   final addButton = find.byType(FloatingActionButton);
   expect(addButton, findsOneWidget,
@@ -202,14 +224,7 @@ Future<void> _validateMultiAddFlow(WidgetTester tester) async {
   final saveAndNew = find.text('Salvar e novo');
   await tester.ensureVisible(saveAndNew);
   await tester.tap(saveAndNew);
-  await tester.pumpAndSettle();
-  expect(
-    find.descendant(
-      of: find.byType(AlertDialog),
-      matching: find.text('Novo lançamento'),
-    ),
-    findsOneWidget,
-  );
+  await _waitForNewTransactionDialog(tester);
   expect(
     (await app.Store.txs()).any((item) => item.description == '[CI FLOW] Primeiro lançamento'),
     isTrue,
