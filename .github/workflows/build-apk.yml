@@ -252,34 +252,20 @@ jobs:
             adb uninstall br.com.meufinanceiro.meufinanceiro || true
             adb install build/app/outputs/flutter-apk/app-release.apk
             adb logcat -c
-            adb shell am force-stop br.com.meufinanceiro.meufinanceiro || true
-            activity="$(adb shell cmd package resolve-activity --brief br.com.meufinanceiro.meufinanceiro | tr -d '\r' | tail -n 1)"
-            echo "Resolved launch activity: $activity"
-            if [ -z "$activity" ] || ! adb shell am start -W -n "$activity"; then
-              echo "::error::Não foi possível iniciar a Activity principal do APK."
-              adb shell dumpsys package br.com.meufinanceiro.meufinanceiro || true
-              adb logcat -b all -d -v threadtime | tail -n 1200 || true
-              exit 1
-            fi
-            release_pid=""
-            for attempt in $(seq 1 30); do
-              release_pid="$(adb shell pidof -s br.com.meufinanceiro.meufinanceiro | tr -d '\r')"
-              if [ -n "$release_pid" ]; then break; fi
-              sleep 1
-            done
-            sleep 5
+            adb shell monkey -p br.com.meufinanceiro.meufinanceiro -c android.intent.category.LAUNCHER 1
+            sleep 15
+            echo "=== PACKAGE DETAILS ==="
+            adb shell dumpsys package br.com.meufinanceiro.meufinanceiro | grep -E 'Activity|MAIN|LAUNCHER|versionName|versionCode' || true
+            echo "=== PROCESS ==="
+            adb shell pidof -s br.com.meufinanceiro.meufinanceiro || true
+            echo "=== ANDROID RUNTIME ERRORS ==="
+            adb logcat -d -s AndroidRuntime:E
+            echo "=== FLUTTER ERRORS ==="
+            adb logcat -d -s flutter:E
+            echo "=== RECENT FULL LOG ==="
+            adb logcat -d -v threadtime | tail -n 500
             release_pid="$(adb shell pidof -s br.com.meufinanceiro.meufinanceiro | tr -d '\r')"
-            if [ -z "$release_pid" ]; then
-              echo "::error::O APK foi instalado, mas o processo não permaneceu ativo. Diagnóstico completo abaixo."
-              echo "=== PACKAGE / ACTIVITIES ==="
-              adb shell dumpsys package br.com.meufinanceiro.meufinanceiro || true
-              adb shell dumpsys activity activities || true
-              echo "=== PROCESS LIST ==="
-              adb shell ps -A | grep -E 'meufinanceiro|flutter|zygote' || true
-              echo "=== FULL LOGCAT ==="
-              adb logcat -b all -d -v threadtime | tail -n 1800 || true
-              exit 1
-            fi
+            test -n "$release_pid"
             echo "APK release permaneceu ativo com PID $release_pid."
 
       - name: Versionar lockfile e snapshots visuais
