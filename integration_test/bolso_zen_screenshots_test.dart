@@ -231,6 +231,16 @@ Future<void> _validateMultiAddFlow(WidgetTester tester) async {
   );
 
   await _fillTransactionDialog(tester, '[CI FLOW] Segundo lançamento');
+  await tester.ensureVisible(saveAndNew);
+  await tester.tap(saveAndNew);
+  await _waitForNewTransactionDialog(tester);
+  expect(
+    (await app.Store.txs()).any((item) => item.description == '[CI FLOW] Segundo lançamento'),
+    isTrue,
+    reason: 'O segundo lançamento não foi salvo antes de abrir o terceiro formulário.',
+  );
+
+  await _fillTransactionDialog(tester, '[CI FLOW] Terceiro lançamento');
   final save = find.text('Salvar lançamento');
   await tester.ensureVisible(save);
   await tester.tap(save);
@@ -238,6 +248,7 @@ Future<void> _validateMultiAddFlow(WidgetTester tester) async {
   final saved = await app.Store.txs();
   expect(saved.any((item) => item.description == '[CI FLOW] Primeiro lançamento'), isTrue);
   expect(saved.any((item) => item.description == '[CI FLOW] Segundo lançamento'), isTrue);
+  expect(saved.any((item) => item.description == '[CI FLOW] Terceiro lançamento'), isTrue);
   expect(find.byType(FloatingActionButton), findsOneWidget,
       reason: 'O botão de adicionar sumiu após salvar os lançamentos.');
 }
