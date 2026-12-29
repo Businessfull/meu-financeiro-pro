@@ -10,6 +10,7 @@ on:
       - refactor/golden-tests-repository
       - fix/golden-analysis-diagnostics
       - refinement/financial-integrity
+      - improvement/repeated-transaction-flow
 
 permissions:
   contents: write
