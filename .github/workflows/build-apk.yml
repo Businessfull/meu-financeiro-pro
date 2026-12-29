@@ -264,9 +264,7 @@ jobs:
             adb logcat -d -s flutter:E
             echo "=== RECENT FULL LOG ==="
             adb logcat -d -v threadtime | tail -n 500
-            release_pid="$(adb shell pidof -s br.com.meufinanceiro.meufinanceiro | tr -d '\r')"
-            test -n "$release_pid"
-            echo "APK release permaneceu ativo com PID $release_pid."
+            release_pid="$(adb shell pidof -s br.com.meufinanceiro.meufinanceiro | tr -d '\r')" && test -n "$release_pid" && echo "APK release permaneceu ativo com PID $release_pid."
 
       - name: Versionar lockfile e snapshots visuais
         if: always() && steps.visual-tests.outcome == 'success'
