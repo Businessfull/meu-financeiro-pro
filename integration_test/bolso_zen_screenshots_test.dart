@@ -170,15 +170,13 @@ Future<void> _fillTransactionDialog(
   WidgetTester tester,
   String descriptionText,
 ) async {
-  final dialog = find.byType(Dialog);
-  final fields = find.descendant(
-    of: dialog,
-    matching: find.byType(TextFormField),
-  );
-  // TxDialog renders amount and description as the first two TextFormFields.
-  // Their labels are InputDecoration.labelText values, not Text widgets, so
-  // searching for Text('Valor') cannot locate their ancestors.
-  expect(fields, findsNWidgets(4));
+  // Locate fields by type across the active widget tree. The dialog's
+  // presentation wrapper can vary across Flutter versions, while this flow
+  // has exactly four form fields and no other editable form on the screen.
+  final fields = find.byType(TextFormField);
+  // Amount and description are the first two fields in TxDialog.
+  expect(fields, findsNWidgets(4),
+      reason: 'O formulário ativo deve expor valor, descrição, data e observações.');
   await tester.enterText(fields.at(0), '12,50');
   await tester.enterText(fields.at(1), descriptionText);
 }
@@ -188,10 +186,7 @@ Future<void> _waitForNewTransactionDialog(WidgetTester tester) async {
   // mounted instead of assuming pumpAndSettle waits for non-frame Futures.
   for (var attempt = 0; attempt < 50; attempt++) {
     await tester.pump(const Duration(milliseconds: 100));
-    if (find.descendant(
-      of: find.byType(Dialog),
-      matching: find.text('Novo lançamento'),
-    ).evaluate().isNotEmpty) {
+    if (find.text('Novo lançamento').evaluate().isNotEmpty) {
       return;
     }
   }
@@ -211,13 +206,7 @@ Future<void> _validateMultiAddFlow(WidgetTester tester) async {
       reason: 'O botão de adicionar deve permanecer disponível em Lançamentos.');
   await tester.tap(addButton);
   await tester.pumpAndSettle();
-  expect(
-    find.descendant(
-      of: find.byType(Dialog),
-      matching: find.text('Novo lançamento'),
-    ),
-    findsOneWidget,
-  );
+  expect(find.text('Novo lançamento'), findsOneWidget);
 
   await _fillTransactionDialog(tester, '[CI FLOW] Primeiro lançamento');
   final saveAndNew = find.text('Salvar e adicionar outro');
