@@ -206,7 +206,11 @@ Future<void> _validateMultiAddFlow(WidgetTester tester) async {
       reason: 'O botão de adicionar deve permanecer disponível em Lançamentos.');
   await tester.tap(addButton);
   await tester.pumpAndSettle();
-  expect(find.text('Novo lançamento'), findsOneWidget);
+  // The Lançamentos page title remains mounted behind the modal, so the
+  // same text can legitimately appear twice. Verify the active form by its
+  // fields instead of requiring a globally unique title.
+  expect(find.byType(TextFormField), findsNWidgets(4),
+      reason: 'O primeiro formulário de lançamento não abriu corretamente.');
 
   await _fillTransactionDialog(tester, '[CI FLOW] Primeiro lançamento');
   final saveAndNew = find.text('Salvar e adicionar outro');
