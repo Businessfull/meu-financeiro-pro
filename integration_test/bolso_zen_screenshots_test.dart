@@ -246,9 +246,20 @@ Future<void> _validateMultiAddFlow(WidgetTester tester) async {
   await tester.tap(save);
   await tester.pumpAndSettle();
   final saved = await app.Store.txs();
-  expect(saved.any((item) => item.description == '[CI FLOW] Primeiro lançamento'), isTrue);
-  expect(saved.any((item) => item.description == '[CI FLOW] Segundo lançamento'), isTrue);
-  expect(saved.any((item) => item.description == '[CI FLOW] Terceiro lançamento'), isTrue);
+  final flowEntries = saved.where((item) =>
+      item.description.startsWith('[CI FLOW]')).toList();
+  expect(flowEntries, hasLength(3),
+      reason: 'A sequência deve criar exatamente três lançamentos, sem duplicatas.');
+  expect(
+    flowEntries.map((item) => item.description).toSet(),
+    containsAll([
+      '[CI FLOW] Primeiro lançamento',
+      '[CI FLOW] Segundo lançamento',
+      '[CI FLOW] Terceiro lançamento',
+    ]),
+  );
+  expect(flowEntries.every((item) => item.amount == 12.50), isTrue,
+      reason: 'Os valores digitados precisam ser preservados nos três registros.');
   expect(find.byType(FloatingActionButton), findsOneWidget,
       reason: 'O botão de adicionar sumiu após salvar os lançamentos.');
 }
