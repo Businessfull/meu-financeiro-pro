@@ -1210,6 +1210,34 @@ Widget _heroAmount(String label, double value, IconData icon) => Column(
                  textAlign: TextAlign.end, maxLines: 1,
                  style: TextStyle(fontWeight: FontWeight.w800, color: amountColor, fontSize: 13, fontFeatures: tabularMoneyFeatures)),
              ),
+             PopupMenuButton<String>(
+               tooltip: 'Opções do lançamento',
+               onSelected: (action) {
+                 if (action == 'edit') {
+                   addTx(t);
+                 } else if (action == 'delete') {
+                   deleteTransaction(t);
+                 }
+               },
+               itemBuilder: (_) => const [
+                 PopupMenuItem(
+                   value: 'edit',
+                   child: ListTile(
+                     dense: true,
+                     leading: Icon(Icons.edit_outlined),
+                     title: Text('Editar'),
+                   ),
+                 ),
+                 PopupMenuItem(
+                   value: 'delete',
+                   child: ListTile(
+                     dense: true,
+                     leading: Icon(Icons.delete_outline_rounded, color: red),
+                     title: Text('Excluir'),
+                   ),
+                 ),
+               ],
+             ),
            ],
          ),
        ),
