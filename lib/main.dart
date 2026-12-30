@@ -669,6 +669,44 @@ class _AppState extends State<App> {
  Future<void> refresh() async {await _load();}
  List<Tx> get monthTx=>txs.where((t)=>t.date.startsWith(monthKey(selected))).toList();
  double sum(Iterable<Tx> list,String type,{String? status})=>list.where((t)=>t.type==type&&(status==null||t.status==status)).fold<double>(0.0,(a,b)=>a+b.amount);
+ Future<void> deleteTransaction(Tx transaction) async {
+   final title = transaction.description.trim().isEmpty
+       ? transaction.category
+       : transaction.description;
+   final confirmed = await showDialog<bool>(
+     context: context,
+     builder: (dialogContext) => AlertDialog(
+       title: const Text('Excluir lançamento?'),
+       content: Text('O lançamento "$title" será removido permanentemente deste aparelho.'),
+       actions: [
+         TextButton(
+           onPressed: () => Navigator.pop(dialogContext, false),
+           child: const Text('Cancelar'),
+         ),
+         FilledButton(
+           style: FilledButton.styleFrom(backgroundColor: red),
+           onPressed: () => Navigator.pop(dialogContext, true),
+           child: const Text('Excluir'),
+         ),
+       ],
+     ),
+   );
+   if (confirmed != true || !mounted) return;
+   try {
+     if (transaction.id == null) {
+       msg(context, 'Não foi possível identificar este lançamento.');
+       return;
+     }
+     await Store.deleteTx(transaction.id!);
+     await refresh();
+     if (mounted) msg(context, 'Lançamento excluído.');
+   } catch (error, stackTrace) {
+     debugPrint('Falha ao excluir lançamento: $error');
+     debugPrintStack(stackTrace: stackTrace);
+     if (mounted) msg(context, 'Não foi possível excluir o lançamento. Tente novamente.');
+   }
+ }
+
  Future<void> addTx([Tx? old]) async {
    var current = old;
    var continueAdding = true;
