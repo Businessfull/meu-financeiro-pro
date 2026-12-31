@@ -219,7 +219,22 @@ Future<void> _validateMultiAddFlow(WidgetTester tester) async {
   final addButton = find.byType(FloatingActionButton);
   expect(addButton, findsOneWidget,
       reason: 'O botão de adicionar deve permanecer disponível em Lançamentos.');
+
+  // Exercise the actual transaction dialog in a compact phone viewport with
+  // the software keyboard consuming most of the vertical space.
+  tester.view.physicalSize = const Size(320, 640);
+  tester.view.devicePixelRatio = 1;
+  tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+  await tester.pump();
   await tester.tap(addButton);
+  await tester.pumpAndSettle();
+  expect(find.byType(Dialog), findsOneWidget,
+      reason: 'O formulário precisa abrir em tela pequena com teclado visível.');
+  expect(find.byType(SingleChildScrollView), findsWidgets,
+      reason: 'O conteúdo do formulário deve continuar rolável no celular.');
+  expect(tester.takeException(), isNull,
+      reason: 'O formulário não pode gerar overflow em tela pequena.');
+  tester.view.viewInsets = FakeViewPadding.zero;
   await tester.pumpAndSettle();
   // The Lançamentos page title remains mounted behind the modal, so the
   // same text can legitimately appear twice. Verify the active form by its
@@ -268,6 +283,8 @@ Future<void> _validateMultiAddFlow(WidgetTester tester) async {
       reason: 'Os valores digitados precisam ser preservados nos três registros.');
   expect(find.byType(FloatingActionButton), findsOneWidget,
       reason: 'O botão de adicionar sumiu após salvar os lançamentos.');
+  tester.view.resetPhysicalSize();
+  tester.view.resetDevicePixelRatio();
 
   // Filter the list to CI fixtures so the target card is mounted even
   // when the production list is longer than the emulator viewport.
