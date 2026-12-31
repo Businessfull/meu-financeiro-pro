@@ -186,7 +186,11 @@ Future<void> _waitForNewTransactionDialog(WidgetTester tester) async {
   // mounted instead of assuming pumpAndSettle waits for non-frame Futures.
   for (var attempt = 0; attempt < 50; attempt++) {
     await tester.pump(const Duration(milliseconds: 100));
-    if (find.text('Novo lançamento').evaluate().isNotEmpty) {
+    final activeDialogTitle = find.descendant(
+      of: find.byType(Dialog),
+      matching: find.text('Novo lançamento'),
+    );
+    if (activeDialogTitle.evaluate().isNotEmpty) {
       return;
     }
   }
