@@ -398,7 +398,8 @@ void main() {
     await _settleUi(tester, 'dashboard');
     expect(find.text('SALDO DISPONÍVEL'), findsOneWidget,
         reason: 'O saldo principal deve estar destacado na tela inicial.');
-    expect(find.textContaining('R      0,
+    expect(find.textContaining('R\$'), findsWidgets,
+        reason: 'O valor do saldo precisa estar visível na tela inicial.');
       reason: 'A tela inicial não está selecionada ao abrir o app.',
     );
     await binding.takeScreenshot('01-inicio-com-dados');
