@@ -1211,6 +1211,7 @@ Widget _heroAmount(String label, double value, IconData icon) => Column(
                  style: TextStyle(fontWeight: FontWeight.w800, color: amountColor, fontSize: 13, fontFeatures: tabularMoneyFeatures)),
              ),
              PopupMenuButton<String>(
+               key: ValueKey('transaction-options-${t.id}'),
                tooltip: 'Opções do lançamento',
                onSelected: (action) {
                  if (action == 'edit') {
@@ -1221,6 +1222,7 @@ Widget _heroAmount(String label, double value, IconData icon) => Column(
                },
                itemBuilder: (_) => const [
                  PopupMenuItem(
+                   key: const ValueKey('transaction-action-edit'),
                    value: 'edit',
                    child: ListTile(
                      dense: true,
@@ -1229,6 +1231,7 @@ Widget _heroAmount(String label, double value, IconData icon) => Column(
                    ),
                  ),
                  PopupMenuItem(
+                   key: const ValueKey('transaction-action-delete'),
                    value: 'delete',
                    child: ListTile(
                      dense: true,
