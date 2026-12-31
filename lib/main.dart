@@ -1961,19 +1961,6 @@ class _TxDialogState extends State<TxDialog> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (isNew) ...[
-                    OutlinedButton.icon(
-                      onPressed: () => save(addAnother: true),
-                      icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('Salvar e adicionar outro'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(46),
-                        foregroundColor: const Color(0xFFC39BFF),
-                        side: const BorderSide(color: Color(0xFF60418B)),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
                   Row(
                     children: [
                       TextButton(
