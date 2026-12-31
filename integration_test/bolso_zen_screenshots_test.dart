@@ -192,28 +192,6 @@ Future<void> _fillTransactionDialog(
   await tester.enterText(fields.at(1), descriptionText);
 }
 
-Future<void> _waitForNewTransactionDialog(WidgetTester tester) async {
-  // Store.saveTx + refresh are asynchronous. Wait for the next dialog to be
-  // mounted instead of assuming pumpAndSettle waits for non-frame Futures.
-  for (var attempt = 0; attempt < 50; attempt++) {
-    await tester.pump(const Duration(milliseconds: 100));
-    final activeDialogTitle = find.descendant(
-      of: find.byType(Dialog),
-      matching: find.text('Novo lançamento'),
-    );
-    if (activeDialogTitle.evaluate().isNotEmpty) {
-      return;
-    }
-  }
-  expect(
-    find.descendant(
-      of: find.byType(Dialog),
-      matching: find.text('Novo lançamento'),
-    ),
-    findsOneWidget,
-    reason: 'O formulário seguinte não abriu após aguardar a gravação e atualização.',
-  );
-}
 
 Future<void> _validateMultiAddFlow(WidgetTester tester) async {
   final addButton = find.byType(FloatingActionButton);
