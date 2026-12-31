@@ -255,6 +255,64 @@ Future<void> _validateMultiAddFlow(WidgetTester tester) async {
       reason: 'Os valores digitados precisam ser preservados nos três registros.');
   expect(find.byType(FloatingActionButton), findsOneWidget,
       reason: 'O botão de adicionar sumiu após salvar os lançamentos.');
+
+  // Exercise the visible per-transaction menu, not only the Store CRUD API.
+  final thirdCard = find.ancestor(
+    of: find.text('[CI FLOW] Terceiro lançamento'),
+    matching: find.byType(Card),
+  );
+  expect(thirdCard, findsOneWidget,
+      reason: 'O terceiro lançamento salvo não aparece na lista.');
+  final thirdMenu = find.descendant(
+    of: thirdCard,
+    matching: find.byType(PopupMenuButton<String>),
+  );
+  expect(thirdMenu, findsOneWidget,
+      reason: 'O menu de opções não está visível no cartão do lançamento.');
+  await tester.tap(thirdMenu);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Editar').last);
+  await tester.pumpAndSettle();
+  expect(find.byType(TextFormField), findsNWidgets(4),
+      reason: 'A opção Editar não abriu o formulário do lançamento.');
+  expect(
+    (tester.widget<TextFormField>(find.byType(TextFormField).at(1)).controller?.text ?? ''),
+    '[CI FLOW] Terceiro lançamento',
+    reason: 'O formulário de edição não carregou os dados do lançamento selecionado.',
+  );
+  await tester.tap(find.text('Cancelar').last);
+  await tester.pumpAndSettle();
+
+  final cardAfterEditCancel = find.ancestor(
+    of: find.text('[CI FLOW] Terceiro lançamento'),
+    matching: find.byType(Card),
+  );
+  final menuAfterEditCancel = find.descendant(
+    of: cardAfterEditCancel,
+    matching: find.byType(PopupMenuButton<String>),
+  );
+  await tester.tap(menuAfterEditCancel);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Excluir').last);
+  await tester.pumpAndSettle();
+  expect(find.text('Excluir lançamento?'), findsOneWidget,
+      reason: 'A exclusão deve pedir confirmação antes de apagar.');
+  await tester.tap(find.widgetWithText(FilledButton, 'Excluir').last);
+  await tester.pumpAndSettle();
+  expect(
+    (await app.Store.txs()).any(
+      (item) => item.description == '[CI FLOW] Terceiro lançamento',
+    ),
+    isFalse,
+    reason: 'A opção Excluir não removeu o lançamento confirmado.',
+  );
+  expect(
+    (await app.Store.txs()).where(
+      (item) => item.description.startsWith('[CI FLOW]'),
+    ),
+    hasLength(2),
+    reason: 'A exclusão deve preservar os outros lançamentos da sequência.',
+  );
 }
 
 void main() {
