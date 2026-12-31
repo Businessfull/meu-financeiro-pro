@@ -177,7 +177,18 @@ Future<void> _fillTransactionDialog(
   // Amount and description are the first two fields in TxDialog.
   expect(fields, findsNWidgets(4),
       reason: 'O formulário ativo deve expor valor, descrição, data e observações.');
+  await tester.enterText(fields.at(0), '2000');
+  expect(
+    tester.widget<TextFormField>(fields.at(0)).controller?.text,
+    '2.000',
+    reason: 'Digitar 2000 deve formatar automaticamente para 2.000 sem apagar o conteúdo.',
+  );
   await tester.enterText(fields.at(0), '12,50');
+  expect(
+    tester.widget<TextFormField>(fields.at(0)).controller?.text,
+    '12,50',
+    reason: 'A máscara não pode corromper a digitação de centavos.',
+  );
   await tester.enterText(fields.at(1), descriptionText);
 }
 
@@ -217,31 +228,29 @@ Future<void> _validateMultiAddFlow(WidgetTester tester) async {
       reason: 'O primeiro formulário de lançamento não abriu corretamente.');
 
   await _fillTransactionDialog(tester, '[CI FLOW] Primeiro lançamento');
-  final saveAndNew = find.text('Salvar e adicionar outro');
-  await tester.ensureVisible(saveAndNew);
-  await tester.tap(saveAndNew);
-  await _waitForNewTransactionDialog(tester);
+  await tester.tap(find.text('Salvar lançamento'));
+  await tester.pumpAndSettle();
   expect(
     (await app.Store.txs()).any((item) => item.description == '[CI FLOW] Primeiro lançamento'),
     isTrue,
-    reason: 'O primeiro lançamento não foi salvo antes de abrir o segundo formulário.',
+    reason: 'O primeiro lançamento não foi salvo.',
   );
 
-  await _fillTransactionDialog(tester, '[CI FLOW] Segundo lançamento');
-  await tester.ensureVisible(saveAndNew);
-  await tester.tap(saveAndNew);
-  await _waitForNewTransactionDialog(tester);
-  expect(
-    (await app.Store.txs()).any((item) => item.description == '[CI FLOW] Segundo lançamento'),
-    isTrue,
-    reason: 'O segundo lançamento não foi salvo antes de abrir o terceiro formulário.',
-  );
-
-  await _fillTransactionDialog(tester, '[CI FLOW] Terceiro lançamento');
-  final save = find.text('Salvar lançamento');
-  await tester.ensureVisible(save);
-  await tester.tap(save);
-  await tester.pumpAndSettle();
+  for (final description in [
+    '[CI FLOW] Segundo lançamento',
+    '[CI FLOW] Terceiro lançamento',
+  ]) {
+    await tester.tap(addButton);
+    await tester.pumpAndSettle();
+    await _fillTransactionDialog(tester, description);
+    await tester.tap(find.text('Salvar lançamento'));
+    await tester.pumpAndSettle();
+    expect(
+      (await app.Store.txs()).any((item) => item.description == description),
+      isTrue,
+      reason: '$description não foi salvo ao repetir o fluxo pelo botão único.',
+    );
+  }
   final saved = await app.Store.txs();
   final flowEntries = saved.where((item) =>
       item.description.startsWith('[CI FLOW]')).toList();
@@ -370,6 +379,57 @@ void main() {
         reason: 'O dashboard não carregou no emulador Android.');
 
     await _settleUi(tester, 'dashboard');
+    expect(find.text('SALDO DISPONÍVEL'), findsOneWidget,
+        reason: 'O saldo principal deve estar destacado na tela inicial.');
+    expect(find.textContaining('R      0,
+      reason: 'A tela inicial não está selecionada ao abrir o app.',
+    );
+    await binding.takeScreenshot('01-inicio-com-dados');
+
+    const tabs = <String, int>{
+      'Lançamentos': 1,
+      'Metas': 2,
+      'Análises': 3,
+      'Ajustes': 4,
+    };
+    const screenshots = <String, String>{
+      'Lançamentos': '02-lancamentos-com-dados',
+      'Metas': '03-metas-com-dados',
+      'Análises': '04-analises-com-dados',
+      'Ajustes': '05-ajustes-com-dados',
+    };
+
+    for (final entry in tabs.entries) {
+      final destination = find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text(entry.key),
+      );
+      expect(destination, findsOneWidget,
+          reason: 'A aba ${entry.key} não está disponível na navegação.');
+      await tester.tap(destination);
+      await _settleUi(tester, 'aba ${entry.key}');
+      if (entry.key == 'Lançamentos') {
+        await _validateMultiAddFlow(tester);
+        await _settleUi(tester, 'lançamentos após múltiplos registros');
+      }
+
+      final navigation = tester.widget<NavigationBar>(
+        find.byType(NavigationBar),
+      );
+      expect(navigation.selectedIndex, entry.value,
+          reason: 'A navegação não selecionou a aba ${entry.key}.');
+
+      final stack = tester.widget<IndexedStack>(find.byType(IndexedStack));
+      expect(stack.index, entry.value,
+          reason: 'O conteúdo da tela ${entry.key} não foi ativado.');
+
+      await binding.takeScreenshot(screenshots[entry.key]!);
+      debugPrint('[CI] Captura concluída: ${screenshots[entry.key]}');
+    }
+  });
+}
+), findsOneWidget,
+        reason: 'O valor do saldo precisa estar visível na tela inicial.');
     expect(
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
       0,
