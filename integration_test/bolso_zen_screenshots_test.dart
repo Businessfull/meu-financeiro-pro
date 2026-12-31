@@ -400,54 +400,6 @@ void main() {
         reason: 'O saldo principal deve estar destacado na tela inicial.');
     expect(find.textContaining('R\$'), findsWidgets,
         reason: 'O valor do saldo precisa estar visível na tela inicial.');
-      reason: 'A tela inicial não está selecionada ao abrir o app.',
-    );
-    await binding.takeScreenshot('01-inicio-com-dados');
-
-    const tabs = <String, int>{
-      'Lançamentos': 1,
-      'Metas': 2,
-      'Análises': 3,
-      'Ajustes': 4,
-    };
-    const screenshots = <String, String>{
-      'Lançamentos': '02-lancamentos-com-dados',
-      'Metas': '03-metas-com-dados',
-      'Análises': '04-analises-com-dados',
-      'Ajustes': '05-ajustes-com-dados',
-    };
-
-    for (final entry in tabs.entries) {
-      final destination = find.descendant(
-        of: find.byType(NavigationBar),
-        matching: find.text(entry.key),
-      );
-      expect(destination, findsOneWidget,
-          reason: 'A aba ${entry.key} não está disponível na navegação.');
-      await tester.tap(destination);
-      await _settleUi(tester, 'aba ${entry.key}');
-      if (entry.key == 'Lançamentos') {
-        await _validateMultiAddFlow(tester);
-        await _settleUi(tester, 'lançamentos após múltiplos registros');
-      }
-
-      final navigation = tester.widget<NavigationBar>(
-        find.byType(NavigationBar),
-      );
-      expect(navigation.selectedIndex, entry.value,
-          reason: 'A navegação não selecionou a aba ${entry.key}.');
-
-      final stack = tester.widget<IndexedStack>(find.byType(IndexedStack));
-      expect(stack.index, entry.value,
-          reason: 'O conteúdo da tela ${entry.key} não foi ativado.');
-
-      await binding.takeScreenshot(screenshots[entry.key]!);
-      debugPrint('[CI] Captura concluída: ${screenshots[entry.key]}');
-    }
-  });
-}
-), findsOneWidget,
-        reason: 'O valor do saldo precisa estar visível na tela inicial.');
     expect(
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
       0,
