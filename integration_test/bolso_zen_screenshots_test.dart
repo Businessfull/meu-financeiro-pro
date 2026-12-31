@@ -282,7 +282,7 @@ Future<void> _validateMultiAddFlow(WidgetTester tester) async {
       reason: 'O menu de opções não está visível no cartão do lançamento.');
   await tester.tap(thirdMenu);
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Editar').last);
+  await tester.tap(find.byKey(const ValueKey('transaction-action-edit')));
   await tester.pumpAndSettle();
   expect(find.byType(TextFormField), findsNWidgets(4),
       reason: 'A opção Editar não abriu o formulário do lançamento.');
@@ -304,11 +304,11 @@ Future<void> _validateMultiAddFlow(WidgetTester tester) async {
   );
   await tester.tap(menuAfterEditCancel);
   await tester.pumpAndSettle();
-  await tester.tap(find.text('Excluir').last);
+  await tester.tap(find.byKey(const ValueKey('transaction-action-delete')));
   await tester.pumpAndSettle();
   expect(find.text('Excluir lançamento?'), findsOneWidget,
       reason: 'A exclusão deve pedir confirmação antes de apagar.');
-  await tester.tap(find.widgetWithText(FilledButton, 'Excluir').last);
+  await tester.tap(find.widgetWithText(FilledButton, 'Excluir'));
   await tester.pumpAndSettle();
   expect(
     (await app.Store.txs()).any(
