@@ -260,13 +260,20 @@ Future<void> _validateMultiAddFlow(WidgetTester tester) async {
   expect(find.byType(FloatingActionButton), findsOneWidget,
       reason: 'O botão de adicionar sumiu após salvar os lançamentos.');
 
-  // Exercise the visible per-transaction menu, not only the Store CRUD API.
+  // Filter the list to CI fixtures so the target card is mounted even
+  // when the production list is longer than the emulator viewport.
+  final searchField = find.byType(TextField).first;
+  await tester.enterText(searchField, '[CI FLOW]');
+  await tester.pumpAndSettle();
+  final thirdTitle = find.text('[CI FLOW] Terceiro lançamento');
+  expect(thirdTitle, findsOneWidget,
+      reason: 'O terceiro lançamento salvo não aparece na lista filtrada.');
   final thirdCard = find.ancestor(
-    of: find.text('[CI FLOW] Terceiro lançamento'),
+    of: thirdTitle,
     matching: find.byType(Card),
   );
   expect(thirdCard, findsOneWidget,
-      reason: 'O terceiro lançamento salvo não aparece na lista.');
+      reason: 'O cartão do terceiro lançamento não foi encontrado.');
   final thirdMenu = find.descendant(
     of: thirdCard,
     matching: find.byType(PopupMenuButton<String>),
