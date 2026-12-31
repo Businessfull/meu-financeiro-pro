@@ -170,76 +170,164 @@ Future<void> _fillTransactionDialog(
   WidgetTester tester,
   String descriptionText,
 ) async {
-  final dialog = find.byType(Dialog);
-  final fields = find.descendant(
-    of: dialog,
-    matching: find.byType(TextFormField),
+  // Locate fields by type across the active widget tree. The dialog's
+  // presentation wrapper can vary across Flutter versions, while this flow
+  // has exactly four form fields and no other editable form on the screen.
+  final fields = find.byType(TextFormField);
+  // Amount and description are the first two fields in TxDialog.
+  expect(fields, findsNWidgets(4),
+      reason: 'O formulário ativo deve expor valor, descrição, data e observações.');
+  await tester.enterText(fields.at(0), '2000');
+  expect(
+    tester.widget<TextFormField>(fields.at(0)).controller?.text,
+    '2.000',
+    reason: 'Digitar 2000 deve formatar automaticamente para 2.000 sem apagar o conteúdo.',
   );
-  // TxDialog renders amount and description as the first two TextFormFields.
-  // Their labels are InputDecoration.labelText values, not Text widgets, so
-  // searching for Text('Valor') cannot locate their ancestors.
-  expect(fields, findsNWidgets(4));
   await tester.enterText(fields.at(0), '12,50');
+  expect(
+    tester.widget<TextFormField>(fields.at(0)).controller?.text,
+    '12,50',
+    reason: 'A máscara não pode corromper a digitação de centavos.',
+  );
   await tester.enterText(fields.at(1), descriptionText);
 }
 
-Future<void> _waitForNewTransactionDialog(WidgetTester tester) async {
-  // Store.saveTx + refresh are asynchronous. Wait for the next dialog to be
-  // mounted instead of assuming pumpAndSettle waits for non-frame Futures.
-  for (var attempt = 0; attempt < 50; attempt++) {
-    await tester.pump(const Duration(milliseconds: 100));
-    if (find.descendant(
-      of: find.byType(Dialog),
-      matching: find.text('Novo lançamento'),
-    ).evaluate().isNotEmpty) {
-      return;
-    }
-  }
-  expect(
-    find.descendant(
-      of: find.byType(Dialog),
-      matching: find.text('Novo lançamento'),
-    ),
-    findsOneWidget,
-    reason: 'O formulário seguinte não abriu após aguardar a gravação e atualização.',
-  );
-}
 
 Future<void> _validateMultiAddFlow(WidgetTester tester) async {
   final addButton = find.byType(FloatingActionButton);
   expect(addButton, findsOneWidget,
       reason: 'O botão de adicionar deve permanecer disponível em Lançamentos.');
+
+  // Exercise the actual transaction dialog in a compact phone viewport with
+  // the software keyboard consuming most of the vertical space.
+  tester.view.physicalSize = const Size(320, 640);
+  tester.view.devicePixelRatio = 1;
+  tester.view.viewInsets = const FakeViewPadding(bottom: 240);
+  await tester.pump();
   await tester.tap(addButton);
   await tester.pumpAndSettle();
-  expect(
-    find.descendant(
-      of: find.byType(Dialog),
-      matching: find.text('Novo lançamento'),
-    ),
-    findsOneWidget,
-  );
+  expect(find.byType(Dialog), findsOneWidget,
+      reason: 'O formulário precisa abrir em tela pequena com teclado visível.');
+  expect(find.byType(SingleChildScrollView), findsWidgets,
+      reason: 'O conteúdo do formulário deve continuar rolável no celular.');
+  expect(tester.takeException(), isNull,
+      reason: 'O formulário não pode gerar overflow em tela pequena.');
+  tester.view.viewInsets = FakeViewPadding.zero;
+  await tester.pumpAndSettle();
+  // The Lançamentos page title remains mounted behind the modal, so the
+  // same text can legitimately appear twice. Verify the active form by its
+  // fields instead of requiring a globally unique title.
+  expect(find.byType(TextFormField), findsNWidgets(4),
+      reason: 'O primeiro formulário de lançamento não abriu corretamente.');
 
   await _fillTransactionDialog(tester, '[CI FLOW] Primeiro lançamento');
-  final saveAndNew = find.text('Salvar e adicionar outro');
-  await tester.ensureVisible(saveAndNew);
-  await tester.tap(saveAndNew);
-  await _waitForNewTransactionDialog(tester);
+  await tester.tap(find.text('Salvar lançamento'));
+  await tester.pumpAndSettle();
   expect(
     (await app.Store.txs()).any((item) => item.description == '[CI FLOW] Primeiro lançamento'),
     isTrue,
-    reason: 'O primeiro lançamento não foi salvo antes de abrir o segundo formulário.',
+    reason: 'O primeiro lançamento não foi salvo.',
   );
 
-  await _fillTransactionDialog(tester, '[CI FLOW] Segundo lançamento');
-  final save = find.text('Salvar lançamento');
-  await tester.ensureVisible(save);
-  await tester.tap(save);
-  await tester.pumpAndSettle();
+  for (final description in [
+    '[CI FLOW] Segundo lançamento',
+    '[CI FLOW] Terceiro lançamento',
+  ]) {
+    await tester.tap(addButton);
+    await tester.pumpAndSettle();
+    await _fillTransactionDialog(tester, description);
+    await tester.tap(find.text('Salvar lançamento'));
+    await tester.pumpAndSettle();
+    expect(
+      (await app.Store.txs()).any((item) => item.description == description),
+      isTrue,
+      reason: '$description não foi salvo ao repetir o fluxo pelo botão único.',
+    );
+  }
   final saved = await app.Store.txs();
-  expect(saved.any((item) => item.description == '[CI FLOW] Primeiro lançamento'), isTrue);
-  expect(saved.any((item) => item.description == '[CI FLOW] Segundo lançamento'), isTrue);
+  final flowEntries = saved.where((item) =>
+      item.description.startsWith('[CI FLOW]')).toList();
+  expect(flowEntries, hasLength(3),
+      reason: 'A sequência deve criar exatamente três lançamentos, sem duplicatas.');
+  expect(
+    flowEntries.map((item) => item.description).toSet(),
+    containsAll([
+      '[CI FLOW] Primeiro lançamento',
+      '[CI FLOW] Segundo lançamento',
+      '[CI FLOW] Terceiro lançamento',
+    ]),
+  );
+  expect(flowEntries.every((item) => item.amount == 12.50), isTrue,
+      reason: 'Os valores digitados precisam ser preservados nos três registros.');
   expect(find.byType(FloatingActionButton), findsOneWidget,
       reason: 'O botão de adicionar sumiu após salvar os lançamentos.');
+  tester.view.resetPhysicalSize();
+  tester.view.resetDevicePixelRatio();
+
+  // Filter the list to CI fixtures so the target card is mounted even
+  // when the production list is longer than the emulator viewport.
+  final searchField = find.byType(TextField).first;
+  await tester.enterText(searchField, '[CI FLOW]');
+  await tester.pumpAndSettle();
+  final thirdTitle = find.text('[CI FLOW] Terceiro lançamento');
+  expect(thirdTitle, findsOneWidget,
+      reason: 'O terceiro lançamento salvo não aparece na lista filtrada.');
+  final thirdCard = find.ancestor(
+    of: thirdTitle,
+    matching: find.byType(Card),
+  );
+  expect(thirdCard, findsOneWidget,
+      reason: 'O cartão do terceiro lançamento não foi encontrado.');
+  final thirdMenu = find.descendant(
+    of: thirdCard,
+    matching: find.byType(PopupMenuButton<String>),
+  );
+  expect(thirdMenu, findsOneWidget,
+      reason: 'O menu de opções não está visível no cartão do lançamento.');
+  await tester.tap(thirdMenu);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('transaction-action-edit')));
+  await tester.pumpAndSettle();
+  expect(find.byType(TextFormField), findsNWidgets(4),
+      reason: 'A opção Editar não abriu o formulário do lançamento.');
+  expect(
+    (tester.widget<TextFormField>(find.byType(TextFormField).at(1)).controller?.text ?? ''),
+    '[CI FLOW] Terceiro lançamento',
+    reason: 'O formulário de edição não carregou os dados do lançamento selecionado.',
+  );
+  await tester.tap(find.text('Cancelar').last);
+  await tester.pumpAndSettle();
+
+  final cardAfterEditCancel = find.ancestor(
+    of: find.text('[CI FLOW] Terceiro lançamento'),
+    matching: find.byType(Card),
+  );
+  final menuAfterEditCancel = find.descendant(
+    of: cardAfterEditCancel,
+    matching: find.byType(PopupMenuButton<String>),
+  );
+  await tester.tap(menuAfterEditCancel);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('transaction-action-delete')));
+  await tester.pumpAndSettle();
+  expect(find.text('Excluir lançamento?'), findsOneWidget,
+      reason: 'A exclusão deve pedir confirmação antes de apagar.');
+  await tester.tap(find.widgetWithText(FilledButton, 'Excluir'));
+  await tester.pumpAndSettle();
+  expect(
+    (await app.Store.txs()).any(
+      (item) => item.description == '[CI FLOW] Terceiro lançamento',
+    ),
+    isFalse,
+    reason: 'A opção Excluir não removeu o lançamento confirmado.',
+  );
+  expect(
+    (await app.Store.txs()).where(
+      (item) => item.description.startsWith('[CI FLOW]'),
+    ),
+    hasLength(2),
+    reason: 'A exclusão deve preservar os outros lançamentos da sequência.',
+  );
 }
 
 void main() {
@@ -286,6 +374,10 @@ void main() {
         reason: 'O dashboard não carregou no emulador Android.');
 
     await _settleUi(tester, 'dashboard');
+    expect(find.text('SALDO DISPONÍVEL'), findsOneWidget,
+        reason: 'O saldo principal deve estar destacado na tela inicial.');
+    expect(find.textContaining('R\$'), findsWidgets,
+        reason: 'O valor do saldo precisa estar visível na tela inicial.');
     expect(
       tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
       0,

@@ -669,6 +669,44 @@ class _AppState extends State<App> {
  Future<void> refresh() async {await _load();}
  List<Tx> get monthTx=>txs.where((t)=>t.date.startsWith(monthKey(selected))).toList();
  double sum(Iterable<Tx> list,String type,{String? status})=>list.where((t)=>t.type==type&&(status==null||t.status==status)).fold<double>(0.0,(a,b)=>a+b.amount);
+ Future<void> deleteTransaction(Tx transaction) async {
+   final title = transaction.description.trim().isEmpty
+       ? transaction.category
+       : transaction.description;
+   final confirmed = await showDialog<bool>(
+     context: context,
+     builder: (dialogContext) => AlertDialog(
+       title: const Text('Excluir lançamento?'),
+       content: Text('O lançamento "$title" será removido permanentemente deste aparelho.'),
+       actions: [
+         TextButton(
+           onPressed: () => Navigator.pop(dialogContext, false),
+           child: const Text('Cancelar'),
+         ),
+         FilledButton(
+           style: FilledButton.styleFrom(backgroundColor: red),
+           onPressed: () => Navigator.pop(dialogContext, true),
+           child: const Text('Excluir'),
+         ),
+       ],
+     ),
+   );
+   if (confirmed != true || !mounted) return;
+   try {
+     if (transaction.id == null) {
+       msg(context, 'Não foi possível identificar este lançamento.');
+       return;
+     }
+     await Store.deleteTx(transaction.id!);
+     await refresh();
+     if (mounted) msg(context, 'Lançamento excluído.');
+   } catch (error, stackTrace) {
+     debugPrint('Falha ao excluir lançamento: $error');
+     debugPrintStack(stackTrace: stackTrace);
+     if (mounted) msg(context, 'Não foi possível excluir o lançamento. Tente novamente.');
+   }
+ }
+
  Future<void> addTx([Tx? old]) async {
    var current = old;
    var continueAdding = true;
@@ -1171,6 +1209,37 @@ Widget _heroAmount(String label, double value, IconData icon) => Column(
                child: Text('${isIncome ? '+' : '−'}${brl.format(t.amount)}',
                  textAlign: TextAlign.end, maxLines: 1,
                  style: TextStyle(fontWeight: FontWeight.w800, color: amountColor, fontSize: 13, fontFeatures: tabularMoneyFeatures)),
+             ),
+             PopupMenuButton<String>(
+               key: ValueKey('transaction-options-${t.id}'),
+               tooltip: 'Opções do lançamento',
+               onSelected: (action) {
+                 if (action == 'edit') {
+                   addTx(t);
+                 } else if (action == 'delete') {
+                   deleteTransaction(t);
+                 }
+               },
+               itemBuilder: (_) => const [
+                 PopupMenuItem(
+                   key: const ValueKey('transaction-action-edit'),
+                   value: 'edit',
+                   child: ListTile(
+                     dense: true,
+                     leading: Icon(Icons.edit_outlined),
+                     title: Text('Editar'),
+                   ),
+                 ),
+                 PopupMenuItem(
+                   key: const ValueKey('transaction-action-delete'),
+                   value: 'delete',
+                   child: ListTile(
+                     dense: true,
+                     leading: Icon(Icons.delete_outline_rounded, color: red),
+                     title: Text('Excluir'),
+                   ),
+                 ),
+               ],
              ),
            ],
          ),
@@ -1892,19 +1961,6 @@ class _TxDialogState extends State<TxDialog> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (isNew) ...[
-                    OutlinedButton.icon(
-                      onPressed: () => save(addAnother: true),
-                      icon: const Icon(Icons.add_rounded, size: 18),
-                      label: const Text('Salvar e adicionar outro'),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(46),
-                        foregroundColor: const Color(0xFFC39BFF),
-                        side: const BorderSide(color: Color(0xFF60418B)),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                  ],
                   Row(
                     children: [
                       TextButton(
